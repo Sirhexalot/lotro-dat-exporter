@@ -1,0 +1,22 @@
+# Exports are data, never versioned
+out/
+*-20*/
+full-dat-*/
+items-*/
+rewards-*/
+rezepte-*/
+npcs-*/
+placed-*/
+vendor-items-*/
+reputation-*/
+target-locations-*/
+test-output-*/
+mapnotes/
+build/
+
+# Libraries are fetched separately
+libraries/*.jar
+
+__pycache__/
+*.pyc
+.DS_Store

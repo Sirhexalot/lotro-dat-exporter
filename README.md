@@ -1,0 +1,96 @@
+# LOTRO source exporter
+
+Reads the Lord of the Rings Online client's `.dat` files and writes normalised
+JSON: quests, deeds, items, recipes, rewards, vendors, geography, landmarks and
+every recorded position of NPCs, creatures and objects.
+
+No LOTRO Companion application is involved. You point it at your own game
+installation; it never touches a running client, your character data or the
+network.
+
+The DAT decoder itself is not this project's code: it is Damien Morcellet's
+`delta-*` library, the same one LOTRO Companion uses. This repository holds the
+Python drivers, the small Java front-ends and the output schema.
+
+## Requirements
+
+- **Python 3.9+**
+- **A JDK** (9 or newer) with `javac`; Java 8 is not enough for `--release`
+- **Four jar files** (see [`libraries/README.md`](libraries/README.md)); they are
+  not bundled
+- **A LOTRO client directory** with the `.dat` archives, and the language
+  archives you want (`client_local_DE.dat`, `client_local_FR.dat`, …)
+
+Nothing else: no Maven, no Gradle, no Companion installation, no database.
+
+## Quick start
+
+```sh
+# 1. what is in the archives? (read-only, writes an inventory.tsv)
+javac --release 8 -cp 'libraries/*' -d build DatInventory.java
+java -cp 'build:libraries/*' DatInventory "/path/to/LOTRO" inventory.tsv
+
+# 2. export the supported catalogue for three languages
+python3 export_sources.py \
+  --client "/path/to/LOTRO" \
+  --libraries ./libraries \
+  --discover \
+  --languages en de fr \
+  --output ./out/full-export
+```
+
+The output directory must not exist yet. Every requested language archive has to
+be installed; a missing one fails before anything is written.
+
+On Windows use `;` instead of `:` in the Java classpath.
+
+## What it extracts
+
+| Script | Writes | Content |
+|---|---|---|
+| `export_sources.py` | `quests.json`, `deeds.json`, `areas.json`, `landmarks.json`, `locations.json`, `raw.jsonl`, `texts_<lang>.json`, `errors.json`, `manifest.json` | quests and deeds with objectives, prerequisites and text; geography; landmarks; every target position |
+| `export_rewards.py` | `rewards.json` | what quests and deeds grant: items, titles, virtues, traits, emotes |
+| `export_items.py` | `items.json` | items with names, categories, slots, requirements |
+| `export_item_details.py` | `item-details.json` | values, sources, vendors per item |
+| `export_item_sets.py` | `gegenstand-sets.json` | set membership and resolved bonuses |
+| `export_item_stats.py` | `items-stats.json` | stat values per item and item level |
+| `export_recipes.py` | `recipes.json` | recipes with ingredients, results and profession |
+| `export_recipe_sources.py` | `recipe-sources.json` | where a recipe can be obtained |
+| `export_vendor_items.py` | `vendor-items.json` | vendor stock |
+| `DidGeoExport.java` | `positions.jsonl` | where every NPC, creature and object stands |
+| `travel_export.py` | `reise-<lang>.json` | stable masters, routes and travel skills |
+| `validate_export.py` | report | accounting, coordinate and reference checks |
+
+`export_sources.py --discover` walks the archive inventory and selects the
+supported classes; it does not brute-force an ID range. `DatInventory.java`
+records what the archives actually contain, so a run can be explained.
+
+## Output
+
+The JSON schema is described in [`docs/schema.md`](docs/schema.md). Two rules
+matter for anything built on top of it:
+
+- `raw.jsonl` keeps the decoded properties as they are, one record per line. The
+  normalised files are derived from it, so the Java backend can be replaced
+  without changing the output format.
+- A partial run is counted, never called complete: `errors.json` and
+  `manifest.json` name what was skipped.
+
+## Limits
+
+- **Coverage is a selection, not the whole archive.** Supported quest, deed,
+  geography, item, recipe, reward and landmark classes; other game content types
+  are not decoded.
+- **Each game patch can break the decoder.** The library has to be updated when
+  the client format changes. That maintenance is the real cost of a tool like
+  this.
+- **The client is the source.** No client installation, no export; a test-server
+  (Bullroarer) installation can be read the same way if you have one.
+- **Game content is not licensed by this repository.** Quest and item texts
+  belong to their rights holders. The code is Apache 2.0; see [`NOTICE`](NOTICE).
+- **Localisation is joined, not verified.** A translated string is what the
+  language archive contains; it is not proof of independent review.
+
+## Licence
+
+Apache License 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

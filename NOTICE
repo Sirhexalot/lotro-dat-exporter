@@ -1,0 +1,29 @@
+LOTRO source exporter
+Copyright 2026 Adrian Schmolzi
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Game content is not covered
+---------------------------
+
+Quest texts, deed texts, item names and descriptions and every other string that
+originates from the game client belong to their respective rights holders
+(Standing Stone Games and the Tolkien rights holders). The Apache licence covers
+this tool, not the data it extracts. The extracted data stays on the machine
+that runs the export.
+
+Third-party components
+----------------------
+
+This tool uses, but does not bundle, the DAT decoder of LOTRO Companion:
+
+- delta-lotro-dat-utils, delta-common, delta-json
+  Copyright Damien Morcellet, Apache License 2.0, distributed with LOTRO
+  Companion (https://github.com/LotroCompanion/lotro-companion). The Companion
+  NOTICE names these jars as the author's own work.
+- slf4j-api, MIT License, QOS.ch (https://www.slf4j.org)
+
+LOTRO Companion is not bundled and its application is not required. Its lore data
+(maps, landblocks, labels, travel) is read locally where a script needs it; it is
+used with the author's permission, which is not a permission from the game's
+rights holders.
