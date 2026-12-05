@@ -49,6 +49,7 @@ lossless round trip over all 152,088 items.
 | `lotro-log-book/build_gegenstandssuche.py` | `web/gegenstaende-<lang>.js` | identical, DE/EN/FR |
 | `lotro-log-book/tools/build_gegenstand_erkennung.py` | `daten/gegenstand-erkennung.json`, `web/erkennung/<lang>/` | old code == new code on current inputs |
 | `lotro-log-book/tools/build_tauschwaren.py` | `daten/tauschwaren.json` | old code == new code on current inputs |
+| `lotro-log-book/tools/build_php_data.py` + `tools/php_viewmodel.py` | `phpdata` item page models | identical in DE/EN/FR (only sitemap dates differ) |
 
 The last two stored artefacts in the repository were stale relative to
 `daten/items.json`/`daten/haendler.json`; the comparison therefore runs the old
@@ -57,8 +58,6 @@ stale file.
 
 ### Still reading the raw export
 
-- `lotro-log-book/tools/build_php_data.py` (`ITEM_FULL`) – item page models and
-  `phpdata`.
 - `lotro-log-book/tools/gegenstand_luecken.py` – diagnostic report only.
 - `lotro-log-book/tools/build_ratwerte.py` – reads `items-stats.json`, a
-  separate stat source.
+  separate stat source (the stat curves belong to the item-stats stage).
