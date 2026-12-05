@@ -52,6 +52,29 @@ Test and developer entries stay in the data:
 
 Writers drop these entries. Counts in the manifest cover visible entries only.
 
+## Items
+
+`items.json` is the neutral item object, written from the client item export:
+
+```sh
+python3 -m lotro_dat_exporter.catalogue.items \
+  --source ~/Developer/Lotro/lotro-data/items-2026-11-08/items.json \
+  --output ~/.cache/llb-catalogue
+```
+
+It holds one record per item id with readable fields: `name` and `description`
+per language, `quality`, `item_level`, `min_level`, `category`, `slot`,
+`armour_type`, `weapon_type`, `damage_type`, `icon`, `armour`, `dps`,
+`max_damage`, `weapon_speed`, `bind_mode`, `unique`, `scalable`, `stats`,
+`set_id`, `scaling_min_level`, `scaling_max_level`, `required_class`,
+`required_profession`, `essence_slots`, `max_level`. The full field table with
+its source is [`sources.md`](sources.md); the round trip is lossless
+(`tests/test_items.py`).
+
+The item edges (`grants`, `dropped_in`, `bartered_for`, `sold_by`,
+`requires_class`, `requires_level`, `part_of`, `same_as`) follow with the
+source stages (vendor, barter, chest). They are not emitted yet.
+
 ## Area tree
 
 `area_tree` holds the path nodes in use (`region:Eriador`,
