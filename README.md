@@ -76,6 +76,30 @@ matter for anything built on top of it:
 - A partial run is counted, never called complete: `errors.json` and
   `manifest.json` name what was skipped.
 
+## Checks
+
+The unit tests need no data — they build their own fixtures in a temporary
+directory:
+
+```sh
+python3 -m unittest -v test_export_sources
+```
+
+A smoke test against an installed client, four sample IDs, well under a second:
+
+```sh
+python3 export_sources.py \
+  --client "/path/to/LOTRO" \
+  --libraries ./libraries \
+  --ids sample-ids.txt \
+  --languages de \
+  --output ./out/smoke
+```
+
+Expect `counts.quests: 2`, `counts.deeds: 2`, `errors: 0`, and the decoder jar
+names with their SHA-256 in `manifest.json`. Verified on 05.12.2026 with a German
+client and the jar versions listed in [`libraries/README.md`](libraries/README.md).
+
 ## Limits
 
 - **Coverage is a selection, not the whole archive.** Supported quest, deed,
