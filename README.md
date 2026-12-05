@@ -100,6 +100,24 @@ Expect `counts.quests: 2`, `counts.deeds: 2`, `errors: 0`, and the decoder jar
 names with their SHA-256 in `manifest.json`. Verified on 05.12.2026 with a German
 client and the jar versions listed in [`libraries/README.md`](libraries/README.md).
 
+## Catalogue (stage 2)
+
+The export feeds a neutral catalogue that the Magic Quest Log plugin and the
+LOTRO Log Book website both consume:
+
+```sh
+python3 -m lotro_dat_exporter.catalogue --help
+python3 -m lotro_dat_exporter.writers.lua_writer --help
+```
+
+The catalogue holds quests and deeds per language, the area tree, per-language
+detail containers and one edge list per language. Field names are readable;
+the client's short keys and its 1,000-entry detail blocks exist only in the Lua
+writer. Consumers run the CLI (no import, no `sys.path`), so the plugin and the
+website only exchange files.
+
+Format, edge vocabulary and acceptance: [`docs/catalogue.schema.md`](docs/catalogue.schema.md).
+
 ## Limits
 
 - **Coverage is a selection, not the whole archive.** Supported quest, deed,

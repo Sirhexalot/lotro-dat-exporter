@@ -27,3 +27,16 @@ LOTRO Companion is not bundled and its application is not required. Its lore dat
 (maps, landblocks, labels, travel) is read locally where a script needs it; it is
 used with the author's permission, which is not a permission from the game's
 rights holders.
+
+Code moved from Magic Quest Log
+-------------------------------
+
+`lotro_dat_exporter/catalogue/` and `lotro_dat_exporter/writers/` contain code
+that was written for the Magic Quest Log plugin before it moved here:
+
+Copyright (c) 2026 Adrian, MIT License
+(https://github.com/Sirhexalot/lotro-magic-quest-log)
+
+It is included with the copyright notice of the original licence; the MIT
+license text is in that repository. This repository's Apache 2.0 licence covers
+the combined work.

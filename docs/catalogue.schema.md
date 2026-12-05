@@ -1,0 +1,120 @@
+# Catalogue schema (`catalogue.json`, schema 1)
+
+Stage 2 of this repository: the DAT export (stage 1) becomes a neutral
+catalogue that the plugin and the website both consume. The catalogue decides
+content once; each consumer only formats its own artefact.
+
+```
+DAT  ->  export JSON  ->  catalogue (this schema)  ->  Lua writer / web reader
+```
+
+## Files
+
+| File | Content |
+|---|---|
+| `catalogue.json` | core: quests and deeds per language, area tree, area names, source hashes, counts |
+| `catalogue-details-<lang>.json` | description, steps, targets, rewards, hunting hints per entry, one file per language |
+| `edges-<lang>.json` | projection of the finished fields as edges |
+
+The 1,000-entry detail blocks, the short Lua keys (`n`, `vl`, `v`) and `blk`
+are **not** part of the schema: they are client-format concerns of the Lua
+writer.
+
+## Entry fields
+
+Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
+`step_count`, `scaling`, `giver_position`, `next_quest`, `previous_quests`,
+`repeatable`, `daily_reset`, `time_limit`, `fellowship`, `instance`,
+`lotro_points`, `reputation` (`faction_id`, `tier`), `giver`,
+`requires_quests`, `requires_any`, `min_level`, `requires_other`,
+`session_play`, `mutually_exclusive`.
+
+Deeds: the same core without quest-only fields, plus `replaced_by`.
+
+Details: `description`, `steps` (`index`, `text`, `goals`: `text`,
+`condition`, `count`), `targets` / `hunting_hints` / `quest_hints`
+(`map_id`, `moormap`, `latitude`, `longitude`, `step`; hunting hints also carry
+`did`, `territory`, `species`, `source`), `rewards` (`kind`, `name`, `quality`,
+`level`, `count`, `bound`, `item_id`).
+
+Positions keep the key order of the game data; the Lua writer depends on it for
+byte-identical output.
+
+## Hidden content
+
+Test and developer entries stay in the data:
+
+| `hidden_reason` | Rule |
+|---|---|
+| `filtered` | `overrides.json` → `hidden_ids`, or category `Test` / `Level Up` |
+| `placeholder` | title contains `DNT` or `HIDING CONTENT` |
+| `zone` | zone in `HIDDEN_ZONES` or area name in `HIDDEN_AREA_WORDS` |
+
+Writers drop these entries. Counts in the manifest cover visible entries only.
+
+## Area tree
+
+`area_tree` holds the path nodes in use (`region:Eriador`,
+`zone:The Shire`, `area:The Shire:Bree`) with labels in DE/EN/FR and a parent
+key. `area_names` maps an English area name to its three languages.
+
+## Edges
+
+Closed vocabulary:
+
+`prerequisite`, `reward`, `grants`, `ingredient`, `result`, `member_of`,
+`sold_by`, `bartered_for`, `dropped_in`, `detects`, `located_in`, `part_of`,
+`same_as`, `requires_class`, `requires_level`.
+
+One direction only; the inverse is derived. Every edge names its `source`
+field. Emitted today by this stage:
+
+| kind | from | to | source | attributes |
+|---|---|---|---|---|
+| `prerequisite` | quest | quest | `v` / `vo` | `operator`: `and` / `or` |
+| `reward` | quest, deed | item | `rw` | `quantity`, `selectable` |
+| `located_in` | quest, deed | area | `p` | `level`: `region` / `zone` / `area` |
+
+The other kinds belong to the item, recipe, vendor, instance and landmark
+stages. One edge per (`from`, `to`, `kind`); repeated rewards sum `quantity`.
+
+## CLI
+
+```sh
+# catalogue + Lua (plugin build)
+cd lotro-dat-exporter
+python3 -m lotro_dat_exporter.catalogue \
+  --export ../lotro-data/full-dat-en-de-fr-2026-11-03 \
+  --enums ../lotro-data/enums/enum-names.json \
+  --lore "/path/to/LOTRO Companion/app/data/lore" \
+  --moormap ../lotro-data/moormap/Defaults.lua \
+  --landblocks "/path/.../landblocks.xml" \
+  --npcs ../lotro-data/npcs-2026-11-03 \
+  --did-positions ../lotro-data/did-positions-2026-11-03/positions.jsonl \
+  --placed-entities ../lotro-data/placed-2026-11-03/raw.jsonl \
+  --rewards ../lotro-data/rewards-2026-11-06/rewards.json \
+  --catalogue ~/.cache/llb-catalogue \
+  --output ../MagicQuestLog/plugin/MagicQuestLog/Data
+
+# catalogue only (website)
+python3 -m lotro_dat_exporter.catalogue ... --no-lua --catalogue ~/.cache/llb-catalogue
+
+# Lua from an existing catalogue
+python3 -m lotro_dat_exporter.writers.lua_writer \
+  --catalogue ~/.cache/llb-catalogue --output ../MagicQuestLog/plugin/MagicQuestLog/Data
+```
+
+Consumers run the CLI; they do not import the package. A consumer that knows the
+repository path runs the module with that directory as working directory.
+
+## Acceptance
+
+- `Quests_*.lua`, `Deeds_*.lua`, `QuestDetails_*.lua`, `manifest.json`:
+  byte-identical to the frozen reference.
+- `web/daten-<lang>.js`, `web/daten-taten-<lang>.js`: identical in DE/EN/FR.
+- `MagicQuestLog/tools/compare_catalogue.py`: no field differences.
+
+## Diagram
+
+The ER diagram will be generated from this schema and the edge vocabulary at the
+end of the full-coverage work: [`erd.md`](erd.md).
