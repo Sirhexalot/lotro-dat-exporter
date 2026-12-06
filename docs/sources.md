@@ -4,6 +4,31 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Stats (`stats.json`)
+
+Source: the client's property metadata list 1879048724 (`StatsExport.java`),
+plus the tables that LOTRO Companion's `MainStatsLoader` adds: `StatMappings`,
+`PremiumStats.txt`, `PercentageStats.txt`, `StatsLabels_<lang>.properties` and
+the 11 custom stats. The tables live in `lotro_dat_exporter/catalogue/stats_tables.json`
+with their Apache 2.0 provenance.
+
+| Field | Source | Stored / derived |
+|---|---|---|
+| `id` | `PropertyMetaData_Property` | stored |
+| `key` | property definition name | stored |
+| `names` | `PropertyMetaData_Name` per language (newlines unescaped) | stored |
+| `type` | property definition type, mapped to `StatType` | derived |
+| `percentage` | `PropertyMetaData_DisplayAsPercentage` + percentage overrides | derived |
+| `legacy_key` | `StatMappings` (live branch only) | derived |
+| `legacy_name` | `StatsLabels_en` when it differs from the name | derived |
+| `index` | position in `PremiumStats.txt` | derived |
+| `max_digits_*` | float stat rules in `MainStatsLoader` | derived |
+
+5,303 entries: all 5,302 of `stats.xml` match in id, key, legacy key, legacy
+name, name, type, index and percentage; one stat is newer in the client than in
+the lore file. German labels differ for two ids (client text drift); EN/FR match
+exactly. `tests/test_stats.py` repeats the comparison.
+
 ## Progressions (`progressions.json`)
 
 Source: the client's class 3918 records with a

@@ -28,6 +28,15 @@ LOTRO Companion is not bundled and its application is not required. Its lore dat
 used with the author's permission, which is not a permission from the game's
 rights holders.
 
+Stats tables from LOTRO Companion
+---------------------------------
+
+`lotro_dat_exporter/catalogue/stats_tables.json` ports the stat mappings,
+premium order, percentage list, legacy labels and custom stats from LOTRO
+Companion (delta-games, Apache License 2.0, author Damien Morcellet):
+`StatMappings.java`, `PremiumStats.txt`, `PercentageStats.txt`,
+`StatsLabels_*.properties`, `MainStatsLoader.addCustomStats`.
+
 Code moved from Magic Quest Log
 -------------------------------
 
