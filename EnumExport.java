@@ -19,8 +19,11 @@ public final class EnumExport {
     }
     return b.append('"').toString();
   }
-  static final int[][] ENUMS = { {587202585, 0}, {587202588, 1}, { 587202775 } };
-  static final String[] NAMES = { "QuestCategory", "AccomplishmentUITab", "MapNoteType" };
+  static final int[][] ENUMS = { {587202585, 0}, {587202588, 1}, { 587202775 },
+                                 { 587203433 }, { 587203489 }, { 587203310 }, { 587203438 } };
+  static final String[] NAMES = { "QuestCategory", "AccomplishmentUITab", "MapNoteType",
+                                  "TraitTreeType", "TraitTreeBranchType", "TraitGroup",
+                                  "TraitTreeCell" };
 
   public static void main(String[] args) throws Exception {
     if (args.length != 3) throw new IllegalArgumentException("CLIENT_DIR LOCALES OUT_FILE");
@@ -44,8 +47,9 @@ public final class EnumExport {
           StringInfo info = mapper.getStringInfo(key);
           out.append("    ").append(json(String.valueOf(key))).append(": {");
           boolean first = true;
+          String literal = (info == null) ? mapper.getString(key) : null;
           for (Map.Entry<String,StringsManager> entry : managers.entrySet()) {
-            String text = info == null ? null : StringInfoUtils.renderStringInfo(entry.getValue(), info);
+            String text = (info == null) ? literal : StringInfoUtils.renderStringInfo(entry.getValue(), info);
             if (!first) out.append(", ");
             first = false;
             out.append(json(entry.getKey())).append(": ").append(text == null ? "null" : json(text));

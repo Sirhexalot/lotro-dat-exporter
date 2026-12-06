@@ -1,9 +1,11 @@
 """Read the client's category enums from the DAT (stage 1 for labels).
 
 `EnumExport.java` reads the enum tables 587202585 (QuestCategory),
-587202588 (AccomplishmentUITab) and 587202775 (MapNoteType) with every
-installed language. The names are not item properties, so they are not part of
-`export_sources.py`.
+587202588 (AccomplishmentUITab), 587202775 (MapNoteType), 587203433
+(TraitTreeType), 587203489 (TraitTreeBranchType), 587203310 (TraitGroup) and
+587203438 (TraitTreeCell) with every installed language. The names are not item
+properties, so they are not part of `export_sources.py`. Entries without a
+string table (trait cells) keep their literal name.
 
     python3 export_enums.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \

@@ -28,6 +28,14 @@ LOTRO Companion is not bundled and its application is not required. Its lore dat
 used with the author's permission, which is not a permission from the game's
 rights holders.
 
+Trait tables from LOTRO Companion
+--------------------------------
+
+`lotro_dat_exporter/catalogue/trait_tables.json` ports the trait keys
+(`TraitKeyGenerator.java`), the disabled trait tree branches and the
+class-nature map (`TraitTreesDataLoader.java`) from LOTRO Companion
+(delta-games, Apache License 2.0, author Damien Morcellet).
+
 Stats tables from LOTRO Companion
 ---------------------------------
 

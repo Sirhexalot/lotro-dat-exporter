@@ -28,7 +28,9 @@ class EnumExportTest(unittest.TestCase):
             self.assertEqual(target.read_bytes(), REFERENCE.read_bytes(),
                              'enum labels differ from the client export')
         data = json.loads(REFERENCE.read_text(encoding='utf-8'))
-        self.assertEqual(set(data), {'QuestCategory', 'AccomplishmentUITab', 'MapNoteType'})
+        self.assertEqual(set(data), {'QuestCategory', 'AccomplishmentUITab', 'MapNoteType',
+                                     'TraitTreeType', 'TraitTreeBranchType', 'TraitGroup',
+                                     'TraitTreeCell'})
         self.assertEqual(data['QuestCategory']['1']['de'], 'Epos - Band I, Buch 7: Die verborgene Hoffnung')
 
 

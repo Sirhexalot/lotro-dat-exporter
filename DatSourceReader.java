@@ -54,8 +54,8 @@ public final class DatSourceReader {
                 // Choices such as ${NAME:Geselle[m]|Gesellin[f]} are dropped even inside longer text, so
                 // whenever the format carries one, the format is kept instead.
                 String format = StringInfoUtils.buildStringFormat(managers.get(locale), (StringInfo)info);
-                boolean gendered = format != null && format.matches("(?s).*\\$\\{[A-Z_]+:[^}]*\\|.*");
-                if (s == null || s.trim().isEmpty() || gendered) {
+                boolean hasVariables = format != null && format.contains("${");
+                if (s == null || s.trim().isEmpty() || hasVariables) {
                     if (format != null && !format.trim().isEmpty()) s = format;
                 }
                 texts.put(locale, s == null ? "null" : json(s));

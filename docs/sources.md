@@ -4,6 +4,48 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Traits and trait trees (`traits.json`, `trait-trees.json`)
+
+Sources: `export_traits.py` dumps the trait records (client inventory classes
+1477, 1478, 1483, 1494, 2525, 3438, 3509 -> 3,929 traits), the trait control
+record `0x7000025B`, the class 3486 trait trees listed there (17), their
+specialisation progressions, the property names of the virtue rank properties
+(`PropertyNamesExport.java`) and the virtue map of the control record
+(`TraitVirtuesExport.java`). The enum labels (TraitTreeType,
+TraitTreeBranchType, TraitGroup, TraitTreeCell) come from `export_enums.py`.
+
+`catalogue/traits.py` applies the loader rules of LOTRO Companion: `[...]`
+marks are removed from names, a zero icon/overlay/progression counts as absent,
+`Trait_Virtue_Maximum_Rank` > 1 becomes `tiers`, and `tier_property` is only set
+for traits in the virtue map. Trait tree branches are enabled except the four
+switched-off branch codes (27, 28, 35, 59); branches that only exist through
+trait entries keep the default state. The main traits of the nature-28 record
+are attached to the class branches with the same code (`trait_tables.json`,
+Apache 2.0 provenance).
+
+| Field | Source |
+|---|---|
+| `name`, `description`, `tooltip` | `Trait_Name`, `Trait_Description`, `Trait_Tooltip` per language |
+| `icon`, `static_icon_overlay` | `Trait_Icon`, `Trait_Static_Icon_Overlay` |
+| `rank_overlay_progression`, `point_cost_progression` | the matching trait properties |
+| `min_level`, `tiers`, `tier_property` | `Trait_Minimum_Level`, `Trait_Virtue_Maximum_Rank`, virtue map + property name |
+| `category`, `nature`, `sub_category`, `cosmetic` | `Trait_Category`, `Trait_Nature`, `Trait_Sub_Category`, `Trait_Cosmetic` |
+| `groups` | `Trait_Groups` + TraitGroup enum label |
+| `skills`, `effects`, `effect_generators` | the trait arrays, ids and ranks only |
+| `prerequisites` | `Trait_Prerequisites_Logic` (nested arrays) |
+
+All 3,929 traits match `traits.xml` in every attribute, in the group/skill/
+effect lists and in the DE/EN names; descriptions and tooltips match the
+localised labels. Two drift cases remain: one German name pair and one French
+name where the client text lost a no-break space. All 17 trait trees match
+`traitTrees.xml` in type, branch order, codes, names, descriptions, enabled
+flags, main traits, progressions, cells and dependencies in all three
+languages. `tests/test_traits.py` repeats the comparison.
+
+Skill, effect and stat details of a trait (and the `specialEffect` entries of
+its stat provider) stay for the trait entity: the names need the skill and
+effect catalogues.
+
 ## Item set names (`item-sets.json`)
 
 Sources: the set directory properties at `0x79009869` (read as `70009869`,
