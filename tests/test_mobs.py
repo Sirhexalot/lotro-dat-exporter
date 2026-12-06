@@ -1,0 +1,109 @@
+"""Mobs: the client's creature records, field for field against mobs.xml."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from llb.catalogue import mobs as mobs_module
+
+HERE = Path(__file__).resolve().parents[1]
+CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
+LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
+DATA = Path.home() / 'Developer/Lotro/lotro-data'
+INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
+
+# Records the client re-classified after the lore file was generated
+# (filter 2 -> 6, moved species/genus, three renamed, one loot flag).
+DRIFT = {'700115EE', '700115EF', '700115F0', '700115F2', '700115F3', '700115F4',
+         '700115F5', '700115F6', '700115F7', '700115F8', '700115F9', '700115FA',
+         '70012CC7', '70012CC8', '70017D79', '70042716', '70060C7D', '70060C80',
+         '700756B3', '700756BB', '700756C1', '70075997', '70075999', '7007599A',
+         '7007599B', '7007599C', '7007599D', '7007599F', '700759A0', '700759A2',
+         '700759A3', '700759A4', '70075CD5', '70075F9B', '70076BF4', '70076BFB',
+         '70076BFF', '700775E0', '700775E1'}
+
+
+def expected(entry):
+    """The attrs Companion's mobs.xml carries for one record."""
+    attrs = {'id': str(entry['id']), 'name': entry['name']['en']}
+    if entry.get('division'):
+        attrs['division'] = str(entry['division'])
+    if entry.get('alignment'):
+        attrs['alignment'] = str(entry['alignment'])
+    if entry.get('class'):
+        attrs['class'] = str(entry['class'])
+    if entry.get('class_filter'):
+        attrs['classFilter'] = str(entry['class_filter'])
+    if entry['genus']:
+        attrs['genus'] = ','.join(str(code) for code in entry['genus'])
+    if entry.get('species') is not None:
+        attrs['species'] = str(entry['species'])
+    if entry.get('sub_species') is not None:
+        attrs['subSpecies'] = str(entry['sub_species'])
+    loot = entry.get('loot')
+    if loot:
+        for key, name in (('barter_trophy_list', 'barterTrophyListId'),
+                          ('reputation_trophy_list', 'reputationTrophyListId'),
+                          ('treasure_list', 'treasureListId'),
+                          ('trophy_list', 'trophyListId')):
+            if loot.get(key):
+                attrs[name] = str(loot[key])
+        if not loot['generates_trophy']:
+            attrs['generatesTrophy'] = 'false'
+        if not loot['remote_lootable']:
+            attrs['remoteLootable'] = 'false'
+    return attrs
+
+
+class MobsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not (CLIENT / 'client_gamelogic.dat').is_file():
+            raise unittest.SkipTest('LOTRO client not installed')
+        if not INVENTORY.is_file() or not (LORE / 'mobs.xml').is_file():
+            raise unittest.SkipTest('inventory or lore not present')
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            raw = work / 'mobs-raw.json'
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_mobs.py'),
+                            '--client', str(CLIENT), '--inventory', str(INVENTORY),
+                            '--output', str(raw)], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            mobs_module.build(raw, DATA / 'loot-tables.json', work / 'mobs.json')
+            payload = json.loads((work / 'mobs.json').read_text(encoding='utf-8'))
+        cls.mobs = {str(entry['id']): entry for entry in payload['mobs'].values()}
+        cls.xml = {mob.get('id'): mob.attrib
+                   for mob in ET.parse(LORE / 'mobs.xml').getroot()}
+
+    def test_every_lore_mob_is_covered(self):
+        self.assertEqual(len(self.mobs), 20835)
+        self.assertEqual(sorted(self.mobs), sorted(self.xml))
+
+    def test_every_field_matches(self):
+        checked = 0
+        for ident, element in self.xml.items():
+            if '%08X' % int(ident) in DRIFT:
+                continue
+            self.assertEqual(expected(self.mobs[ident]), element, ident)
+            checked += 1
+        self.assertEqual(checked, 20835 - len(DRIFT))
+
+    def test_drift_is_the_known_set(self):
+        differing = {'%08X' % int(ident) for ident, element in self.xml.items()
+                     if expected(self.mobs[ident]) != element}
+        self.assertEqual(differing, DRIFT)
+
+    def test_names_and_classification(self):
+        golodir = self.mobs['1879048290']
+        self.assertEqual(golodir['name']['en'], 'Golodir')
+        self.assertEqual(golodir['genus'], [3])
+        self.assertEqual(golodir['species'], 23)
+        self.assertEqual(golodir['sub_species'], 132)
+        self.assertEqual(golodir['division'], 11)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -7,7 +7,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue import containers as containers_module
+from llb.catalogue import containers as containers_module
 
 HERE = Path(__file__).resolve().parents[1]
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')

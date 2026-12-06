@@ -4,8 +4,10 @@ The tables are 587202585 (QuestCategory), 587202588 (AccomplishmentUITab),
 587202775 (MapNoteType), 587203433 (TraitTreeType), 587203489
 (TraitTreeBranchType), 587203310 (TraitGroup), 587203438 (TraitTreeCell),
 587202663 (ItemQuality), 587202600 (DamageType), 587202810 (ItemSturdiness),
-587202614 (ItemClass), 587202636 (EquipmentCategory), 587202574 (CharacterClass)
-and 587202586 (SkillCategory). Names come from every installed language; entries
+587202614 (ItemClass), 587202636 (EquipmentCategory), 587202574 (CharacterClass,
+the client's agent class table), 587202586 (SkillCategory) and the creature
+classification 587202570 (Genus), 587202571 (Species), 587202572 (SubSpecies),
+587202573 (Alignment) and 587202575 (ClassificationFilter). Names come from every installed language; entries
 without a string table keep their literal name.
 
     python3 exporters/export_enums.py \
@@ -19,10 +21,10 @@ import _path  # noqa: F401  (repository root on sys.path)
 import argparse
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import DatSource
-from lotro_dat_exporter.dat.enums import load_enum_entries
-from lotro_dat_exporter.dat.jsonout import json_string
-from lotro_dat_exporter.dat.strings import TextContext
+from llb.dat.backend import DatSource
+from llb.dat.enums import load_enum_entries
+from llb.dat.jsonout import json_string
+from llb.dat.strings import TextContext
 
 ENUMS = [
     (587202585, 'QuestCategory'),
@@ -39,6 +41,11 @@ ENUMS = [
     (587202636, 'EquipmentCategory'),
     (587202574, 'CharacterClass'),
     (587202586, 'SkillCategory'),
+    (587202570, 'Genus'),
+    (587202571, 'Species'),
+    (587202572, 'SubSpecies'),
+    (587202573, 'Alignment'),
+    (587202575, 'ClassificationFilter'),
 ]
 
 

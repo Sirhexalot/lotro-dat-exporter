@@ -84,6 +84,27 @@ containers.
   kind, name and every attribute; one extra entry is a newer discovery treasure
   list (`tests/test_containers.py`).
 
+## Mobs (`mobs.json`)
+
+`exporters/export_mobs.py` reads the 20,835 records of the client's mob class
+(1723 in the inventory) and keeps the classification fields, the name and the
+loot lists. `llb.catalogue.mobs` turns `Agent_Genus` (a flag mask, bit n is
+entry code n) into the genus code list, strips the `[...]` display marks from
+the names and keeps a loot list only when `loot-tables.json` has the table, as
+Companion's mob loader does.
+
+- Fields: `name` (DE/EN/FR), `genus`, `species`, `sub_species` (only when
+  `Agent_ShowSubspecies` is set), `division`, `alignment`, `class`,
+  `class_filter` and `loot` (barter/reputation/treasure/trophy list,
+  `generates_trophy`, `remote_lootable`).
+- All 20,835 records are present. 20,796 match Companion's `mobs.xml` field by
+  field; 39 the client re-classified after the lore file was generated
+  (15 filter 2→6, 11 class, 9 genus, 9 species, 6 sub-species, 3 names, one
+  loot flag) and are listed in `tests/test_mobs.py`.
+- The creature enums (Genus, Species, SubSpecies, Alignment,
+  ClassificationFilter) are part of `enums/enum-names.json`; the client texts
+  keep their marks there, consumers strip them like the labels do.
+
 ## Instance loot (`instance-loots.json`)
 
 A chest points at a custom skirmish loot table
@@ -245,7 +266,7 @@ where the display text is empty either way (`tests/test_item_sets.py`).
 Source: the client's property metadata list 1879048724 (`StatsExport.java`),
 plus the tables that LOTRO Companion's `MainStatsLoader` adds: `StatMappings`,
 `PremiumStats.txt`, `PercentageStats.txt`, `StatsLabels_<lang>.properties` and
-the 11 custom stats. The tables live in `lotro_dat_exporter/catalogue/stats_tables.json`
+the 11 custom stats. The tables live in `llb/catalogue/stats_tables.json`
 with their Apache 2.0 provenance.
 
 | Field | Source | Stored / derived |
@@ -282,10 +303,17 @@ repeats the comparison when client, jars and reference are present.
 
 ## Enum labels (`enums/enum-names.json`)
 
-Source: the client's enum tables 587202585 (`QuestCategory`), 587202588
-(`AccomplishmentUITab`) and 587202775 (`MapNoteType`), read by
-`EnumExport.java`; all installed languages are rendered with the client's
-string managers. `export_enums.py` compiles and runs it.
+Source: 19 client enum tables, read in Python by `exporters/export_enums.py`;
+all installed languages are rendered with the client's string managers:
+587202585 (`QuestCategory`), 587202588 (`AccomplishmentUITab`), 587202775
+(`MapNoteType`), 587203433 (`TraitTreeType`), 587203489
+(`TraitTreeBranchType`), 587203310 (`TraitGroup`), 587203438 (`TraitTreeCell`),
+587202663 (`ItemQuality`), 587202600 (`DamageType`), 587202810
+(`ItemSturdiness`), 587202614 (`ItemClass`), 587202636 (`EquipmentCategory`),
+587202574 (`CharacterClass`, the client's agent class table), 587202586
+(`SkillCategory`) and the creature classification 587202570 (`Genus`),
+587202571 (`Species`), 587202572 (`SubSpecies`), 587202573 (`Alignment`),
+587202575 (`ClassificationFilter`).
 
 | Field | Source | Stored / derived |
 |---|---|---|
@@ -293,13 +321,13 @@ string managers. `export_enums.py` compiles and runs it.
 | language name | `StringInfo` render per language | stored (client strings) |
 
 Verified 06.12.2026: the CLI reproduces `lotro-data/enums/enum-names.json`
-byte-identically; `tests/test_enums.py` repeats the check when client and jars
-are present.
+byte-identically; `tests/test_enums.py` repeats the check when the client is
+present.
 
 ## Item (`items.json`)
 
 Source: `items-2026-11-08/items.json` of the DAT export (the `export_items.py`
-stage), read by `lotro_dat_exporter.catalogue.items`.
+stage), read by `llb.catalogue.items`.
 
 | Catalogue field | Source | Stored / derived |
 |---|---|---|
@@ -336,7 +364,7 @@ lossless round trip over all 152,088 items.
 ### Recipe (`recipes.json`)
 
 Source: `rezepte-2026-11-06/recipes.json`, read by
-`lotro_dat_exporter.catalogue.recipes`.
+`llb.catalogue.recipes`.
 
 | Catalogue field | Source | Stored / derived |
 |---|---|---|
@@ -364,7 +392,7 @@ The MCP recipe index reads the finished `web/rezepte-<lang>.js`.
 ## Item stats (`item-stats.json`)
 
 Source: `items-stats-2026-11-08/items-stats.json`, read by
-`lotro_dat_exporter.catalogue.item_stats`.
+`llb.catalogue.item_stats`.
 
 | Catalogue field | Source | Stored / derived |
 |---|---|---|
@@ -414,8 +442,8 @@ stale file.
 Sources: the vendor item export `vendor-items-2026-11-08/vendor-items.json`,
 `did-positions-2026-11-03/positions.jsonl`, `npcs-2026-11-03/raw.jsonl`, the
 Companion's `barters.xml`, the neutral `items.json` of this catalogue, and the
-place resolution `lotro_dat_exporter.catalogue.places` (landblocks, geoAreas,
-dungeons, the game's maps). Read by `lotro_dat_exporter.catalogue.vendors`.
+place resolution `llb.catalogue.places` (landblocks, geoAreas,
+dungeons, the game's maps). Read by `llb.catalogue.vendors`.
 
 | Catalogue field | Source | Stored / derived |
 |---|---|---|
@@ -446,7 +474,7 @@ stay documented parameters, not catalogue fields:
   the exported room pictures.
 
 The barter offers are built inside the package from the client's `barters.xml`
-(`lotro_dat_exporter.catalogue.barter`, the moved `tools/tausch.py`), with the
+(`llb.catalogue.barter`, the moved `tools/tausch.py`), with the
 Companion repository checkout as default (`--barters` overrides it). No website
 file is read. A barterer without offers keeps its membership; a pure barterer
 needs goods, so it only exists with an offer file.
