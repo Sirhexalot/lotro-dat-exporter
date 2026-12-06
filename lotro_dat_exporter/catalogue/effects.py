@@ -47,7 +47,7 @@ def build(source, output):
         name = localized(props.get('Effect_Name'))
         entry = {
             'id': int(ident, 16),
-            'name': {lang: remove_marks(name[lang]) for lang in LANGUAGES},
+            'name': name,
             'icon': props.get('Effect_Icon') or None,
         }
         description = localized(props.get('Effect_Description_Override'))

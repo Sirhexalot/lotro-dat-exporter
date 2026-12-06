@@ -40,7 +40,8 @@ class ClassesTest(unittest.TestCase):
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             classes_module.build(raw, work / 'classes.json',
                                  DATA / 'enums' / 'enum-names.json',
-                                 DATA / 'traits-raw.json', DATA / 'traits-raw.json')
+                                 DATA / 'traits-raw.json', DATA / 'traits-raw.json',
+                                 skills_path=DATA / 'skills.json')
             cls.classes = {str(entry['id']): entry for entry in
                            json.loads((work / 'classes.json').read_text(encoding='utf-8'))['classes']}
             cls.enums = json.loads((work / 'class-enums.json').read_text(encoding='utf-8'))
@@ -88,6 +89,10 @@ class ClassesTest(unittest.TestCase):
                               for trait in element.findall('classTrait')], ident)
             self.assertEqual([(skill['id'], skill['level']) for skill in entry['skills']],
                              [(int(skill.get('skillId')), int(skill.get('minLevel')))
+                              for skill in element.findall('classSkill')], ident)
+            self.assertEqual([(skill.get('name') or {}).get('en', '')
+                              for skill in entry['skills']],
+                             [skill.get('skillName') or ''
                               for skill in element.findall('classSkill')], ident)
 
     def test_derived_enums(self):

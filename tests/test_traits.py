@@ -41,7 +41,9 @@ class TraitsTest(unittest.TestCase):
                             '--output', str(raw)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             traits_module.build(raw, DATA / 'enums' / 'enum-names.json',
-                                work / 'traits.json', work / 'trait-trees.json')
+                                work / 'traits.json', work / 'trait-trees.json',
+                                skills_path=DATA / 'skills.json',
+                                effects_path=DATA / 'effects.json')
             cls.traits = {str(entry['id']): entry for entry in
                           json.loads((work / 'traits.json').read_text(encoding='utf-8'))['traits']}
             cls.trees = {str(entry['id']): entry for entry in
@@ -83,6 +85,13 @@ class TraitsTest(unittest.TestCase):
             self.assertEqual([str(generator['id']) for generator in trait['effect_generators']],
                              [generator.get('id') for generator in entry.findall('effectGenerator')],
                              ident)
+            for tag, field in (('skill', 'skills'), ('effect', 'effects'),
+                               ('effectGenerator', 'effect_generators')):
+                self.assertEqual(
+                    [(str(row['id']), (row.get('name') or {}).get('en') or '')
+                     for row in trait[field]],
+                    [(row.get('id'), row.get('name') or '')
+                     for row in entry.findall(tag)], ident)
 
     def test_trait_texts(self):
         root = ET.parse(LORE / 'traits.xml').getroot()

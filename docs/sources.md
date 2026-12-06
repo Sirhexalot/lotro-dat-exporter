@@ -34,7 +34,7 @@ enums:
 | `armour_type_for_mitigations` | `AdvTable_ArmorDefense_Points_CalcType`, else the per-class default |
 | `min_level_for_dual_wield` | `Inventory_AllowSecondaryWeapon` mod in the class traits |
 | `weapons`, `armour` | trait categories and `Inventory_AllowedEquipmentCategories` |
-| `traits`, `skills` | `AdvTable_ClassCharacteristic_List`, `AdvTable_AvailableSkillEntryList` |
+| `traits`, `skills` | `AdvTable_ClassCharacteristic_List`, `AdvTable_AvailableSkillEntryList`; skill names join `skills.json` |
 
 The derived enums mirror `MainDatEnumsLoader`: `ArmourType` with codes 0-5,
 `WeaponType` with the equipment category codes, and `DamageType` with every
@@ -48,7 +48,8 @@ three enums match their lore files in codes, keys and DE/EN/FR names
 `export_effects.py` collects the effect ids that item sets (`sets-raw.jsonl`)
 and traits (`traits-raw.json`) reference and dumps those client records;
 `catalogue/effects.py` keeps id, localized name and icon, plus the description
-override when present. 1,226 effects, covering all 375 distinct set effects and
+override when present. Names keep the client's marks (`Apprentice Riding[v]`):
+the lore labels carry them too, so the effect entity stays faithful. 1,226 effects, covering all 375 distinct set effects and
 217 trait effects; the English names match `sets.xml` and `traits.xml` (only
 `&amp;` escapes differ). A full effect entity (duration, stats, visuals) is a
 later stage.
@@ -138,7 +139,7 @@ Apache 2.0 provenance).
 | `min_level`, `tiers`, `tier_property` | `Trait_Minimum_Level`, `Trait_Virtue_Maximum_Rank`, virtue map + property name |
 | `category`, `nature`, `sub_category`, `cosmetic` | `Trait_Category`, `Trait_Nature`, `Trait_Sub_Category`, `Trait_Cosmetic` |
 | `groups` | `Trait_Groups` + TraitGroup enum label |
-| `skills`, `effects`, `effect_generators` | the trait arrays, ids and ranks only |
+| `skills`, `effects`, `effect_generators` | the trait arrays with ids, ranks and names from `skills.json`/`effects.json` |
 | `prerequisites` | `Trait_Prerequisites_Logic` (nested arrays) |
 
 All 3,929 traits match `traits.xml` in every attribute, in the group/skill/

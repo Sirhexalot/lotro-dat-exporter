@@ -87,7 +87,23 @@ def add_typed(target, kind, code, level):
     target.append({'type': kind, 'level': level})
 
 
-def build_class(ident, row, traits, tables, trees, enums, nature_by_key):
+def skill_entries(props, skill_names):
+    """Class skills with their names, joined from the skill catalogue."""
+    rows = []
+    for entry in props.get('AdvTable_AvailableSkillEntryList') or []:
+        ident = entry.get('AdvTable_Skill')
+        if not ident:
+            continue
+        row = {'id': int(ident), 'level': entry.get('AdvTable_Level')}
+        name = (skill_names or {}).get(str(int(ident)))
+        if name:
+            row['name'] = name
+        rows.append(row)
+    return rows
+
+
+def build_class(ident, row, traits, tables, trees, enums, nature_by_key,
+                skill_names=None):
     props = row.get('properties') or {}
     info = props.get('AdvTable_ClassInfo') or {}
     code = props.get('AdvTable_Class')
@@ -158,10 +174,7 @@ def build_class(ident, row, traits, tables, trees, enums, nature_by_key):
         'traits': dedupe([(entry.get('AdvTable_Trait_Level'), entry['AdvTable_Trait_WC'])
                           for entry in props.get('AdvTable_ClassCharacteristic_List') or []
                           if entry.get('AdvTable_Trait_WC')]),
-        'skills': [{'id': int(entry['AdvTable_Skill']),
-                    'level': entry.get('AdvTable_Level')}
-                   for entry in props.get('AdvTable_AvailableSkillEntryList') or []
-                   if entry.get('AdvTable_Skill')],
+        'skills': skill_entries(props, skill_names),
     }
 
 
@@ -186,7 +199,7 @@ def build_derived_enums(enums, tables):
 
 
 def build(source, output, enums_path, traits_path, trees_path, tables_path=TABLES,
-          trait_tables_path=TRAIT_TABLES):
+          trait_tables_path=TRAIT_TABLES, skills_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))
     enums = json.loads(Path(enums_path).read_text(encoding='utf-8'))
     traits = json.loads(Path(traits_path).read_text(encoding='utf-8'))['traits']
@@ -195,8 +208,14 @@ def build(source, output, enums_path, traits_path, trees_path, tables_path=TABLE
     trait_tables = json.loads(Path(trait_tables_path).read_text(encoding='utf-8'))
     nature_by_key = {key: int(nature) for key, nature
                      in (trait_tables.get('class_nature_by_key') or {}).items()}
+    skill_names = {}
+    if skills_path and Path(skills_path).is_file():
+        skill_names = {str(entry['id']): entry.get('name')
+                       for entry in json.loads(Path(skills_path).read_text(
+                           encoding='utf-8'))['skills']}
     # Keep the client's directory order, the order classes.xml has.
-    classes = [build_class(ident, row, traits, tables, trees, enums, nature_by_key)
+    classes = [build_class(ident, row, traits, tables, trees, enums, nature_by_key,
+                           skill_names)
                for ident, row in sorted(raw['classes'].items())]
     result = {'schema': SCHEMA, 'kind': 'classes', 'count': len(classes),
               'classes': classes}
@@ -220,9 +239,11 @@ def main():
     parser.add_argument('--enums', type=Path, default=data / 'enums/enum-names.json')
     parser.add_argument('--traits', type=Path, default=data / 'traits-raw.json')
     parser.add_argument('--trees', type=Path, default=data / 'traits-raw.json')
+    parser.add_argument('--skills', type=Path, default=data / 'skills.json')
     parser.add_argument('--output', type=Path, default=data / 'classes.json')
     args = parser.parse_args()
-    result = build(args.source, args.output, args.enums, args.traits, args.trees)
+    result = build(args.source, args.output, args.enums, args.traits, args.trees,
+                   skills_path=args.skills)
     print('classes: %d -> %s' % (result['count'], args.output))
     return 0
 

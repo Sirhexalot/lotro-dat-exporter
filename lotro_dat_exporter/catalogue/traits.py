@@ -62,7 +62,7 @@ def remove_marks(text):
         text = text.strip()
 
 
-def build_traits(raw, tables, enums):
+def build_traits(raw, tables, enums, skill_names=None, effect_names=None):
     names = raw.get('property_names') or {}
     virtues = raw.get('virtues') or {}
     traits = []
@@ -97,25 +97,42 @@ def build_traits(raw, tables, enums):
             'effects': [],
             'effect_generators': [],
         }
+        def skill_row(skill, rank):
+            row = {'id': int(skill), 'rank': rank}
+            name = (skill_names or {}).get(str(int(skill)))
+            if name:
+                row['name'] = name
+            return row
+
+        def effect_row(effect, rank):
+            row = {'id': int(effect), 'rank': rank}
+            name = (effect_names or {}).get(str(int(effect)))
+            if name:
+                row['name'] = name
+            return row
+
         for skill in props.get('Trait_Skill_Array') or []:
-            entry['skills'].append({'id': int(skill), 'rank': 0})
+            entry['skills'].append(skill_row(skill, 0))
         for group in props.get('Trait_EffectSkill_AtRankSkillsAcquired_Array') or []:
             rank = group.get('Trait_EffectSkill_SkillAcquired_Rank') or 0
             for skill in group.get('Trait_EffectSkill_SkillAcquired_Array') or []:
-                entry['skills'].append({'id': int(skill), 'rank': int(rank)})
+                entry['skills'].append(skill_row(skill, int(rank)))
         for group in props.get('Trait_EffectSkill_AtRankEffects_Array') or []:
             rank = group.get('Trait_EffectSkill_AtRankEffects_Rank') or 1
             for effect in group.get('Trait_EffectSkill_Effect_Array') or []:
                 if not effect:
                     continue
-                entry['effects'].append({'id': int(effect), 'rank': int(rank)})
+                entry['effects'].append(effect_row(effect, int(rank)))
         for key in ('EffectGenerator_TraitEffectList',
                     'EffectGenerator_Virtue_PassiveEffectList'):
             for generator in props.get(key) or []:
-                entry['effect_generators'].append({
-                    'id': generator.get('EffectGenerator_EffectID'),
-                    'spellcraft': generator.get('EffectGenerator_EffectSpellcraft', 0.0),
-                })
+                effect_id = generator.get('EffectGenerator_EffectID')
+                row = {'id': effect_id,
+                       'spellcraft': generator.get('EffectGenerator_EffectSpellcraft', 0.0)}
+                name = (effect_names or {}).get(str(int(effect_id))) if effect_id else None
+                if name:
+                    row['name'] = name
+                entry['effect_generators'].append(row)
         if props.get('Trait_Prerequisites_Logic') is not None:
             entry['prerequisites'] = prerequisites(props['Trait_Prerequisites_Logic'])
         key = tables['keys'].get(str(entry['id']))
@@ -236,11 +253,20 @@ def write(path, data):
     temp.replace(path)
 
 
-def build(source, enums_path, traits_out, trees_out, tables_path=TABLES):
+def load_names(path, key):
+    if not path or not Path(path).is_file():
+        return {}
+    return {str(entry['id']): entry.get('name')
+            for entry in json.loads(Path(path).read_text(encoding='utf-8'))[key]}
+
+
+def build(source, enums_path, traits_out, trees_out, tables_path=TABLES,
+          skills_path=None, effects_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))
     tables = json.loads(Path(tables_path).read_text(encoding='utf-8'))
     enums = json.loads(Path(enums_path).read_text(encoding='utf-8'))
-    traits = build_traits(raw, tables, enums)
+    traits = build_traits(raw, tables, enums, load_names(skills_path, 'skills'),
+                          load_names(effects_path, 'effects'))
     trees = build_trees(raw, tables, enums)
     write(traits_out, {
         'schema': SCHEMA,
@@ -265,8 +291,11 @@ def main():
     parser.add_argument('--enums', type=Path, default=data / 'enums/enum-names.json')
     parser.add_argument('--traits', type=Path, default=data / 'traits.json')
     parser.add_argument('--trees', type=Path, default=data / 'trait-trees.json')
+    parser.add_argument('--skills', type=Path, default=data / 'skills.json')
+    parser.add_argument('--effects', type=Path, default=data / 'effects.json')
     args = parser.parse_args()
-    counts = build(args.source, args.enums, args.traits, args.trees)
+    counts = build(args.source, args.enums, args.traits, args.trees,
+                   skills_path=args.skills, effects_path=args.effects)
     print('traits: %(traits)d, trees: %(trees)d' % counts)
     return 0
 
