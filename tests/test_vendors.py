@@ -16,7 +16,7 @@ class VendorCatalogueTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         needed = (vendors.DEFAULT_VENDOR_ITEMS, vendors.DEFAULT_POSITIONS, vendors.DEFAULT_NPCS,
-                  vendors.DEFAULT_BARTERS, vendors.DEFAULT_BARTER, ITEMS)
+                  vendors.DEFAULT_BARTERS, ITEMS)
         missing = [str(path) for path in needed if not path.is_file()]
         if missing:
             raise unittest.SkipTest('vendor inputs not present: %s' % ', '.join(missing))
@@ -35,8 +35,12 @@ class VendorCatalogueTest(unittest.TestCase):
         self.assertEqual(self.written['count'], len(self.vendors))
         self.assertEqual(Counter(row['type'] for row in self.vendors.values()),
                          Counter({'vendor': 1199, 'barter': 825, 'both': 269}))
-        self.assertEqual(len(self.written['barter']['offers']), 1097)
-        self.assertEqual(self.written['barter']['source'], 'tausch.json')
+        barter = self.written['barter']
+        self.assertEqual(len(barter['vendors']), 1097)
+        self.assertEqual(len(barter['profiles']), 3470)
+        self.assertEqual(sum(len(profile['offers']) for profile in barter['profiles'].values()),
+                         42612)
+        self.assertEqual(barter['source'], 'barters.xml')
 
     def test_a_known_vendor(self):
         vendor = self.vendors['70000002']
@@ -62,9 +66,12 @@ class VendorCatalogueTest(unittest.TestCase):
                                           'fr': 'Darren Moulins'})
         # No localized occupation in the client: empty, not English.
         self.assertEqual(vendor['title'], {'de': '', 'en': '', 'fr': ''})
-        offers = self.written['barter']['offers']['70000EC7']
+        profiles = self.written['barter']['profiles']
+        profile_ids = self.written['barter']['vendors']['70000EC7']
+        self.assertTrue(profile_ids)
+        self.assertIn(profile_ids[0], profiles)
+        offers = profiles[profile_ids[0]]['offers']
         self.assertTrue(offers)
-        self.assertIn(offers[0]['profile'], self.written['barter']['profiles'])
         self.assertTrue(any(goods for _, goods in offers[0]['receive']))
 
     def test_places_round_trip(self):

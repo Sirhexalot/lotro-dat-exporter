@@ -131,29 +131,33 @@ dungeons, the game's maps). Read by `lotro_dat_exporter.catalogue.vendors`.
 | `name` | `vendors[].n` (vendor); `lore/labels/<lang>/npc.xml` (pure barterer) | stored |
 | `type` | `vendor` = has a vendor entry; `both` = also in the barter source; `barter` = only in the barter source and has a localized name | derived |
 | `title` | `raw.jsonl` → NPC `OccupationTitle.texts` | stored (empty where the client names none) |
-| `barters` | member of the barter source (`tausch.json` / `barters.xml`) | derived; absent for a plain vendor |
+| `barters` | member of the barter source (`barters.xml`) | derived; absent for a plain vendor |
 | `places[].region`, `.latitude`, `.longitude`, `.block` | `positions.jsonl` (coordinates rounded to 5 decimals, `instance == 0`) | stored (region is dropped for a resolved room, as the game has it) |
 | `places[].map_id` | `game_maps.GameMaps.attribute` per position; `null` when the map list has no landscape (`tier` 1) and for a room | derived |
 | `places[].place` | landblock (area/dungeon per block and cell) + `geoAreas.xml`/`dungeons.xml` labels | derived; absent when the name is a placeholder ("Unexplored Territory") |
 | `places[].chain` | ancestors of the area in `geoAreas.xml`, map id and tier from `maps_path` | derived; empty for a room (the client names no ancestors) |
 | `places[].room_picture`, `.pin` | dungeon `basemapId` → `maps/maps/maps.xml` frame, moved onto the recorded crop (`interiors_path`) | derived; only when the frame holds the position |
 | `stock` | `vendor-items.json` → `items` inverted to vendor → item ids, limited to the item catalogue | derived |
-| `barter.source` | which offer file was read (`tausch.json` / `barters.xml`) | derived |
-| `barter.offers` | `tausch.json` `vendors[].profiles[]` → `profiles[].offers`; `receive` limited to the item catalogue | stored (source order) |
-| `barter.profiles` | `tausch.json` → `profiles[].name` | stored |
-| `barter.names` | `tausch.json` → `names` | stored |
+| `barter.source` | name of the offer file read | derived |
+| `barter.vendors` | `barters.xml` `<barterer>` → profile references, in file order | stored |
+| `barter.profiles[].name` | `barters.xml` profile name, translated through `lore/labels/<lang>/barterers.xml` (English falls back to the file's name) | stored |
+| `barter.profiles[].offers` | `barters.xml` `<barterProfile>` → `<barterEntry>` (`give`, `receive`; a rare `<receiveReputation>` stays out of the neutral offers) | stored (definition order) |
+| `barter.names` | `lore/labels/<lang>/items.xml` for every price item a profile asks for | stored |
 | `sources` | sha256 of every input file | derived |
 
-Two inputs are map and barter material that is **not** part of the neutral layer
-yet and stay documented parameters, not catalogue fields:
+Two inputs are map material that is **not** part of the neutral layer yet and
+stay documented parameters, not catalogue fields:
 
 - `--maps` (`lotro-log-book/daten/karten.json`): map list with id, name and tier,
   used for the place chain and to drop region overviews.
 - `--interiors` (`lotro-log-book/daten/innenkarten.json`): recorded crop boxes of
   the exported room pictures.
-- `--barter` (`lotro-log-book/daten/tausch.json`): the offers from
-  `barters.xml`. Without the file only the barterer membership survives; a pure
-  barterer needs offers and then has no page.
+
+The barter offers are built inside the package from the client's `barters.xml`
+(`lotro_dat_exporter.catalogue.barter`, the moved `tools/tausch.py`), with the
+Companion repository checkout as default (`--barters` overrides it). No website
+file is read. A barterer without offers keeps its membership; a pure barterer
+needs goods, so it only exists with an offer file.
 
 Places in the client's test areas (Eyes and Guard Tavern, "Test", "Mount Test
 Area") are marked by the place resolution and dropped; the two QA NPCs
@@ -162,5 +166,12 @@ can show (a page, an icon, a search row) is the consumer's decision: the
 catalogue stores every item it names.
 
 Migrated: `lotro-log-book/build_haendler.py` (`daten/haendler.json`
-byte-identical). `lotro-log-book/tools/build_tauschwaren.py` still reads the
-website's `daten/items.json` for item names and visibility.
+byte-identical) and `lotro-log-book/tools/build_tauschwaren.py`
+(`daten/tauschwaren.json` byte-identical) — the latter reads vendors and barter
+from `vendors.json` and still uses the website's `daten/items.json` for the
+item namespace (page visibility, cleaned names and levels, quest/deed reward
+sources) and the neutral `items.json` for the raw name fallback.
+
+The website's `daten/tausch.json` stays for now: `build_php_data.py` and
+`php_viewmodel.py` still read it for the PHP page models (not part of this
+entity).

@@ -6,26 +6,28 @@ occupation the client names, and where it stands. This module joins them from
 - ``vendor-items.json``: which vendor sells which item (owner: DidVendor export),
 - ``positions.jsonl``: every recorded position of an NPC (DidGeoExport),
 - ``raw.jsonl`` of the NPC export: the localized occupation title,
-- ``barters.xml`` / ``tausch.json``: who barters and with which offers,
+- ``barters.xml``: who barters and with which offers (``barter.py``),
 - the item catalogue (``items.json``, neutral): which sold or bartered item the
   catalogue names at all,
 - ``places.py``: the room or area a position stands in, from the client's
   landblocks, with the chain above it and its interior picture.
 
-Two inputs are map and barter material that is **not** part of the neutral layer
-yet and therefore stay documented parameters:
+Two inputs are map material that is **not** part of the neutral layer yet and
+therefore stay documented parameters:
 
 - ``maps``: the catalogue's map list (``daten/karten.json``) with map id, name
   and tier for the place chain, and the tier to drop region overviews.
 - ``interiors``: the recorded crop boxes of the exported room pictures
   (``daten/innenkarten.json``), so a pin lands on the cut-out.
-- ``barter``: the barter offers (``daten/tausch.json`` from ``barters.xml``).
-  Without the file the offers are rebuilt from ``barters.xml``.
+
+The barter offers are built from the client's ``barters.xml`` inside the
+package (``barter.py``), not from the website's ``daten/tausch.json``.
 
 Nothing is guessed: a place without a landblock stays without a name, a vendor
-in the client's test areas is dropped, and an item the catalogue does not name
-is not stored. Which of the stored items a consumer can show (a page, an icon)
-is the consumer's decision.
+in the client's test areas is dropped, and a sold item the item catalogue does
+not name is not stored (a barter offer keeps the goods the file states). Which
+of the stored items a consumer can show (a page, an icon) is the consumer's
+decision.
 
     python3 -m lotro_dat_exporter.catalogue.vendors \
         --output ~/.cache/llb-catalogue
@@ -35,11 +37,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
+from . import barter as barter_source
 from . import places as place_resolution
 from .game_maps import DEFAULT_LORE, GameMaps
 from .places import DEFAULT_LANDBLOCKS_REPO
@@ -54,9 +56,7 @@ CATALOGUE = Path.home() / '.cache' / 'llb-catalogue'
 DEFAULT_VENDOR_ITEMS = WORLD / 'vendor-items-2026-11-08' / 'vendor-items.json'
 DEFAULT_POSITIONS = WORLD / 'did-positions-2026-11-03' / 'positions.jsonl'
 DEFAULT_NPCS = WORLD / 'npcs-2026-11-03' / 'raw.jsonl'
-DEFAULT_BARTERS = (Path.home() / 'Applications' / 'LOTRO-Companion-Test' / 'LotRO Companion'
-                   / 'app' / 'data' / 'lore' / 'barters.xml')
-DEFAULT_BARTER = WEB_DATA / 'tausch.json'
+DEFAULT_BARTERS = barter_source.DEFAULT_SOURCE
 DEFAULT_MAPS = WEB_DATA / 'karten.json'
 DEFAULT_INTERIORS = WEB_DATA / 'innenkarten.json'
 
@@ -81,26 +81,6 @@ def load_json(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def barterers_from_barters(path) -> set[str]:
-    """Barterer ids from ``barters.xml`` (fallback when no offer file exists).
-
-    Without an offer file the catalogue can name the barterers but not their
-    goods: the goods of the old narrow path came from the website's item
-    namespace, which is no catalogue source. A pure barterer needs goods, so it
-    stays out until an offer file exists.
-    """
-    path = Path(path)
-    if not path.is_file():
-        return set()
-    text = path.read_text(encoding='utf-8', errors='ignore')
-    found = set()
-    for raw in re.findall(r'<barterer\b([^>]*)>', text):
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', raw))
-        if attrs.get('id'):
-            found.add(identifier(attrs['id']))
-    return found
-
-
 def vendor_stock(vendor_data, catalogue_items: set[str]) -> dict[str, list[str]]:
     """Vendor id -> sorted item ids it sells, as far as the catalogue names them."""
     rows: dict[str, list[str]] = {ident: [] for ident in vendor_data['vendors']}
@@ -115,39 +95,24 @@ def vendor_stock(vendor_data, catalogue_items: set[str]) -> dict[str, list[str]]
     return {ident: sorted(set(items)) for ident, items in rows.items()}
 
 
-def barter_stock(tausch, barters_path, catalogue_items: set[str]):
-    """Barter vendors, their offers and the profile names.
+def barter_stock(source, lore: Path):
+    """The barter source: who barters, their profiles and the profile offers.
 
-    Returns ``(offers_by_vendor, profiles, source)``. ``offers_by_vendor`` has an
-    entry for every barter vendor of the source, in source order - also for one
-    without any offer the catalogue can name and for one that gets no page. A
-    consumer filters the offers to what it can show and sorts them; the source
-    order is the tie-breaker.
+    `barter.build()` reads the client's ``barters.xml``. Returns
+    ``(vendors, profiles, item_names, source_name)``. ``vendors`` maps a vendor
+    id to its profile ids in file order - with a repeated reference when the
+    file has one, because that is what the file says. ``profiles`` maps a
+    profile id to its localized name and its offers in definition order, with
+    the goods exactly as stated (an item the catalogue does not name stays in
+    the offer; a consumer drops what it cannot show).
     """
-    offers_by_vendor: dict[str, list] = defaultdict(list)
-    if tausch:
-        profiles = tausch.get('profiles') or {}
-        for ident in (tausch.get('vendors') or {}):
-            offers_by_vendor[ident] = []
-        for ident, entry in (tausch.get('vendors') or {}).items():
-            for profile_id in entry.get('profiles') or []:
-                data = profiles.get(profile_id) or {}
-                for offer in data.get('offers') or []:
-                    allowed = [[item, quantity] for item, quantity in offer.get('receive') or []
-                               if item in catalogue_items]
-                    if not allowed:
-                        continue
-                    offers_by_vendor[ident].append({'profile': profile_id,
-                                                    'give': offer.get('give') or [],
-                                                    'receive': allowed})
-        names = {profile_id: (profiles.get(profile_id) or {}).get('name') or {}
-                 for entry in offers_by_vendor.values() for offer in entry
-                 for profile_id in [offer['profile']]}
-        return offers_by_vendor, names, 'tausch.json'
-    if barters_path is not None and Path(barters_path).is_file():
-        return ({ident: [] for ident in sorted(barterers_from_barters(barters_path))},
-                {}, 'barters.xml')
-    return {}, {}, None
+    if source is None or not Path(source).is_file():
+        return {}, {}, {}, None
+    data = barter_source.build(Path(source), lore)
+    vendors = {ident: list(entry.get('profiles') or []) for ident, entry in data['vendors'].items()}
+    profiles = {ident: {'name': profile['name'], 'offers': profile['offers']}
+                for ident, profile in data['profiles'].items()}
+    return vendors, profiles, data['names'], Path(source).name
 
 
 def barterer_names(barterers: set[str], lore: Path) -> dict[str, dict[str, str]]:
@@ -263,7 +228,7 @@ def without_test_places(vendors: dict) -> dict:
 
 
 def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS,
-          npcs=DEFAULT_NPCS, barters=DEFAULT_BARTERS, items=None, barter=DEFAULT_BARTER,
+          npcs=DEFAULT_NPCS, barters=DEFAULT_BARTERS, items=None,
           maps=DEFAULT_MAPS, interiors=DEFAULT_INTERIORS, lore=DEFAULT_LORE,
           landblocks_repo=DEFAULT_LANDBLOCKS_REPO) -> dict:
     output = Path(output)
@@ -276,14 +241,15 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
         raise FileNotFoundError('neutral item catalogue missing: %s' % items_path)
     catalogue_items = set(item_data.get('items') or {})
     vendors = vendor_data['vendors']
-    tausch = load_json(barter) or {}
 
     stock = vendor_stock(vendor_data, catalogue_items)
-    offer_rows, profile_names, source = barter_stock(tausch, barters, catalogue_items)
-    barterers = set(offer_rows)
-    goods = {ident: {item for offer in rows for item, _ in offer['receive']}
-             for ident, rows in offer_rows.items()}
-    pure = {ident for ident in set(offer_rows) - set(vendors) if goods.get(ident)}
+    barter_vendors, barter_profiles, price_names, source = barter_stock(barters, lore)
+    barterers = set(barter_vendors)
+    goods = {ident: {item for profile_id in profile_ids
+                     for offer in (barter_profiles.get(profile_id) or {}).get('offers') or []
+                     for item, _ in offer.get('receive') or [] if item in catalogue_items}
+             for ident, profile_ids in barter_vendors.items()}
+    pure = {ident for ident in barterers - set(vendors) if goods.get(ident)}
     names = barterer_names(pure, lore)
 
     raw = {}
@@ -355,16 +321,17 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
         'kind': 'vendors',
         'count': len(result),
         'sources': _sources(vendor_items, positions, npcs, barters, items_path,
-                            barter, maps, interiors),
+                            maps, interiors),
         'vendors': result,
-        # The barter relation is its own entity: every barter vendor of the
-        # source with its offers in source order, including a barterer that has
-        # no page. A consumer filters the offers to the items it can show.
+        # The barter relation is its own entity: vendor -> profiles and the
+        # profiles with their localized name and offers in definition order,
+        # including a barterer that has no page. A consumer filters the offers
+        # to the items it can show and sorts them.
         'barter': {
             'source': source,
-            'offers': dict(offer_rows),
-            'profiles': dict(profile_names),
-            'names': (tausch.get('names') or {}) if tausch else {},
+            'vendors': dict(barter_vendors),
+            'profiles': dict(barter_profiles),
+            'names': dict(price_names),
         },
     }
 
@@ -405,8 +372,6 @@ def main() -> int:
                         help="Companion's barters.xml")
     parser.add_argument('--items', type=Path, default=None,
                         help='neutral item catalogue (default: <output>/items.json)')
-    parser.add_argument('--barter', type=Path, default=DEFAULT_BARTER,
-                        help='barter offers from barters.xml (daten/tausch.json)')
     parser.add_argument('--maps', type=Path, default=DEFAULT_MAPS,
                         help='map list for place chains (daten/karten.json)')
     parser.add_argument('--interiors', type=Path, default=DEFAULT_INTERIORS,
@@ -418,8 +383,7 @@ def main() -> int:
     parser.add_argument('--still', action='store_true')
     args = parser.parse_args()
     catalogue = build(args.output, args.vendor_items, args.positions, args.npcs, args.barters,
-                      args.items, args.barter, args.maps, args.interiors, args.lore,
-                      args.landblocks)
+                      args.items, args.maps, args.interiors, args.lore, args.landblocks)
     target = write(catalogue, args.output)
     if not args.still:
         vendors = catalogue['vendors']
@@ -431,9 +395,11 @@ def main() -> int:
                                    for row in vendors.values()),
               ' with a chain:', sum(any(place.get('chain') for place in row['places'])
                                     for row in vendors.values()))
+        barter = catalogue['barter']
         print('  with stock:', sum(bool(row['stock']) for row in vendors.values()),
-              ' barter vendors:', len(catalogue['barter']['offers']),
-              ' with offers:', sum(bool(rows) for rows in catalogue['barter']['offers'].values()))
+              ' barter vendors:', len(barter['vendors']),
+              ' profiles:', len(barter['profiles']),
+              ' offers:', sum(len(profile['offers']) for profile in barter['profiles'].values()))
     return 0
 
 
