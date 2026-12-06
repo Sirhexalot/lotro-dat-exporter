@@ -28,7 +28,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records
+from llb.dat.backend import read_records
 
 HERE = Path(__file__).resolve().parents[1]  # repository root
 ITEM_CLASSES = {795, 796, 797, 798, 799, 800, 801, 802, 803, 804, 805, 2814}

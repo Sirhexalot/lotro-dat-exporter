@@ -1,4 +1,7 @@
-# LOTRO source exporter
+# Development and reference
+
+How the exporter works, what it extracts and how to check it. For the
+step-by-step install on Windows see the [README](../README.md).
 
 Reads the Lord of the Rings Online client's `.dat` files and writes normalised
 JSON: quests, deeds, items, recipes, rewards, vendors, geography, landmarks and
@@ -8,12 +11,9 @@ No LOTRO Companion application is involved. You point it at your own game
 installation; it never touches a running client, your character data or the
 network.
 
-**New to this?** [Getting started on Windows](docs/getting-started.md) walks
-through installing Python and running `start.bat`, step by step.
-
 The DAT decoder was originally Damien Morcellet's `delta-*` library, the same one
 LOTRO Companion uses. Its archive, property and string layers are ported to
-Python in `lotro_dat_exporter/dat/`; a few Java front-ends remain for tables that
+Python in `llb/dat/`; a few Java front-ends remain for tables that
 are not ported yet (see below).
 
 ## Requirements
@@ -64,7 +64,7 @@ records what the archives actually contain, so a run can be explained.
 
 ## Output
 
-The JSON schema is described in [`docs/schema.md`](docs/schema.md). Two rules
+The JSON schema is described in [`docs/schema.md`](schema.md). Two rules
 matter for anything built on top of it:
 
 - `raw.jsonl` keeps the decoded properties as they are, one record per line. The
@@ -79,7 +79,7 @@ The unit tests need no data — they build their own fixtures in a temporary
 directory:
 
 ```sh
-python3 -m unittest -v test_export_sources
+python3 -m unittest discover -s tests -p 'test_export_sources.py' -v
 ```
 
 A smoke test against an installed client, four sample IDs, a few seconds:
@@ -87,7 +87,7 @@ A smoke test against an installed client, four sample IDs, a few seconds:
 ```sh
 python3 exporters/export_sources.py \
   --client "/path/to/LOTRO" \
-  --ids sample-ids.txt \
+  --ids tests/fixtures/sample-ids.txt \
   --languages de \
   --output ./out/smoke
 ```
@@ -147,13 +147,12 @@ and the variable names the client resolves by hash.
 
 Verified on 06.12.2026 against a fresh Java run on the same client: 26,476 of
 26,476 records **byte-identical**, every German, English and French text
-included. `raw.jsonl` is fully reproducible in Python; only `DidGeoExport`
-(the NPC position dump) still needs the Java backend.
+included. `raw.jsonl` is fully reproducible in Python.
 
 ## Python source backend (stage 4)
 
 `exporters/export_sources.py` no longer compiles or runs Java: records, properties and
-texts come from `lotro_dat_exporter.dat`, and `--discover` uses the same Python
+texts come from `llb.dat`, and `--discover` uses the same Python
 inventory the tool writes. The other exporters read their records through the
 same backend: classes, effects, item metadata, item sets, items, progressions,
 recipe sources, rewards, traits, travels and vendors.
@@ -169,21 +168,21 @@ three seconds.
 
 Two records are not property sets but object graphs: the class-2461 geo record
 behind `locations.json`, and the trait control record that carries the virtue
-map. `lotro_dat_exporter/dat/wstate.py` reads the class library at `0x56000000`
+map. `llb/dat/wstate.py` reads the class library at `0x56000000`
 and the records themselves; `geo.py` decodes the geo payload.
 
 Verified on 06.12.2026 against the Java backend on the same client: the geo
 record is byte-identical (72 MB, 202,638 points) and the virtue map matches entry
 for entry (1,217). `locations.json` and `exporters/export_traits.py` no longer need Java.
 
-## What is still Java
+## Optional: the reference test
 
-`exporters/export_positions.py` writes `positions.jsonl`, the position of every
-NPC, creature and object. `DatSourceReader.java` stays in the repository as the
-reference the parity test compiles; no exporter calls it any more.
-
-Both are the last Java pieces; everything the export scripts produce is decoded
-in Python.
+Nothing needs Java to export. One file stays as a reference:
+`tests/reference/DatSourceReader.java`, the original decoder front-end. A single
+test compiles it, reads ten records and compares them byte for byte with the
+Python output, which is how a change in the client format gets proven instead of
+guessed. The four jars it needs are described in
+[`tests/reference/README.md`](../tests/reference/README.md); without them the test skips itself.
 
 
 ## Catalogue
@@ -192,8 +191,8 @@ The export feeds a neutral catalogue that the Magic Quest Log plugin and the
 LOTRO Log Book website both consume:
 
 ```sh
-python3 -m lotro_dat_exporter.catalogue --help
-python3 -m lotro_dat_exporter.writers.lua_writer --help
+python3 -m llb.catalogue --help
+python3 -m llb.writers.lua_writer --help
 ```
 
 The catalogue holds quests and deeds per language, the area tree, per-language
@@ -202,7 +201,7 @@ the client's short keys and its 1,000-entry detail blocks exist only in the Lua
 writer. Consumers run the CLI (no import, no `sys.path`), so the plugin and the
 website only exchange files.
 
-Format, edge vocabulary and acceptance: [`docs/catalogue.schema.md`](docs/catalogue.schema.md).
+Format, edge vocabulary and acceptance: [`docs/catalogue.schema.md`](catalogue.schema.md).
 
 ## Limits
 
@@ -215,10 +214,10 @@ Format, edge vocabulary and acceptance: [`docs/catalogue.schema.md`](docs/catalo
 - **The client is the source.** No client installation, no export; a test-server
   (Bullroarer) installation can be read the same way if you have one.
 - **Game content is not licensed by this repository.** Quest and item texts
-  belong to their rights holders. The code is Apache 2.0; see [`NOTICE`](NOTICE).
+  belong to their rights holders. The code is Apache 2.0; see [`NOTICE`](../NOTICE).
 - **Localisation is joined, not verified.** A translated string is what the
   language archive contains; it is not proof of independent review.
 
 ## Licence
 
-Apache License 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+Apache License 2.0. See [`LICENSE`](../LICENSE) and [`NOTICE`](../NOTICE).

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue import effects as effects_module
+from llb.catalogue import effects as effects_module
 
 HERE = Path(__file__).resolve().parents[1]
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')

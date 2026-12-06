@@ -620,7 +620,7 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             npc_places[row['target_id']].add((region, round(lat, 2), round(lon, 2)))
 
     # Where every NPC, creature and object stands, read from the client's own geo
-    # state (DidGeoExport.java). Preferred over the guess from other quests'
+    # state (exporters/export_positions.py). Preferred over the guess from other quests'
     # objectives, which only knows NPCs someone has to talk to.
     did_places = defaultdict(set)
     did_blocks = defaultdict(set)
@@ -1142,7 +1142,7 @@ def main():
     parser.add_argument('--npcs', type=Path, default=None,
                         help='export of the quest-giving NPCs (raw.jsonl): adds the giver per quest')
     parser.add_argument('--did-positions', type=Path, default=None,
-                        help='positions.jsonl from DidGeoExport.java: where NPCs, creatures and objects stand')
+                        help='positions.jsonl from exporters/export_positions.py: where NPCs, creatures and objects stand')
     parser.add_argument('--output', type=Path, default=None,
                         help='plugin Data directory; required unless --no-lua')
     parser.add_argument('--placed-entities', type=Path, default=None,

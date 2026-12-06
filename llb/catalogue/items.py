@@ -8,7 +8,7 @@ depend on the language.
 Field names are readable on purpose (`min_level`, `weapon_type`,
 `scaling_min_level`). Consumers keep their own output format.
 
-    python3 -m lotro_dat_exporter.catalogue.items \
+    python3 -m llb.catalogue.items \
         --source ~/Developer/Lotro/lotro-data/items-2026-11-08/items.json \
         --output ~/.cache/llb-catalogue
 """

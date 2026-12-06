@@ -178,7 +178,7 @@ def _position(position: Position) -> str:
 
 
 def positions_jsonl(data: GeoData) -> str:
-    """One line per position, world layer first, as `DidGeoExport` writes it."""
+    """One line per position, world layer first, as `exporters/export_positions.py` writes it."""
     lines = _positions(data.world, 0)
     for layer in sorted(data.layers):
         lines.extend(_positions(data.layers[layer], layer))

@@ -4,7 +4,7 @@ A vendor page needs four things: the localized name, what it sells, the
 occupation the client names, and where it stands. This module joins them from
 
 - ``vendor-items.json``: which vendor sells which item (owner: DidVendor export),
-- ``positions.jsonl``: every recorded position of an NPC (DidGeoExport),
+- ``positions.jsonl``: every recorded position of an NPC (exporters/export_positions.py),
 - ``raw.jsonl`` of the NPC export: the localized occupation title,
 - ``barters.xml``: who barters and with which offers (``barter.py``),
 - the item catalogue (``items.json``, neutral): which sold or bartered item the
@@ -29,7 +29,7 @@ not name is not stored (a barter offer keeps the goods the file states). Which
 of the stored items a consumer can show (a page, an icon) is the consumer's
 decision.
 
-    python3 -m lotro_dat_exporter.catalogue.vendors \
+    python3 -m llb.catalogue.vendors \
         --output ~/.cache/llb-catalogue
 """
 from __future__ import annotations

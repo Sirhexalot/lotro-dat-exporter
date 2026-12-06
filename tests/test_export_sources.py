@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'exporters'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'exporters'))
 
 from export_sources import export, normalize
 

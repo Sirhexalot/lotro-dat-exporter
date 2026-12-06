@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
-PACKAGE = HERE / 'lotro_dat_exporter/catalogue/game_maps.py'
+PACKAGE = HERE / 'llb/catalogue/game_maps.py'
 PLUGIN = HERE.parent / 'MagicQuestLog/tools/game_maps.py'
 
 

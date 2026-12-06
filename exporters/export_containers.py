@@ -5,18 +5,20 @@ and 796 (items with loot tables or relics). Only records with container
 properties are kept; the usage effects are dumped for their discovery treasure
 list.
 
-    python3 export_containers.py \
+    python3 exporters/export_containers.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --output ../lotro-data/containers-raw.json
 """
 from __future__ import annotations
 
+import _path  # noqa: F401  (repository root on sys.path)
+
 import argparse
 import json
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records
+from llb.dat.backend import read_records
 
 CONTAINER_CLASSES = (794, 796, 2814)
 CONTAINER_PROPERTIES = (

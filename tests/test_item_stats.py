@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue import item_stats
+from llb.catalogue import item_stats
 
 SOURCE = Path.home() / 'Developer/Lotro/lotro-data/items-stats-2026-11-08/items-stats.json'
 

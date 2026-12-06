@@ -17,7 +17,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records
+from llb.dat.backend import read_records
 
 HERE = Path(__file__).resolve().parents[1]  # repository root
 DIRECTORY_ID = '7000020E'

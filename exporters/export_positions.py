@@ -13,9 +13,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import DatSource
-from lotro_dat_exporter.dat.geo import GEO_ATTRIBUTE, positions_jsonl
-from lotro_dat_exporter.dat.wstate import (CLASS_LIBRARY_ID, decode_wstate,
+from llb.dat.backend import DatSource
+from llb.dat.geo import GEO_ATTRIBUTE, positions_jsonl
+from llb.dat.wstate import (CLASS_LIBRARY_ID, decode_wstate,
                                            load_classes_registry)
 
 GEO_RECORD_ID = 0x70019558

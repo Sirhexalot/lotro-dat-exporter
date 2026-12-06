@@ -10,10 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lotro_dat_exporter.dat import DatArchive
-from lotro_dat_exporter.dat.backend import virtue_map
-from lotro_dat_exporter.dat.geo import GEO_ATTRIBUTE, AchievableGeoData
-from lotro_dat_exporter.dat.wstate import (CLASS_LIBRARY_ID, decode_wstate,
+from llb.dat import DatArchive
+from llb.dat.backend import virtue_map
+from llb.dat.geo import GEO_ATTRIBUTE, AchievableGeoData
+from llb.dat.wstate import (CLASS_LIBRARY_ID, decode_wstate,
                                            load_classes_registry)
 
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
@@ -51,7 +51,7 @@ class WStateTest(unittest.TestCase):
         self.assertIsInstance(achievements[0], AchievableGeoData)
         self.assertIn(0x70000003, [item.achievable_id for item in achievements])
         # The client sorts by achievable id before writing; the smallest comes first.
-        from lotro_dat_exporter.dat.geo import locations_json
+        from llb.dat.geo import locations_json
         payload = locations_json(achievements)
         self.assertTrue(payload.startswith(
             '{"QuestEventTargetLocations":[{"id":"70000003","objective_index":1,'

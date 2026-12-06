@@ -64,7 +64,7 @@ reference table and the proof that labels can come from the DAT. See
 `items.json` is the neutral item object, written from the client item export:
 
 ```sh
-python3 -m lotro_dat_exporter.catalogue.items \
+python3 -m llb.catalogue.items \
   --source ~/Developer/Lotro/lotro-data/items-2026-11-08/items.json \
   --output ~/.cache/llb-catalogue
 ```
@@ -99,7 +99,7 @@ profession/tier/category label maps and the item labels the recipes use.
 269 vendors that also barter and 825 pure barterers.
 
 ```sh
-python3 -m lotro_dat_exporter.catalogue.vendors --output ~/.cache/llb-catalogue
+python3 -m llb.catalogue.vendors --output ~/.cache/llb-catalogue
 ```
 
 One record per vendor id with readable fields:
@@ -177,7 +177,7 @@ stages. One edge per (`from`, `to`, `kind`); repeated rewards sum `quantity`.
 ```sh
 # catalogue + Lua (plugin build)
 cd lotro-dat-exporter
-python3 -m lotro_dat_exporter.catalogue \
+python3 -m llb.catalogue \
   --export ../lotro-data/full-dat-en-de-fr-2026-11-03 \
   --enums ../lotro-data/enums/enum-names.json \
   --lore "/path/to/LOTRO Companion/app/data/lore" \
@@ -191,10 +191,10 @@ python3 -m lotro_dat_exporter.catalogue \
   --output ../MagicQuestLog/plugin/MagicQuestLog/Data
 
 # catalogue only (website)
-python3 -m lotro_dat_exporter.catalogue ... --no-lua --catalogue ~/.cache/llb-catalogue
+python3 -m llb.catalogue ... --no-lua --catalogue ~/.cache/llb-catalogue
 
 # Lua from an existing catalogue
-python3 -m lotro_dat_exporter.writers.lua_writer \
+python3 -m llb.writers.lua_writer \
   --catalogue ~/.cache/llb-catalogue --output ../MagicQuestLog/plugin/MagicQuestLog/Data
 ```
 

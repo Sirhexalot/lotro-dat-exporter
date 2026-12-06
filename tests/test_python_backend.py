@@ -8,8 +8,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 
-# No exporter compiles Java any more. Only DatSourceReader (as the reference for
-# the parity test) and DidGeoExport (the NPC position dump) are still Java.
+# No exporter compiles Java any more. The only Java left is
+# tests/reference/DatSourceReader.java, which the parity test compiles.
 JAVA_USERS = set()
 
 
@@ -26,7 +26,7 @@ class NoJavaTest(unittest.TestCase):
                      'export_travels.py', 'export_vendor_items.py']
         for name in converted:
             text = (HERE / 'exporters' / name).read_text(encoding='utf-8')
-            self.assertIn('lotro_dat_exporter.dat.backend', text, name)
+            self.assertIn('llb.dat.backend', text, name)
             self.assertNotIn('javac', text, name)
 
 

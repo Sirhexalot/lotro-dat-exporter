@@ -4,20 +4,22 @@ The shared backend flattens array elements to bare values, which loses names
 like `Agent_Class` inside `EntityFilter_Array`. This export decodes the
 properties itself and keeps every element's property name.
 
-    python3 export_loot.py \
+    python3 exporters/export_loot.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --output ../lotro-data/loot-raw.json
 """
 from __future__ import annotations
 
+import _path  # noqa: F401  (repository root on sys.path)
+
 import argparse
 import json
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import source_for
-from lotro_dat_exporter.dat.jsonout import json_string
-from lotro_dat_exporter.dat.properties import (ArrayPropertyValue, PropertiesSet,
+from llb.dat.backend import source_for
+from llb.dat.jsonout import json_string
+from llb.dat.properties import (ArrayPropertyValue, PropertiesSet,
                                                PropertyValue, StringInfo)
 
 LOOT_CLASSES = (1235, 1236, 1237, 1917, 1918, 2229, 2239, 2372, 3307, 3666)

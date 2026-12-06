@@ -1,6 +1,6 @@
 """Stage 2 for containers: items that open loot or hold a relic.
 
-    python3 -m lotro_dat_exporter.catalogue.containers \
+    python3 -m llb.catalogue.containers \
         --source ../lotro-data/containers-raw.json \
         --loot ../lotro-data/loot-tables.json \
         --output ../lotro-data/containers.json

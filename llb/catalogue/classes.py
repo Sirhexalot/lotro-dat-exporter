@@ -5,7 +5,7 @@ proficiencies, the trait-tree natures, the client enums and the weapon/armour
 code tables. Writes `classes.json` and `class-enums.json` (armour type, weapon
 type, damage type with their localized names).
 
-    python3 -m lotro_dat_exporter.catalogue.classes \
+    python3 -m llb.catalogue.classes \
         --source ../lotro-data/classes-raw.json --output ../lotro-data/classes.json
 """
 from __future__ import annotations

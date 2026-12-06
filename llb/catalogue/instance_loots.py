@@ -5,7 +5,7 @@ the tables a container references are written, exactly as Companion's container
 loader only reads those. Each table holds instances; an instance lists its rows
 with difficulty tier, group size, level band and trophy list.
 
-    python3 -m lotro_dat_exporter.catalogue.instance_loots \
+    python3 -m llb.catalogue.instance_loots \
         --source ../lotro-data/instance-loots-raw.json \
         --containers ../lotro-data/containers.json \
         --output ../lotro-data/instance-loots.json

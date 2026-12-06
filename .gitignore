@@ -17,7 +17,7 @@ mapnotes/
 build/
 
 # Libraries are fetched separately
-libraries/*.jar
+tests/reference/*.jar
 
 __pycache__/
 *.pyc

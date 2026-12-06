@@ -3,7 +3,7 @@
 The skill entity itself (details, attacks, effects) is a later stage; this
 module keeps what class, trait and travel pages need, plus the raw references.
 
-    python3 -m lotro_dat_exporter.catalogue.skills \
+    python3 -m llb.catalogue.skills \
         --source ../lotro-data/skills-raw.json --output ../lotro-data/skills.json
 """
 from __future__ import annotations

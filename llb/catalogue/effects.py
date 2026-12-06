@@ -4,7 +4,7 @@
 trait and item bonuses need. A full effect entity (duration, stats, visuals)
 is a later stage.
 
-    python3 -m lotro_dat_exporter.catalogue.effects \
+    python3 -m llb.catalogue.effects \
         --source ../lotro-data/effects-raw.json --output ../lotro-data/effects.json
 """
 from __future__ import annotations

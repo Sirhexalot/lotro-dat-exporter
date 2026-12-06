@@ -5,8 +5,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue import places as place_resolution
-from lotro_dat_exporter.catalogue import vendors
+from llb.catalogue import places as place_resolution
+from llb.catalogue import vendors
 
 CATALOGUE = Path.home() / '.cache/llb-catalogue'
 ITEMS = CATALOGUE / 'items.json'

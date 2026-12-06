@@ -12,8 +12,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lotro_dat_exporter.catalogue.game_maps import GameMaps
-from lotro_dat_exporter.catalogue.build import walk_events
+from llb.catalogue.game_maps import GameMaps
+from llb.catalogue.build import walk_events
 
 
 def audit(export, web_data):

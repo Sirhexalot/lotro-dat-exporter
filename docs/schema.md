@@ -93,8 +93,8 @@ backend would have to reproduce; the normalised files above are derived from it.
 ## Checks
 
 ```sh
-python3 validate_export.py ./out/full-export
-python3 -m unittest -v test_export_sources.py
+python3 exporters/validate_export.py ./out/full-export
+python3 -m unittest discover -s tests -p 'test_export_sources.py' -v
 ```
 
 The validator reports absent or non-finite coordinates and references that point

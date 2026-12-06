@@ -16,8 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lotro_dat_exporter.dat import DatArchive
-from lotro_dat_exporter.dat.inventory import wstate_inventory
+from llb.dat import DatArchive
+from llb.dat.inventory import wstate_inventory
 
 
 def main() -> int:

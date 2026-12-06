@@ -19,12 +19,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lotro_dat_exporter.dat import DatArchive
-from lotro_dat_exporter.dat.jsonout import record_text
-from lotro_dat_exporter.dat.properties import (DBPROPERTIES_OFFSET,
+from llb.dat import DatArchive
+from llb.dat.jsonout import record_text
+from llb.dat.properties import (DBPROPERTIES_OFFSET,
                                                PROPERTY_REGISTRY_ID,
                                                PropertyDecoder, load_registry)
-from lotro_dat_exporter.dat.strings import (LOCALE_FILES, KnownVariables,
+from llb.dat.strings import (LOCALE_FILES, KnownVariables,
                                             StringsManager, TextContext)
 
 SKIP_IDS = {0x0E000004}

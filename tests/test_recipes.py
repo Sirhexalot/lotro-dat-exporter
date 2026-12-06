@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue import recipes
+from llb.catalogue import recipes
 
 SOURCE = Path.home() / 'Developer/Lotro/lotro-data/rezepte-2026-11-06/recipes.json'
 

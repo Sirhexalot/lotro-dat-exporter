@@ -15,7 +15,7 @@ This is the barter stage of the website's ``tools/tausch.py``, moved into the
 package: ``vendors.py`` builds its offers from it, so the neutral catalogue no
 longer needs the website's ``daten/tausch.json``.
 
-    python3 -m lotro_dat_exporter.catalogue.barter --ziel /tmp/barter.json
+    python3 -m llb.catalogue.barter --ziel /tmp/barter.json
 """
 from __future__ import annotations
 

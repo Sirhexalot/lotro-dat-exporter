@@ -17,7 +17,7 @@ import argparse
 import json
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records
+from llb.dat.backend import read_records
 
 # Client class of the lookup tables (7 records; containers reference 5).
 TABLE_CLASS = 2729

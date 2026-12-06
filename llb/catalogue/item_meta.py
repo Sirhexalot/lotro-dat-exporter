@@ -6,7 +6,7 @@ tables (quality/damage/sturdiness keys, weapon and armour codes, slot masks,
 class keys, essence class codes) live in `item_tables.json` with their Apache
 2.0 provenance.
 
-    python3 -m lotro_dat_exporter.catalogue.item_meta \
+    python3 -m llb.catalogue.item_meta \
         --source ../lotro-data/items-raw.jsonl \
         --progressions ../lotro-data/progressions.json \
         --output ../lotro-data/items-meta.json

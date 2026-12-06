@@ -5,7 +5,7 @@ Companion's `MainStatsLoader` uses (mappings, premium order, percentage
 overrides, legacy labels, custom stats), kept in `stats_tables.json` with its
 Apache 2.0 provenance.
 
-    python3 -m lotro_dat_exporter.catalogue.stats \
+    python3 -m llb.catalogue.stats \
         --source ../lotro-data/stats-raw.jsonl --output ../lotro-data/stats.json
 """
 from __future__ import annotations

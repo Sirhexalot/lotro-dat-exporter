@@ -1,10 +1,10 @@
 """Stage 2 for loot tables: the client's loot graph as XML-shaped entries.
 
-The raw dump from `export_loot.py` keeps the property names. This module turns
+The raw dump from `exporters/export_loot.py` keeps the property names. This module turns
 it into the table map the site's loot graph reads: the same kinds and attribute
 names as Companion's `loots.xml`, so consumers only change their loader.
 
-    python3 -m lotro_dat_exporter.catalogue.loot \
+    python3 -m llb.catalogue.loot \
         --source ../lotro-data/loot-raw.json --output ../lotro-data/loot-tables.json
 """
 from __future__ import annotations

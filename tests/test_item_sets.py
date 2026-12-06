@@ -9,7 +9,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue import item_sets
+from llb.catalogue import item_sets
 
 HERE = Path(__file__).resolve().parents[1]
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
@@ -52,7 +52,7 @@ def actual_bonuses(entry, effects):
             if mod.get('description_override_key'):
                 attrs.append(('descriptionOverride', mod['description_override_key']))
             if mod.get('constant') is not None:
-                from lotro_dat_exporter.catalogue.item_meta import java_float
+                from llb.catalogue.item_meta import java_float
                 attrs.append(('constant', java_float(mod['constant'])))
             if mod.get('value') is not None:
                 attrs.append(('value', mod['value']))

@@ -15,9 +15,9 @@ import _path  # noqa: F401  (repository root on sys.path)
 import argparse
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import DatSource
-from lotro_dat_exporter.dat.jsonout import json_string
-from lotro_dat_exporter.dat.properties import DBPROPERTIES_OFFSET, TYPE_NAMES
+from llb.dat.backend import DatSource
+from llb.dat.jsonout import json_string
+from llb.dat.properties import DBPROPERTIES_OFFSET, TYPE_NAMES
 
 STATS_INDEX = 1879048724
 NEVER_PERCENTAGE = 268460448

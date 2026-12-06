@@ -19,7 +19,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records, source_for, virtue_map
+from llb.dat.backend import read_records, source_for, virtue_map
 
 HERE = Path(__file__).resolve().parents[1]  # repository root
 TRAIT_CLASSES = (1477, 1478, 1483, 1494, 2525, 3438, 3509)

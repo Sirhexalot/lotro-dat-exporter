@@ -3,18 +3,20 @@
 Skills are the class 827 records from the client inventory. The skill category
 enum (`SkillCharacteristicCategory`) is added to the enum export.
 
-    python3 export_skills.py \
+    python3 exporters/export_skills.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --output ../lotro-data/skills-raw.json
 """
 from __future__ import annotations
 
+import _path  # noqa: F401  (repository root on sys.path)
+
 import argparse
 import json
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records
+from llb.dat.backend import read_records
 
 SKILL_CLASS = 827
 

@@ -15,7 +15,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue import item_meta
+from llb.catalogue import item_meta
 
 HERE = Path(__file__).resolve().parents[1]
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')

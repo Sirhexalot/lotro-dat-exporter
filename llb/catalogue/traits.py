@@ -8,7 +8,7 @@ every installed language. The trait keys and the disabled branches come from
 Skill, effect and stat details of a trait are kept as ids; their names belong
 to the skill/effect entities.
 
-    python3 -m lotro_dat_exporter.catalogue.traits \
+    python3 -m llb.catalogue.traits \
         --source ../lotro-data/traits-raw.json \
         --enums ../lotro-data/enums/enum-names.json \
         --traits ../lotro-data/traits.json \

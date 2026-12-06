@@ -19,7 +19,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import write_records
+from llb.dat.backend import write_records
 
 HERE = Path(__file__).resolve().parents[1]  # repository root
 ITEM_CLASSES = (794, 795, 796, 797, 798, 799, 802, 803, 804, 805, 815, 1722,

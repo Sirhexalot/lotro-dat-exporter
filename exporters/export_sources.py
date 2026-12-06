@@ -16,9 +16,9 @@ import shutil
 import sys
 import tempfile
 
-from lotro_dat_exporter.dat import DatArchive
-from lotro_dat_exporter.dat.backend import DatSource
-from lotro_dat_exporter.dat.inventory import wstate_inventory
+from llb.dat import DatArchive
+from llb.dat.backend import DatSource
+from llb.dat.inventory import wstate_inventory
 
 # The classes the export covers; the rest of the archive is not decoded.
 CLASSES = {1398, 180, 690, 691, 692, 1210, 1683, 1788, 2119, 2395, 2461}

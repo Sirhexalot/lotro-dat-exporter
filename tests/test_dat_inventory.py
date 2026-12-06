@@ -23,8 +23,8 @@ class DatInventoryTest(unittest.TestCase):
             self.skipTest('recorded inventory not present')
 
         sys.path.insert(0, str(HERE))
-        from lotro_dat_exporter.dat import DatArchive
-        from lotro_dat_exporter.dat.inventory import wstate_inventory
+        from llb.dat import DatArchive
+        from llb.dat.inventory import wstate_inventory
         with DatArchive(CLIENT / 'client_gamelogic.dat') as archive:
             rows, prefixes = wstate_inventory(archive)
 

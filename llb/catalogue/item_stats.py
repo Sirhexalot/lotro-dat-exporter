@@ -4,7 +4,7 @@ The exporter's `items-stats.json` already uses the import's symbolic stat keys
 (`MIGHT`, `VITALITY`, …), so no mapping is needed. This module only renames the
 two compact keys and keeps labels and manifest.
 
-    python3 -m lotro_dat_exporter.catalogue.item_stats \
+    python3 -m llb.catalogue.item_stats \
         --source ~/Developer/Lotro/lotro-data/items-stats-2026-11-08/items-stats.json \
         --output ~/.cache/llb-catalogue
 """

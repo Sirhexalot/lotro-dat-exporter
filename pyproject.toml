@@ -11,7 +11,7 @@ requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
 
 [tool.setuptools.packages.find]
-include = ["lotro_dat_exporter*"]
+include = ["llb*"]
 
 [tool.setuptools.package-data]
-"lotro_dat_exporter.catalogue" = ["overrides.json"]
+"llb.catalogue" = ["overrides.json"]

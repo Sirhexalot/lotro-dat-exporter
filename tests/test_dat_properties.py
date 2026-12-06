@@ -1,8 +1,8 @@
 """The Python property decoder must agree with the Java backend.
 
-The recorded `raw.jsonl` is the reference. The string layer is not ported yet, so
-the comparison replaces rendered string info by a marker and checks everything
-else: property names, nesting, numbers, bit fields and positions.
+Two references are used: the recorded `raw.jsonl` of the Java export, compared
+structure by structure, and the Java backend itself, which one test compiles and
+diffs against byte for byte.
 """
 import importlib.util
 import json
@@ -21,10 +21,10 @@ RAW = (Path.home() / 'Developer/Lotro/lotro-data'
 
 sys.path.insert(0, str(HERE))
 
-from lotro_dat_exporter.dat import DatArchive
-from lotro_dat_exporter.dat.javafmt import java_float32
-from lotro_dat_exporter.dat.jsonout import record_text
-from lotro_dat_exporter.dat.properties import (DBPROPERTIES_OFFSET,
+from llb.dat import DatArchive
+from llb.dat.javafmt import java_float32
+from llb.dat.jsonout import record_text
+from llb.dat.properties import (DBPROPERTIES_OFFSET,
                                                PROPERTY_REGISTRY_ID,
                                                Position, PropertyDecoder,
                                                load_registry)
@@ -99,7 +99,7 @@ class DecodeTest(unittest.TestCase):
     def test_position_text(self):
         position = Position(region=1, instance=0, cell=0, block_x=93, block_y=122,
                             x=102.4, y=7.72, z=399.92)
-        from lotro_dat_exporter.dat.jsonout import position_text
+        from llb.dat.jsonout import position_text
         self.assertEqual(
             position_text(position),
             'R=1,I=0,C=0,bx=93,by=122,x=102.4,y=7.72,z=399.92 '
@@ -134,7 +134,9 @@ class DecodeTest(unittest.TestCase):
 
     def test_matches_a_fresh_java_run(self):
         """Byte for byte, texts included, against the Java backend itself."""
-        libraries = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/lib'
+        local = HERE / 'tests' / 'reference'
+        libraries = local if list(local.glob('*.jar')) else (
+            Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/lib')
         if not libraries.is_dir():
             self.skipTest('decoder jars not installed')
         jars = [next(libraries.glob(stem + '-[0-9]*.jar'), None) for stem in
@@ -142,7 +144,7 @@ class DecodeTest(unittest.TestCase):
         if None in jars:
             self.skipTest('decoder jars not installed')
 
-        from lotro_dat_exporter.dat.strings import (KnownVariables, StringsManager,
+        from llb.dat.strings import (KnownVariables, StringsManager,
                                                     TextContext)
         known = KnownVariables.load()
         managers = {}
@@ -163,7 +165,7 @@ class DecodeTest(unittest.TestCase):
                 work = Path(folder)
                 classpath = ':'.join(str(jar) for jar in jars)
                 subprocess.run(['javac', '--release', '8', '-cp', classpath,
-                                '-d', str(work), str(HERE / 'DatSourceReader.java')],
+                                '-d', str(work), str(HERE / 'tests' / 'reference' / 'DatSourceReader.java')],
                                check=True, capture_output=True)
                 (work / 'ids.txt').write_text('\n'.join(ids), encoding='utf-8')
                 output = subprocess.run(

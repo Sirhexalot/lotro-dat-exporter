@@ -7,7 +7,7 @@ the existing `DatSourceReader` to dump properties. Three passes:
 2. the destinations and routes the nodes reference,
 3. the route actions the routes reference.
 
-Writes one `travel-raw.json`; stage 2 (`lotro_dat_exporter.catalogue.travel`)
+Writes one `travel-raw.json`; stage 2 (`llb.catalogue.travel`)
 turns it into the neutral travel entity.
 
     python3 exporters/export_travels.py \
@@ -28,7 +28,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records
+from llb.dat.backend import read_records
 
 HERE = Path(__file__).resolve().parents[1]  # repository root
 TRAVEL_NODE_CLASS = 1508

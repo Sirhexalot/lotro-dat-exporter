@@ -5,7 +5,7 @@ The filters match LOTRO Companion's loader: names containing "TBD" and PVP sets
 (`Set_TraitSet_Class` 213) are dropped. Bonus stats are resolved through the
 neutral `stats.json` (property id -> legacy key).
 
-    python3 -m lotro_dat_exporter.catalogue.item_sets \
+    python3 -m llb.catalogue.item_sets \
         --source ../lotro-data/sets-raw.jsonl --stats ../lotro-data/stats.json \
         --output ../lotro-data/item-sets.json
 """
@@ -33,7 +33,7 @@ def f32(value):
 
 def java_float(value):
     """Shortest decimal that round-trips to the same 32-bit float."""
-    from lotro_dat_exporter.catalogue.item_meta import java_float as formatter
+    from llb.catalogue.item_meta import java_float as formatter
     return formatter(value)
 
 

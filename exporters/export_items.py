@@ -30,7 +30,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records
+from llb.dat.backend import read_records
 
 HERE = Path(__file__).resolve().parents[1]  # repository root
 JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
@@ -146,7 +146,7 @@ def load_stat_labels(path, languages):
     property (2881) was appended late there; here it stays in id order.
     """
     data = json.loads(Path(path).read_text(encoding='utf-8'))['stats']
-    tables = json.loads((HERE / 'lotro_dat_exporter' / 'catalogue'
+    tables = json.loads((HERE / 'llb' / 'catalogue'
                          / 'stats_tables.json').read_text(encoding='utf-8'))
     custom = [entry['id'] for entry in tables['custom']]
     by_id = {entry['id']: entry for entry in data}

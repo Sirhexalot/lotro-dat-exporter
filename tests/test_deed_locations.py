@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from lotro_dat_exporter.catalogue.deed_locations import hunting_rule, enemy_index
+from llb.catalogue.deed_locations import hunting_rule, enemy_index
 
 
 class HuntingTests(unittest.TestCase):

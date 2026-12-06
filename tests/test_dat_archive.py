@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lotro_dat_exporter.dat import DatArchive
+from llb.dat import DatArchive
 
 MAGIC = 21570
 SUPERBLOCK_OFFSET = 320

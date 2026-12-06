@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
-SAMPLE = HERE / 'sample-ids.txt'
+SAMPLE = HERE / 'tests' / 'fixtures' / 'sample-ids.txt'
 
 
 class PythonExportTest(unittest.TestCase):
