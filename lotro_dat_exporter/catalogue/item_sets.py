@@ -28,7 +28,25 @@ def texts(value):
     return {lang: None for lang in LANGUAGES}
 
 
-def build(source, stats_path, output):
+def add_tracery_members(sets, items_path):
+    """Tracerys join their set through Item_PropertySet (SocketablesManager)."""
+    if not items_path or not Path(items_path).is_file():
+        return
+    by_id = {entry['id']: entry for entry in sets}
+    items = json.loads(Path(items_path).read_text(encoding='utf-8'))['items']
+    for item in sorted(items, key=lambda entry: entry['id']):
+        set_id = item.get('property_set')
+        if not set_id:
+            continue
+        target = by_id.get('%08X' % int(set_id))
+        if target is None:
+            continue
+        member = '%08X' % item['id']
+        if member not in target['members']:
+            target['members'].append(member)
+
+
+def build(source, stats_path, output, items_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))
     stats = json.loads(Path(stats_path).read_text(encoding='utf-8'))['stats']
     stat_key = {str(entry['id']): entry.get('legacy_key') or entry['key']
@@ -46,12 +64,27 @@ def build(source, stats_path, output):
             mods = []
             for mod in bonus.get('Mod_Array') or []:
                 modified = mod.get('Mod_Modified')
-                progression = mod.get('Mod_Progression')
-                if str(modified) not in stat_key or not progression:
+                if str(modified) not in stat_key:
                     continue
-                mods.append({'stat': stat_key[str(modified)],
-                             'operation': mod.get('Mod_Op'),
-                             'progression': '%08X' % int(progression)})
+                entry = {'stat': stat_key[str(modified)],
+                         'operation': mod.get('Mod_Op')}
+                progression = mod.get('Mod_Progression')
+                if progression:
+                    entry['progression'] = '%08X' % int(progression)
+                else:
+                    # Constant bonus: the value sits under the property name.
+                    fixed = {'Mod_Modified', 'Mod_Op', 'Mod_Progression',
+                             'Mod_ProgressionFloor', 'Mod_ProgressionCeiling',
+                             'Mod_DescriptionOverride'}
+                    values = [value for key, value in mod.items()
+                              if key not in fixed]
+                    if not values or not isinstance(values[0], (int, float)):
+                        continue
+                    entry['constant'] = values[0]
+                override = mod.get('Mod_DescriptionOverride')
+                if isinstance(override, dict):
+                    entry['description_override'] = texts(override)
+                mods.append(entry)
             scripts = bonus.get('Set_StartScriptID')
             if isinstance(scripts, int):
                 scripts = [scripts]
@@ -72,6 +105,7 @@ def build(source, stats_path, output):
             'trait_set_class': props.get('Set_TraitSet_Class'),
         })
     sets.sort(key=lambda entry: entry['id'])
+    add_tracery_members(sets, items_path)
     result = {'schema': SCHEMA, 'kind': 'item-sets', 'count': len(sets), 'sets': sets}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -90,8 +124,11 @@ def main():
                         default=Path.home() / 'Developer/Lotro/lotro-data/stats.json')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data/item-sets.json')
+    parser.add_argument('--items', type=Path,
+                        default=Path.home() / 'Developer/Lotro/lotro-data/items-meta.json',
+                        help='item catalogue, for tracery set members')
     args = parser.parse_args()
-    result = build(args.source, args.stats, args.output)
+    result = build(args.source, args.stats, args.output, args.items)
     print('item sets: %d -> %s' % (result['count'], args.output))
     return 0
 

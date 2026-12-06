@@ -345,6 +345,7 @@ def build(source, progressions_path, output, tables_path=TABLES, dps_tables_path
             'armour_value': props.get('Item_Armor_Value'),
             'essence_slots': essence_slots(props, tables, kind),
             'tier': tier_of(props, tables),
+            'property_set': props.get('Item_PropertySet'),
         }
         if weapon_type:
             entry['damage_type'] = tables['damage_type'].get(

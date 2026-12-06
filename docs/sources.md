@@ -41,19 +41,26 @@ where the current client differs from the shipped lore file (87 icons, 82
 essence-recipe classes 300 -> 302, 11 legendary socket configurations, 11
 bindings, 6 tiers). `tests/test_item_meta.py` bounds those.
 
-`export_items.py` now takes `items-meta.json`, `progressions.json` and
-`stats.json` by default; `items.xml`, `progressions.xml` and `stats.xml` are no
-longer read. Two lore inputs remain for this script: `sets.xml` (set
-membership) and `labels/<lang>/stats.xml` (stat names).
+`export_items.py` reads only neutral files: `items-meta.json`,
+`item-sets.json`, `progressions.json` and `stats.json`. It no longer reads
+`items.xml`, `sets.xml`, `stats.xml`, `progressions.xml` or the label
+directory, and `--lore` is gone (`tests/test_item_export_neutral.py` pins that
+down).
 
-Against the lore-driven run the output changes only where the client is newer
-or the lore file was incomplete:
+Against the previous lore-driven run the output differs only where the client
+is newer or the old parsers lost data:
 
-- 11 items change category (`LEGENDARY_ITEM2` -> `ITEM`);
+- 11 items change category (`LEGENDARY_ITEM2` -> `ITEM`, client drift);
 - 1,607 items gain stat rows: their curves exist in the client (158 linear
   curves and 4,369 array progressions the lore `progressions.xml` did not
   carry);
-- everything else, including sets and the stat percentages, is byte-identical.
+- 176 sets gain a bonus stat: the old `<stat name=... scaling=...>` regex
+  missed every stat with a description override between the two attributes;
+- 15 stat labels lose XML escapes (`&amp;`, `&#10;`) and one German label
+  appears that the client added.
+
+Set membership now matches the client including the tracery sets: tracerys
+join their set through `Item_PropertySet`, as in `SocketablesManager`.
 
 ## Traits and trait trees (`traits.json`, `trait-trees.json`)
 

@@ -7,17 +7,15 @@ descriptions and icons are read from the DAT; slot, category, armour/weapon type
 DPS, requirements and the other item metadata come from `items-meta.json`
 (`export_item_meta.py` + `catalogue/item_meta.py`), the stat curves from
 `progressions.json` (`export_progressions.py`) and the percentage flags from
-`stats.json` (`StatsExport.java` + `catalogue/stats.py`). Only set membership
-(`sets.xml`) and the localised stat labels still come from Companion's lore
-directory (`--lore`).
+`stats.json` (`StatsExport.java` + `catalogue/stats.py`). Set membership comes
+from `item-sets.json` (`export_item_sets.py`). No Companion lore file is read.
 
 Read-only. Writes a new directory with `items.json` and `manifest.json`.
 
 Usage:
     python3 export_items.py --client "<LOTRO>" --libraries "<jars>" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
-        --item-meta ../lotro-data/items-meta.json \
-        --lore "<Companion>/app/data/lore" --languages de en fr \
+        --item-meta ../lotro-data/items-meta.json --languages de en fr \
         --output ./items-2026-11-08
 """
 import argparse
@@ -54,7 +52,7 @@ def text_map(value):
 
 
 def load_item_meta(path):
-    """id -> the same attribute view that items.xml offered."""
+    """id -> the flat attribute view the item export needs."""
     data = json.loads(Path(path).read_text(encoding='utf-8'))
     out = {}
     for entry in data['items']:
@@ -83,39 +81,33 @@ def load_item_meta(path):
     return out
 
 
-def parse_sets(path, labels_dir, languages):
-    """set id -> members, level, localized name and bonuses."""
-    text = path.read_text(encoding='utf-8')
-    names = {}
-    for lang in languages:
-        found = {}
-        label_path = labels_dir / lang / 'itemsSets.xml'
-        if label_path.is_file():
-            for key, value in re.findall(r'<label key="([^"]+)" value="([^"]*)"', label_path.read_text(encoding='utf-8')):
-                found[key] = value
-        names[lang] = found
+def load_sets(path, languages):
+    """set id -> members, level, localized name and bonuses.
+
+    Reads the neutral set catalogue. Bonuses keep only the scalable mods, the
+    same view the site's item payload had; constant bonuses and their
+    description overrides stay in the set catalogue for the set entity.
+    """
+    data = json.loads(Path(path).read_text(encoding='utf-8'))['sets']
     sets = {}
-    for raw, body in re.findall(r'<set\b([^>]*)>(.*?)</set>', text, re.S):
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', raw))
-        ident = attrs.get('id')
-        if not ident:
-            continue
+    for entry in data:
         title = {}
         for lang in languages:
-            value = html.unescape(names.get(lang, {}).get(ident) or attrs.get('name') or '')
-            value = re.sub(r'\s*\((?:Max Level|Höchststufe|Niveau max\.?)[^)]*\)\s*$', '', value, flags=re.I)
+            value = ((entry.get('name') or {}).get(lang)
+                     or (entry.get('name') or {}).get('en') or '')
+            value = re.sub(r'\s*\((?:Max Level|Höchststufe|Niveau max\.?)[^)]*\)\s*$',
+                           '', value, flags=re.I)
             title[lang] = re.sub(r'\s+', ' ', value).strip()
-        members = re.findall(r'<item id="(\d+)"', body)
         bonuses = []
-        for block in re.findall(r'<bonus nbItems="(\d+)">(.*?)</bonus>', body, re.S):
-            # The set bonus stores a stat name, not an id. Keep name and curve;
-            # the builder resolves the name against the stat labels.
-            bonuses.append([int(block[0]), re.findall(r'<stat name="([^"]+)" scaling="(\d+)"', block[1])])
-        sets[ident] = {
+        for bonus in entry.get('bonuses') or []:
+            mods = [[mod['stat'], str(int(mod['progression'], 16))]
+                    for mod in bonus.get('mods') or [] if mod.get('progression')]
+            bonuses.append([bonus['count'], mods])
+        sets[str(int(entry['id'], 16))] = {
             'n': title,
-            'l': int(attrs['level']) if attrs.get('level', '').isdigit() else None,
-            'x': int(attrs['maxLevel']) if attrs.get('maxLevel', '').isdigit() else None,
-            'i': ['%08X' % (int(i) & 0xffffffff) for i in members],
+            'l': entry.get('level'),
+            'x': entry.get('max_level'),
+            'i': entry.get('members') or [],
             'b': bonuses,
         }
     return sets
@@ -143,14 +135,37 @@ def progression_value(points, level):
     return points[-1][1]
 
 
-def parse_stat_labels(lore, languages):
+def load_stat_labels(path, languages):
+    """lang -> {stat id: name}, rebuilt from the neutral stats file.
+
+    The lore label file is written in loader insertion order: the custom stats
+    first, then ascending ids, then the English legacy labels. One non-stat
+    property (2881) was appended late there; here it stays in id order.
+    """
+    data = json.loads(Path(path).read_text(encoding='utf-8'))['stats']
+    tables = json.loads(Path(__file__).with_name('lotro_dat_exporter')
+                        .joinpath('catalogue', 'stats_tables.json')
+                        .read_text(encoding='utf-8'))
+    custom = [entry['id'] for entry in tables['custom']]
+    by_id = {entry['id']: entry for entry in data}
+    order = [ident for ident in custom if ident in by_id]
+    order += [entry['id'] for entry in sorted(data, key=lambda item: item['id'])
+              if entry['id'] not in set(custom)]
     labels = {}
     for lang in languages:
-        path = lore / 'labels' / lang / 'stats.xml'
         found = {}
-        if path.is_file():
-            for key, value in re.findall(r'<label key="([^"]+)" value="([^"]*)"', path.read_text(encoding='utf-8')):
-                found[key] = value
+        for ident in order:
+            name = (by_id[ident].get('names') or {}).get(lang)
+            if name:
+                found[str(ident)] = name
+        if lang == 'en':
+            legacy = tables['legacy_labels_languages']['en']
+            for ident in order:
+                if ident <= 0:
+                    continue
+                key = by_id[ident].get('legacy_key')
+                if key and legacy.get(key):
+                    found['legacy:%d' % ident] = legacy[key]
         labels[lang] = found
     return labels
 
@@ -299,7 +314,6 @@ def main():
     parser.add_argument('--client', type=Path, required=True)
     parser.add_argument('--libraries', type=Path, required=True)
     parser.add_argument('--inventory', type=Path, required=True)
-    parser.add_argument('--lore', type=Path, required=True)
     parser.add_argument('--item-meta', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data/items-meta.json',
                         help='neutral item metadata (export_item_meta.py)')
@@ -309,6 +323,9 @@ def main():
     parser.add_argument('--stats', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data/stats.json',
                         help='neutral stats (StatsExport.java + catalogue/stats.py)')
+    parser.add_argument('--item-sets', type=Path,
+                        default=Path.home() / 'Developer/Lotro/lotro-data/item-sets.json',
+                        help='neutral item sets (export_item_sets.py)')
     parser.add_argument('--languages', nargs='+', default=['de', 'en', 'fr'])
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--limit', type=int, help='only the first N ids (development test)')
@@ -329,14 +346,14 @@ def main():
     if missing:
         raise ValueError('%d item ids missing from inventory, e.g. %s' % (len(missing), missing[:5]))
 
-    sets = parse_sets(args.lore / 'sets.xml', args.lore / 'labels', args.languages)
+    sets = load_sets(args.item_sets, args.languages)
     sets_by_item = {}
     for set_id, entry in sets.items():
         for item in entry['i']:
             sets_by_item[item] = set_id
     progressions = load_progressions(args.progressions)
     stats = load_stats(args.stats)
-    labels = parse_stat_labels(args.lore, args.languages)
+    labels = load_stat_labels(args.stats, args.languages)
 
     args.output.mkdir(parents=True)
     work = Path(tempfile.mkdtemp(prefix='itemexport-'))
@@ -372,7 +389,10 @@ def main():
             'item_ids': len(ids),
             'written': len(out),
             'inventory': str(args.inventory),
-            'lore': str(args.lore),
+            'item_meta': str(args.item_meta),
+            'item_sets': str(args.item_sets),
+            'progressions': str(args.progressions),
+            'stats': str(args.stats),
             'languages': args.languages,
         },
     }
