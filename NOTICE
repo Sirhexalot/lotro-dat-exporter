@@ -28,6 +28,15 @@ LOTRO Companion is not bundled and its application is not required. Its lore dat
 used with the author's permission, which is not a permission from the game's
 rights holders.
 
+DAT archive reader
+------------------
+
+`lotro_dat_exporter/dat/` is a Python port of the archive layer of
+delta-lotro-dat-utils (Apache License 2.0, author Damien Morcellet): the super
+block, the directory tree, the block chain and the entry decompression. It was
+written against the decompiled classes of the jar named above. The decompiled
+source itself is not part of this repository.
+
 Item tables from LOTRO Companion
 --------------------------------
 

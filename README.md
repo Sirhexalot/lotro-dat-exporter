@@ -100,6 +100,28 @@ Expect `counts.quests: 2`, `counts.deeds: 2`, `errors: 0`, and the decoder jar
 names with their SHA-256 in `manifest.json`. Verified on 05.12.2026 with a German
 client and the jar versions listed in [`libraries/README.md`](libraries/README.md).
 
+## Python DAT reader (stage 1)
+
+The archive layer now has a Java-free implementation. It reads the super block,
+the directory tree, the block chain and the decompressed entries without a JVM:
+
+```sh
+python3 tools/dat_inventory.py --client "/path/to/LOTRO" > inventory.tsv
+```
+
+This is the same inventory `DatInventory.java` writes. Verified on 06.12.2026
+against the Java output on the same client: 389,492 entries, byte-identical file,
+3 seconds for both.
+
+The property layer above it (quests, deeds, items) still runs through the Java
+decoder; the reader is the first step of replacing it. Its unit tests build their
+own archive, so they run without a client:
+
+```sh
+python3 -m unittest discover -s tests -p 'test_dat*.py' -v
+```
+
+
 ## Catalogue (stage 2)
 
 The export feeds a neutral catalogue that the Magic Quest Log plugin and the
