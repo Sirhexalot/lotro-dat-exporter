@@ -1,12 +1,21 @@
 # LOTRO data export
 
-Reads the data files of your Lord of the Rings Online client and writes them out
-as JSON: quests, deeds, items, recipes, vendors, areas, landmarks and every
-recorded position. It only reads — nothing in the game is changed, and the client
-can stay closed.
+## What is this for?
 
-This is the data source behind the [LOTRO Log Book](https://llb.sirhexalot.de)
-and the Magic Quest Log plugin. LOTRO Companion is not needed.
+The game's data files contain everything the client shows you: every quest, every
+deed, every item, every recipe, every vendor, every place — in German, English
+and French. This tool reads them and writes the content out as data. Not a
+sample: the complete lists, together with the links between them.
+
+- **Quests** — what you have to do, what the text says, and who hands it out.
+- **Items** — what they do, where they come from, and which vendor sells them.
+- **Recipes** — what they need, and where the recipe itself can be found.
+- **Places** — areas, landmarks, and where every NPC, creature and object stands.
+
+It only reads: nothing in the game changes, and the client can stay closed. The
+files are meant for programs — the [LOTRO Log Book](https://llb.sirhexalot.de)
+builds its pages and maps from them, and the Magic Quest Log plugin shows them in
+game. LOTRO Companion is not needed.
 
 You need **Python 3.9 or newer**, about **3 GB of free disk space** and **one to
 three minutes**.
