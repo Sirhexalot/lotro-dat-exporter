@@ -10,6 +10,7 @@ import delta.games.lotro.dat.archive.DATLocalFilesManager;
 import delta.games.lotro.dat.utils.BufferUtils;
 import delta.games.lotro.dat.data.geo.*;
 import delta.games.lotro.dat.loaders.wstate.QuestEventTargetLocationLoader;
+import delta.games.lotro.dat.loaders.*;
 
 /** Minimal read-only DAT backend. JSONL on stdout, diagnostics on stderr. */
 public final class DatSourceReader {
@@ -107,6 +108,32 @@ public final class DatSourceReader {
         }
         return "{\"QuestEventTargetLocations\":["+String.join(",",points)+"]}";
     }
+    /** The client's named places table (0x0E000004), read like PlacesLoader. */
+    static String places(DataFacade facade, long did) throws Exception {
+        byte[] data = facade.loadData(did);
+        if (data == null) return null;
+        java.io.ByteArrayInputStream bis = new java.io.ByteArrayInputStream(data);
+        long storedDid = BufferUtils.readUInt32(bis);
+        if (storedDid != did) throw new IllegalStateException("Unexpected DID " + storedDid);
+        int count = BufferUtils.readTSize(bis);
+        List<String> rows = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String name = BufferUtils.readPrefixedUtf16String(bis);
+            DatPosition pos = GeoLoader.readPosition(bis);
+            int area = BufferUtils.readUInt32(bis);
+            int echo = BufferUtils.readUInt32(bis);
+            if (echo != area) throw new IllegalStateException("Mismatch area " + echo + " != " + area);
+            float[] lonlat = PositionDecoder.decodePosition(pos.getBlockX(), pos.getBlockY(),
+                    pos.getPosition().getX(), pos.getPosition().getY());
+            rows.add("{\"name\":" + json(name) + ",\"region\":" + pos.getRegion()
+                    + ",\"longitude\":" + value(lonlat[0]) + ",\"latitude\":" + value(lonlat[1])
+                    + ",\"area\":" + area + ",\"block_x\":" + pos.getBlockX()
+                    + ",\"block_y\":" + pos.getBlockY() + "}");
+        }
+        return "{\"id\":" + json(String.format("%08X", did)) + ",\"places\":["
+                + String.join(",", rows) + "]}";
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length != 3) throw new IllegalArgumentException("CLIENT_DIR LOCALES_COMMA_SEPARATED IDS_FILE");
         File root = new File(args[0]);
@@ -127,6 +154,10 @@ public final class DatSourceReader {
                 try {
                     byte[] state = facade.loadData(id);
                     int cls = state != null && state.length >= 8 ? BufferUtils.getDoubleWordAt(state,4) : -1;
+                    if (id == 0x0E000004L) {
+                        out.println(places(facade, id));
+                        continue;
+                    }
                     if (cls == 2461) {
                         out.println("{\"id\":"+json(hex)+",\"class_index\":"+cls+",\"properties\":"+locations(facade)+"}");
                         continue;
