@@ -1,107 +1,82 @@
-#!/usr/bin/env python3
-"""Set data for the item hand-off: names, members and resolved bonuses.
+"""Stage 1 for item sets: the set directory and every set record from the DAT.
 
-Reads the full item export (`items-<date>/items.json`) and the client stat
-labels/progressions. Writes `gegenstand-sets.json` next to the item details.
+The directory record is properties at 0x79009869 (the record id itself, passed
+as 0x70009869 because DatSourceReader adds the properties offset); the set
+definitions are class 1824 records.
 
-The set itself is not an item; it is the "Zusammenhang" block on an item page.
+    python3 export_item_sets.py \
+        --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
+        --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
+        --output ../lotro-data/sets-raw.jsonl
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
-import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# Companion lore folder, holding stats.xml and progressions.xml.
-# Set it with --lore or the LOTRO_LORE environment variable.
-LORE = Path(os.environ['LOTRO_LORE']) if os.environ.get('LOTRO_LORE') else None
+DIRECTORY_ID = '70009869'
+SET_CLASS = 1824
 
 
-def load_stats():
-    text = (LORE / 'stats.xml').read_text(encoding='utf-8')
-    by_name = {}
-    for raw in re.findall(r'<stat\b([^>]*)/>', text):
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', raw))
-        for key in (attrs.get('key'), attrs.get('legacyKey'), attrs.get('name')):
-            if key:
-                by_name.setdefault(key.lower(), attrs.get('id'))
-    return by_name
-
-
-def load_progressions():
-    out = {}
-    text = (LORE / 'progressions.xml').read_text(encoding='utf-8')
-    for ident, body in re.findall(r'<linearInterpolationProgression identifier="(\d+)"[^>]*>(.*?)</linearInterpolationProgression>', text, re.S):
-        points = [(int(x), float(y)) for x, y in re.findall(r'<point x="(\d+)" y="([^"]+)"/>', body)]
-        if points:
-            out[ident] = points
-    return out
-
-
-def value(points, level):
-    if not points:
-        return None
-    if level <= points[0][0]:
-        return points[0][1]
-    if level >= points[-1][0]:
-        return points[-1][1]
-    for (x1, y1), (x2, y2) in zip(points, points[1:]):
-        if x1 <= level <= x2:
-            return y1 + (y2 - y1) * (level - x1) / (x2 - x1) if x2 != x1 else y1
-    return points[-1][1]
+def dump(ids, client, libraries, languages, work, name):
+    (work / (name + '-ids.txt')).write_text('\n'.join(ids), encoding='utf-8')
+    jars = []
+    for stem in ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api'):
+        matches = list(Path(libraries).glob(stem + '-[0-9]*.jar'))
+        if len(matches) != 1:
+            raise SystemExit('Need exactly one %s jar in %s' % (stem, libraries))
+        jars.append(str(matches[0].resolve()))
+    classpath = os.pathsep.join(jars)
+    subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
+                    str(HERE / 'DatSourceReader.java')], check=True)
+    out = work / (name + '.jsonl')
+    with out.open('wb') as handle:
+        subprocess.run(['java', '-cp', str(work) + os.pathsep + classpath,
+                        'DatSourceReader', str(client), languages,
+                        str(work / (name + '-ids.txt'))], stdout=handle, check=True)
+    records = []
+    for line in out.read_text(encoding='utf-8').splitlines():
+        row = json.loads(line)
+        if 'error' in row:
+            raise SystemExit('DAT read failed: %s' % row)
+        records.append(row)
+    return records
 
 
 def main():
-    global LORE
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--items', type=Path, required=True,
-                        help='items.json of an export_items.py run')
-    parser.add_argument('--lore', type=Path, default=LORE,
-                        help='LOTRO Companion lore folder (stats.xml, progressions.xml)')
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--client', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--languages', default='en,de,fr')
     args = parser.parse_args()
-    LORE = args.lore
-    if LORE is None:
-        parser.error('--lore is required (or set LOTRO_LORE)')
-    data = json.loads(args.items.read_text(encoding='utf-8'))
-    by_name = load_stats()
-    progressions = load_progressions()
-    out = {}
-    for ident, entry in data.get('sets', {}).items():
-        level = entry.get('l') or entry.get('x') or 1
-        bonuses = []
-        for count, stats in entry.get('b') or []:
-            resolved = []
-            for name, scaling in stats:
-                stat_id = by_name.get(str(name).lower())
-                number = value(progressions.get(str(scaling)), int(level))
-                if not stat_id or number is None:
-                    continue
-                resolved.append([int(stat_id), int(number + 0.5) if number >= 0 else -int(-number + 0.5)])
-            if resolved:
-                bonuses.append([count, resolved])
-        name = {}
-        for lang in ('de', 'en', 'fr'):
-            value_text = (entry.get('n') or {}).get(lang) or (entry.get('n') or {}).get('en') or ''
-            value_text = re.sub(r'\s*\([^)]*(?:Stufe|Level|Niveau)[^)]*\)\s*$', '', value_text, flags=re.I).strip()
-            name[lang] = value_text
-        out[ident] = {
-            'name': name,
-            'level': entry.get('l') or entry.get('x'),
-            'maxLevel': entry.get('x'),
-            'items': entry.get('i') or [],
-            'bonuses': bonuses,
-        }
-    payload = {
+    with tempfile.TemporaryDirectory(prefix='lotro-sets-') as folder:
+        work = Path(folder)
+        directory = dump([DIRECTORY_ID], args.client, args.libraries, args.languages, work, 'dir')[0]
+        ids = ['%08X' % int(value)
+               for value in directory['properties']['Set_Directory_GameSetList']]
+        records = dump(ids, args.client, args.libraries, args.languages, work, 'sets')
+    sets = {row['id']: row for row in records if row.get('class_index') == SET_CLASS}
+    result = {
         'schema': 1,
-        'note': 'Set context for item pages. Members are item IDs.',
-        'sets': out,
+        'kind': 'item-sets-raw',
+        'directory': directory,
+        'sets': sets,
+        'counts': {'directory': len(ids), 'records': len(records), 'sets': len(sets)},
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print('written: %s (%d sets)' % (args.output, len(out)))
+    temp = args.output.with_name(args.output.name + '.new')
+    temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
+                    encoding='utf-8')
+    temp.replace(args.output)
+    print(json.dumps(result['counts'], ensure_ascii=False))
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

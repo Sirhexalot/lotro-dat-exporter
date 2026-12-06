@@ -4,6 +4,30 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Item set names (`item-sets.json`)
+
+Sources: the set directory properties at `0x79009869` (read as `70009869`,
+because the reader adds the properties offset) and the class 1824 set records;
+`export_item_sets.py` then `catalogue/item_sets.py`. The loader filters like
+LOTRO Companion: names containing `TBD` and PVP sets (`Set_TraitSet_Class`
+213) are dropped (2,226 records -> 2,223).
+
+| Field | Source | Stored / derived |
+|---|---|---|
+| `id` | set id | stored |
+| `name` | `Set_Name` per language | stored |
+| `level` / `required_level` / `max_level` | `Set_Level`, `Set_LevelRequired`, `Set_MaxPlayerLevel` | stored |
+| `description` | `Set_Description` | stored |
+| `icon` | `Set_Icon` | stored |
+| `members` | `Set_MemberList` | stored |
+| `bonuses` | `Set_ActiveCountDataList` -> count, mods, scripts | stored; stat key resolved through `stats.json` |
+
+The base name (before the `\n(Max Level: …)` line) matches
+`labels/<lang>/itemsSets.xml` for all 2,223 sets in DE/EN/FR
+(`tests/test_item_sets.py`). Still open for the set entity itself: effect/skill
+mods are filtered out by the stat registry, 22 sets take their members from
+tracerys, and some descriptions are writer placeholders.
+
 ## Stats (`stats.json`)
 
 Source: the client's property metadata list 1879048724 (`StatsExport.java`),
