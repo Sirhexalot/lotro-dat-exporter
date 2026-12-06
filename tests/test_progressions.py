@@ -41,6 +41,28 @@ class ProgressionExportTest(unittest.TestCase):
                        if generated.get(ident) != points]
         self.assertEqual(differences, [], 'progressions differ: %s' % differences[:3])
 
+    def test_every_progression_names_its_kind(self):
+        """The item search needs the array progressions only.
+
+        An array progression has one value per level (the item level curve); a
+        linear one interpolates between breakpoints and is no such curve.
+        """
+        if not (CLIENT / 'client_gamelogic.dat').is_file():
+            self.skipTest('LOTRO client not installed')
+        if not INVENTORY.is_file():
+            self.skipTest('inventory not present')
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / 'progressions.json'
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_progressions.py'),
+                            '--client', str(CLIENT), '--inventory', str(INVENTORY),
+                            '--output', str(target)],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            data = json.loads(target.read_text(encoding='utf-8'))
+        self.assertEqual(set(data['kinds']), set(data['progressions']))
+        self.assertEqual(set(data['kinds'].values()), {'array', 'linear'})
+        arrays = [ident for ident, kind in data['kinds'].items() if kind == 'array']
+        self.assertGreater(len(arrays), 4000)
+
 
 if __name__ == '__main__':
     unittest.main()

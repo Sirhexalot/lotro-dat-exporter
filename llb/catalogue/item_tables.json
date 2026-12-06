@@ -1,5 +1,5 @@
 {
- "source": "LOTRO Companion (Apache 2.0, Damien Morcellet): MainDatEnumsLoader (equipment/weapon/armour codes), DatEnumsUtils (slot masks), ItemClassUtils/SocketablesManager (essence class codes), class keys from classes.xml; monster class codes from MainDatItemsLoader.MonsterClassDataLoader; socket type letters from EssencesSlotsSetup/SocketType; tracery class by socket type from SocketablesManager.getRequiredClassKey; tier overlay icons from SocketablesManager.OVERLAY_FOR_TIER; race keys from RaceDataLoader.getRaceKey",
+ "source": "LOTRO Companion (Apache 2.0, Damien Morcellet): MainDatEnumsLoader (equipment/weapon/armour codes), DatEnumsUtils (slot masks), ItemClassUtils/SocketablesManager (essence class codes), class keys from classes.xml; monster class codes from MainDatItemsLoader.MonsterClassDataLoader; socket type letters from EssencesSlotsSetup/SocketType; tracery class by socket type from SocketablesManager.getRequiredClassKey; tier overlay icons from SocketablesManager.OVERLAY_FOR_TIER; race keys from RaceDataLoader.getRaceKey; munging property names from the client property registry (0x34000000)",
  "quality": {
   "1": "LEGENDARY",
   "2": "RARE",
@@ -178,5 +178,10 @@
   "117": "highelf",
   "120": "stoutaxedwarf",
   "125": "riverhobbit"
+ },
+ "munging_properties": {
+  "268437097": "Item_Level",
+  "268439569": "Advancement_Level",
+  "268446666": "ze_skirmish_level"
  }
 }

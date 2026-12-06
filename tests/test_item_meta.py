@@ -1,11 +1,13 @@
 """The client item metadata must match items.xml field by field.
 
 Exact for every flat field (name, quality, slot, weapon/armour/damage type,
-binding, durability, sturdiness, unique, level range, profession, scaling).
+binding, durability, sturdiness, unique, level range, profession, the four
+further requirements and the full scaling specification).
 Everything is exact except a small set where the current client differs from
 the lore file (11 bindings, 82 essence-recipe classes 300 -> 302, 87 icons, 11
-legendary socket configurations, 6 tiers). The DPS/damage values, the tracery
-class requirements, the field icons and the item levels are exact.
+legendary socket configurations, 6 tiers, 4 minimum levels). The DPS/damage
+values, the tracery class requirements, the field icons and the item levels are
+exact.
 """
 import json
 import subprocess
@@ -99,6 +101,20 @@ class ItemMetaTest(unittest.TestCase):
                 'minDamage': (reference.get('minDamage'),
                               str(item['min_damage']) if item.get('min_damage') is not None else None),
                 'requiredClass': (reference.get('requiredClass'), item.get('required_class')),
+                'requiredEffect': (reference.get('requiredEffect'),
+                                   str(item['required_effect'])
+                                   if item.get('required_effect') else None),
+                'requiredFaction': (reference.get('requiredFaction'),
+                                    item.get('required_faction')),
+                'requiredGloryRank': (reference.get('requiredGloryRank'),
+                                      str(item['required_glory_rank'])
+                                      if item.get('required_glory_rank') else None),
+                'requiredTrait': (reference.get('requiredTrait'),
+                                  str(item['required_trait'])
+                                  if item.get('required_trait') else None),
+                # The scaling specification, not just its presence: the item
+                # search builds its level curve from it.
+                'scalingSpec': (reference.get('scaling'), item.get('scaling_spec')),
             }
             for field, (expected, actual) in checks.items():
                 if expected != actual:

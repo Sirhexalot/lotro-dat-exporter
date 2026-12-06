@@ -297,7 +297,10 @@ provenance.
 | `icon` | image-background-shadow-underlay, duplicate shadow/underlay dropped |
 | `dps`, `min_damage`, `max_damage` | `Combat_BaseDPS` and `Combat_Damage * (1 - variance)` |
 | `required_class`, `required_profession` | `Usage_RequiredClassList`, `Usage_RequiredCraft*` |
+| `required_effect`, `required_faction`, `required_glory_rank`, `required_trait` | `Usage_*` as in `RequirementsLoadingUtils` |
+| `damage_type_code` | `Combat_DamageType` as the client code (the symbolic key stays in `damage_type`) |
 | `essence_slots`, `scaling`, `tier` | essence slot setup string, munging presence, overlay tier |
+| `scaling_spec` | `ItemMunging_*` as `Munging.toString`: `[property]#[min]-[max][:progression][;limit:chance]` |
 | `dps`, `dps_text` | quality/level DPS table (`Combat_DPS_LUT`), the text is the client's float |
 | `icon` (fallback) | `CraftRecipe_Field_*Icon` of the producing recipes (166 items) |
 
@@ -306,10 +309,20 @@ field icon map (`field-icons.json`). `catalogue/item_meta.py` reproduces the
 client's 32-bit float arithmetic, so DPS and damage values equal the lore file
 digit for digit (`java_float`).
 
-All 152,100 ids match `items.xml`, and every field is equal except 197 items
-where the current client differs from the shipped lore file (87 icons, 82
-essence-recipe classes 300 -> 302, 11 legendary socket configurations, 11
-bindings, 6 tiers). `tests/test_item_meta.py` bounds those.
+All 152,100 ids match `items.xml`, and every field is equal — including the
+full `scaling_spec`, the four further requirements and the damage type — except
+a small set where the current client differs from the shipped lore file (87
+icons, 82 essence-recipe classes 300 -> 302, 11 legendary socket
+configurations, 11 bindings, 6 tiers, 4 minimum levels). The recipe classes are
+newer in the client: it names the essence recipes by profession (296…302),
+where the lore file still writes the single class 300. `tests/test_item_meta.py`
+bounds those.
+
+The item search on the site (`build_gegenstandssuche.py`) reads this file plus
+`enums/enum-names.json` and `progressions.json`; its `scaling_spec` feeds the
+level curve and `damage_type_code` the damage filter. The six socketable item
+classes (`2350100` … `2350700`) exist only in Companion, not in the client's
+ItemClass table; their names stand in `build_gegenstandssuche.ZUSATZ_KLASSEN`.
 
 `export_items.py` reads only neutral files: `items-meta.json`,
 `item-sets.json`, `progressions.json` and `stats.json`. It no longer reads
@@ -429,18 +442,23 @@ exactly. `tests/test_stats.py` repeats the comparison.
 
 ## Progressions (`progressions.json`)
 
-Source: the client's class 3918 records with a
-`LinearInterpolatingProgression_Array`; `export_progressions.py` selects the
-class from the inventory and writes id -> points.
+Source: the client's classes 3918 (`LinearInterpolatingProgression_Array`) and
+1389 (`PropertyProgression_Array`); `export_progressions.py` selects both from
+the inventory and writes id -> points.
 
 | Field | Source | Stored / derived |
 |---|---|---|
 | progression id | record id | stored |
 | point | `LinearInterpolatingProgression_Key`, `..._Value` | stored |
+| point (array) | `PropertyProgression_Array`, start `Progression_MinimumIndexValue` | one x per level |
+| `kinds` | which of the two arrays the record carries | `linear` / `array` |
 
-1,748 curves, of which all 1,590 of the old `progressions.xml` match field by
-field (the other 158 are additional client curves). `tests/test_progressions.py`
-repeats the comparison when client, jars and reference are present.
+1,748 linear and 4,369 array curves, of which all 1,590 of the old
+`progressions.xml` match field by field (the other 158 are additional client
+curves). `kinds` matters to the item search: only an array progression is a
+level-to-item-level curve, a linear one is no such curve.
+`tests/test_progressions.py` repeats the comparison when client, jars and
+reference are present.
 
 ## Enum labels (`enums/enum-names.json`)
 

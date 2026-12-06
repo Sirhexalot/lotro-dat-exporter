@@ -281,6 +281,36 @@ def item_level(props, tables, progressions, legendary):
     return min_scaled
 
 
+def munging_spec(props, tables):
+    """The scaling specification Companion writes into `items.xml`.
+
+    `[property]#[min]-[max][:progression][;bonusLimit:bonusChance]`, built the way
+    `MainDatItemsLoader.handleMunging` and `Munging.toString` do. Items without
+    munging data have no scaling at all.
+    """
+    min_level = props.get('ItemMunging_MinMungeLevel')
+    max_level = props.get('ItemMunging_MaxMungeLevel')
+    progression = props.get('ItemMunging_ItemLevelOverrideProgression')
+    if not ((min_level and min_level > 0) or (max_level and max_level > 0)
+            or progression is not None):
+        return None
+    if min_level is not None and min_level < 0 and max_level is not None and max_level < 0:
+        return None
+    name = tables.get('munging_properties', {}).get(
+        str(props.get('ItemMunging_ItemLevelOverrideProperty')))
+    spec = (name + '#') if name else ''
+    if min_level is not None or max_level is not None:
+        spec += ('' if min_level is None else str(min_level)) + '-' \
+            + ('' if max_level is None else str(max_level))
+    if progression is not None:
+        spec += ':' + str(progression)
+    limit = props.get('Item_iLevel_Bonus_Limit')
+    chance = props.get('Item_iLevel_Bonus_Chance')
+    if limit and limit > 0 and chance and chance > 0:
+        spec += ';' + str(limit) + ':' + java_float(chance)
+    return spec
+
+
 def build(source, progressions_path, output, tables_path=TABLES, dps_tables_path=None,
           field_icons_path=None):
     tables = json.loads(Path(tables_path).read_text(encoding='utf-8'))
@@ -350,6 +380,9 @@ def build(source, progressions_path, output, tables_path=TABLES, dps_tables_path
         if weapon_type:
             entry['damage_type'] = tables['damage_type'].get(
                 str(props.get('Combat_DamageType')))
+            code = props.get('Combat_DamageType')
+            if code is not None and entry['damage_type']:
+                entry['damage_type_code'] = code
             variance = props.get('Combat_DamageVariance') or 0.0
             speed = props.get('Combat_WeaponSpeed') or 1
             dps = weapon_dps(props, level, tables, dps_tables)
@@ -396,13 +429,10 @@ def build(source, progressions_path, output, tables_path=TABLES, dps_tables_path
                 entry['required_profession'] = '%d;%d' % (profession, tier)
             else:
                 entry['required_profession'] = str(profession)
-        min_munge = props.get('ItemMunging_MinMungeLevel')
-        max_munge = props.get('ItemMunging_MaxMungeLevel')
-        if (min_munge and min_munge > 0) or (max_munge and max_munge > 0) \
-                or props.get('ItemMunging_ItemLevelOverrideProgression'):
-            if not (min_munge is not None and min_munge < 0
-                    and max_munge is not None and max_munge < 0):
-                entry['scaling'] = True
+        munging = munging_spec(props, tables)
+        if munging is not None:
+            entry['scaling'] = True
+            entry['scaling_spec'] = munging
         items.append(entry)
     items.sort(key=lambda entry: entry['id'])
     result = {'schema': SCHEMA, 'kind': 'item-meta', 'count': len(items),

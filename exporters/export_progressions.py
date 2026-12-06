@@ -46,6 +46,9 @@ def main():
     if errors:
         raise SystemExit('DAT read failed: %s' % errors[0])
     progressions = {}
+    # The two classes differ in how a level maps to a value: an array progression
+    # has one value per level, a linear one interpolates between breakpoints.
+    kinds = {}
     for row in records.values():
         props = row.get('properties') or {}
         points = props.get('LinearInterpolatingProgression_Array')
@@ -54,6 +57,7 @@ def main():
                 [int(point['LinearInterpolatingProgression_Key']),
                  float(point['LinearInterpolatingProgression_Value'])]
                 for point in points]
+            kinds[row['id']] = 'linear'
             continue
         values = props.get('PropertyProgression_Array')
         if values:
@@ -61,13 +65,15 @@ def main():
             progressions[row['id']] = [
                 [start + index, float(value)]
                 for index, value in enumerate(values)]
+            kinds[row['id']] = 'array'
 
     result = {
-        'schema': 1,
+        'schema': 2,
         'kind': 'progressions',
         'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'count': len(progressions),
         'progressions': progressions,
+        'kinds': kinds,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp = args.output.with_name(args.output.name + '.new')
