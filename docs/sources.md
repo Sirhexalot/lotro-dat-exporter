@@ -98,6 +98,18 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Disenchanting (`disenchantments.json`)
+
+Every item record can carry `Item_Disenchant_Component_Result` with
+`Item_Disenchant_Value`, or a trophy list. `exporters/export_disenchantments.py`
+reads the item classes and keeps exactly those three properties plus the name;
+`llb.catalogue.disenchantments` writes one entry per item with the result item,
+its localized name (from `items-meta.json`), the quantity or the trophy list.
+
+- 27,356 items carry disenchant data; all 27,333 rows of Companion's
+  `disenchantments.xml` match in result, quantity and name (992 trophy lists
+  included). 23 items are newer in the client and listed in the test.
+
 ## Landblock areas (`landblock-areas.json`)
 
 The client stores one block map per (region, blockX, blockY) in
