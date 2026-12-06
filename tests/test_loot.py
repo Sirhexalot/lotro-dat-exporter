@@ -78,7 +78,8 @@ class LootTest(unittest.TestCase):
             for expected, actual in zip(entries, ours):
                 if tag == 'itemsTable':
                     ok = (int(expected['itemId']) == actual.get('itemId')
-                          and number(expected['weight'], int) == actual.get('weight'))
+                          and number(expected['weight'], int) == actual.get('weight')
+                          and int(expected.get('quantity') or 1) == actual.get('quantity', 1))
                 elif tag == 'treasureList':
                     ok = (int(expected['treasureGroupProfileId'])
                           == actual.get('treasureGroupProfileId')

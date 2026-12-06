@@ -64,6 +64,26 @@ filter attributes.
   entry, except 13 tables the client edited after the lore file was generated
   (`tests/test_loot.py`). Tables the client no longer references are kept.
 
+## Containers (`containers.json`)
+
+`export_containers.py` reads the records of the container classes 794 (gameplay
+containers), 796 (items that carry loot or a relic) and 2814 (packages) and
+keeps the ones with container properties; it also dumps the usage effects so a
+scroll's discovery treasure list can be resolved. `catalogue/containers.py`
+writes the same character a `containers.xml` element carries: `trophyListId`,
+`treasureListId`, `filteredTrophyTableId` (1–3), `barterTrophyListId`,
+`weightedTreasureTableId`, `customSkirmishLootTableId`, the open and binding
+policy, `useCharacterForScaling`, and `relicId`/`relicsListId` for relic
+containers.
+
+- Names come from `items-meta.json` (a chest is an item), `[...]` marks removed.
+- Every table reference is checked against `loot-tables.json`, like the
+  Companion container loader; a reference to a missing or foreign table is
+  dropped.
+- 6,263 containers (5,736 loot, 527 relics). All 6,262 lore containers match in
+  kind, name and every attribute; one extra entry is a newer discovery treasure
+  list (`tests/test_containers.py`).
+
 ## Effects (`effects.json`)
 
 `export_effects.py` collects the effect ids that item sets (`sets-raw.jsonl`)

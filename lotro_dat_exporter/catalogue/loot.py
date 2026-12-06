@@ -86,8 +86,12 @@ def build(source, items_path, tables_path, output, frequency_path=FREQUENCY,
                 item = field(value, 'TreasureGroupProfile_ItemTable_Item')
                 if not item_known(item):
                     continue
-                entries.append({'itemId': item,
-                                'weight': field(value, 'TreasureGroupProfile_ItemTable_Weight')})
+                entry = {'itemId': item,
+                         'weight': field(value, 'TreasureGroupProfile_ItemTable_Weight')}
+                quantity = field(value, 'TreasureGroupProfile_ItemTable_Quantity', 1)
+                if quantity != 1:
+                    entry['quantity'] = quantity
+                entries.append(entry)
         elif kind == 'trophyList':
             for _, value in children(props.get('LootGen_TrophyList')):
                 target = field(value, 'LootGen_TrophyList_ItemOrProfile')
