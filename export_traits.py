@@ -14,27 +14,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import subprocess
 import tempfile
 from pathlib import Path
 
-from lotro_dat_exporter.dat.backend import read_records, source_for
+from lotro_dat_exporter.dat.backend import read_records, source_for, virtue_map
 
 HERE = Path(__file__).resolve().parent
 TRAIT_CLASSES = (1477, 1478, 1483, 1494, 2525, 3438, 3509)
 CONTROL_ID = '7000025B'
-JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
-
-
-def classpath(libraries):
-    jars = []
-    for stem in JARS:
-        matches = list(Path(libraries).glob(stem + '-[0-9]*.jar'))
-        if len(matches) != 1:
-            raise SystemExit('Need exactly one %s jar in %s' % (stem, libraries))
-        jars.append(str(matches[0].resolve()))
-    return os.pathsep.join(jars)
 
 
 def dump(ids, client, libraries, languages, work, name):
@@ -56,14 +43,8 @@ def dump_property_names(ids, client, libraries, work):
 
 
 def dump_virtues(client, libraries, work):
-    cp = classpath(libraries)
-    subprocess.run(['javac', '--release', '8', '-cp', cp, '-d', str(work),
-                    str(HERE / 'TraitVirtuesExport.java')], check=True)
-    out = work / 'virtues.json'
-    subprocess.run(['java', '-cp', str(work) + os.pathsep + cp, 'TraitVirtuesExport',
-                    str(client), str(out)], check=True, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL)
-    return json.loads(out.read_text(encoding='utf-8'))
+    """The virtue map of the trait control record."""
+    return virtue_map(client)
 
 
 def main():

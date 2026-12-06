@@ -9,15 +9,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[1]
 
 # Each of these reads a table that is not ported yet:
-#   EnumExport          category enums
-#   StatsExport         the stats table
-#   TraitVirtuesExport  the virtue map of the trait control record (WState)
-#   DatSourceReader     the class-2461 geo record (WState)
+#   EnumExport   category enums
+#   StatsExport  the stats table
 JAVA_USERS = {
     'export_enums.py',
     'export_stats.py',
-    'export_traits.py',
-    'export_sources.py',
 }
 
 

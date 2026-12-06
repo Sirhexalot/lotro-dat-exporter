@@ -49,6 +49,10 @@ formatting of `Float.toString`/`Double.toString`.
 library (`KnownVariables.txt`), together with the five runtime ids it registers
 itself.
 
+`dat/wstate.py` and `dat/geo.py` port the object-graph layer: the class library
+at `0x56000000`, the WState value table and the quest target geo layout
+(`WStateLoader`, `WLibClassesLoader`, `QuestEventTargetLocationLoader`).
+
 Item tables from LOTRO Companion
 --------------------------------
 

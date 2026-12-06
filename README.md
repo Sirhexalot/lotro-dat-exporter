@@ -24,11 +24,6 @@ are not ported yet (see below).
 
 Nothing else: no Java, no Maven, no Companion installation, no database.
 
-The one exception is the class-2461 geo record behind `locations.json`. It is a
-WState object graph that is not ported yet; `--libraries` points at the four
-decoder jars and a JDK, and only that record goes through Java. Without it the
-export runs to completion and names the skipped record in `manifest.json`.
-
 ## Quick start
 
 ```sh
@@ -152,8 +147,8 @@ and the variable names the client resolves by hash.
 
 Verified on 06.12.2026 against a fresh Java run on the same client: 26,476 of
 26,476 records **byte-identical**, every German, English and French text
-included. `raw.jsonl` is fully reproducible in Python; only the class-2461
-position records and `DidGeoExport` still need the Java backend.
+included. `raw.jsonl` is fully reproducible in Python; only `DidGeoExport`
+(the NPC position dump) still needs the Java backend.
 
 ## Python source backend (stage 4)
 
@@ -163,14 +158,23 @@ inventory the tool writes. The other exporters read their records through the
 same backend: classes, effects, item metadata, item sets, items, progressions,
 recipe sources, rewards, traits, travels and vendors.
 
-Three Java front-ends remain, because each reads a table that is not ported yet:
-`EnumExport` (category enums), `StatsExport` (the stats table) and
-`TraitVirtuesExport` (the virtue map of the trait control record, a WState object
-graph). The class-2461 geo record behind `locations.json` is the fourth.
+Two Java front-ends remain, because each reads a table that is not ported yet:
+`EnumExport` (category enums) and `StatsExport` (the stats table).
 
 Verified on 06.12.2026: the four sample IDs produce the same `raw.jsonl` as the
 Java backend, byte for byte, and 1,000 records with three languages take about
 three seconds.
+
+## Python WState decoder (stage 5)
+
+Two records are not property sets but object graphs: the class-2461 geo record
+behind `locations.json`, and the trait control record that carries the virtue
+map. `lotro_dat_exporter/dat/wstate.py` reads the class library at `0x56000000`
+and the records themselves; `geo.py` decodes the geo payload.
+
+Verified on 06.12.2026 against the Java backend on the same client: the geo
+record is byte-identical (72 MB, 202,638 points) and the virtue map matches entry
+for entry (1,217). `locations.json` and `export_traits.py` no longer need Java.
 
 
 ## Catalogue

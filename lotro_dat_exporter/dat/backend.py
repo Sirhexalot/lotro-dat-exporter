@@ -34,6 +34,7 @@ class DatSource:
         self.default = default or self.languages[0]
         self.archive: DatArchive | None = None
         self.general: DatArchive | None = None
+        self.classes = None
         self.decoder: PropertyDecoder | None = None
         self.context: TextContext | None = None
         self.managers: dict[str, StringsManager] = {}
@@ -103,7 +104,7 @@ class DatSource:
             return None, 'record shorter than 8 bytes'
         class_index = struct.unpack_from('<I', head, 4)[0]
         if class_index in WSTATE_CLASSES:
-            return None, NEEDS_WSTATE
+            return self.geo_record(record_id), None
         data = self.archive.read(record_id + DBPROPERTIES_OFFSET)
         if data is None:
             return None, 'properties missing'
@@ -114,6 +115,20 @@ class DatSource:
         for record_id in ids:
             text, reason = self.record(record_id)
             yield record_id, text, reason
+
+    def geo_record(self, record_id: int) -> str:
+        """The class-2461 record: a WState graph whose instance holds the geo data."""
+        from .geo import GEO_ATTRIBUTE, locations_json
+        from .wstate import CLASS_LIBRARY_ID, decode_wstate, load_classes_registry
+        if self.classes is None:
+            self.classes = load_classes_registry(self.archive.read(CLASS_LIBRARY_ID))
+        data_set = decode_wstate(self.archive.read(record_id), self.classes)
+        instance = data_set.value_for_orphan()
+        geo = instance.get(GEO_ATTRIBUTE) if instance is not None else None
+        if geo is None:
+            raise ValueError('No geo data in record %08X' % record_id)
+        return '{"id":%s,"class_index":2461,"properties":%s}' % (
+            json_string('%08X' % record_id), locations_json(geo))
 
     def places(self, record_id: int) -> str:
         """The client's named places table, as the backend writes it."""
@@ -182,6 +197,23 @@ def read_records(client, languages, ids, default=None):
             continue
         records[row['id']] = row
     return records, errors
+
+
+def virtue_map(client) -> dict[int, int]:
+    """The trait control record's virtue map: property id -> trait id."""
+    from .strings import hash_name
+    from .wstate import CLASS_LIBRARY_ID, decode_wstate, load_classes_registry
+
+    source = source_for(client, ['en'])
+    registry = load_classes_registry(source.archive.read(CLASS_LIBRARY_ID))
+    data_set = decode_wstate(source.archive.read(0x7000025B), registry)
+    control = data_set.value_for_orphan()
+    if control is None:
+        raise ValueError('No trait control record decoded')
+    properties = control.get(str(hash_name('m_aahVirtues'))) or control.get_index(0)
+    if not isinstance(properties, dict):
+        raise ValueError('No virtue map in the trait control record')
+    return {int(value): int(key) for key, value in properties.items()}
 
 
 def write_records(client, languages, ids, output):

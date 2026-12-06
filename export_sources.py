@@ -12,12 +12,10 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
-import sys
 import tempfile
 
 from lotro_dat_exporter.dat import DatArchive
-from lotro_dat_exporter.dat.backend import NEEDS_WSTATE, DatSource
+from lotro_dat_exporter.dat.backend import DatSource
 from lotro_dat_exporter.dat.inventory import wstate_inventory
 
 # The classes the export covers; the rest of the archive is not decoded.
@@ -90,37 +88,11 @@ def export(raw_path, output):
 
 
 
-def resolve_jars(directory):
-    jars = []
-    for stem in JARS:
-        matches = list(Path(directory).glob(stem + '-[0-9]*.jar'))
-        if len(matches) != 1:
-            raise ValueError('Need exactly one version of ' + stem + ' in library directory')
-        jars.append(matches[0].resolve())
-    return jars
-
-
-def java_geo_records(client, languages, libraries, ids, work):
-    """Decode the class-2461 geo record, which is still a Java-only WState graph."""
-    jars = resolve_jars(libraries)
-    classpath = os.pathsep.join(str(jar) for jar in jars)
-    subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
-                    str(Path(__file__).with_name('DatSourceReader.java'))],
-                   check=True, capture_output=True)
-    (work / 'geo-ids.txt').write_text('\n'.join(ids), encoding='utf-8')
-    result = subprocess.run(
-        ['java', '-cp', str(work) + os.pathsep + classpath, 'DatSourceReader',
-         str(Path(client).resolve()), ','.join(languages), str(work / 'geo-ids.txt')],
-        check=True, capture_output=True, text=True)
-    return [line for line in result.stdout.splitlines() if line.strip()], jars
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client', type=Path, required=True)
     parser.add_argument('--libraries', type=Path, default=None,
-                        help='Directory with the four JARs; only the class-2461 geo '
-                             'record still needs the Java backend')
+                        help='Unused; the reader is Python now')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--ids', type=Path, help='One hexadecimal source ID per line; # comments allowed')
     mode.add_argument('--discover', action='store_true', help='Inventory client_gamelogic.dat and select quest/geography classes')
@@ -175,17 +147,6 @@ def main():
                         lines.append(text)
 
             libraries = []
-            geo_ids = [record_id for record_id, reason in skipped if reason == NEEDS_WSTATE]
-            if geo_ids:
-                if args.libraries is None:
-                    print('Skipping the WState geo record(s) %s; pass --libraries to '
-                          'decode them with the Java backend.' % ', '.join(geo_ids),
-                          file=sys.stderr)
-                else:
-                    extra, libraries = java_geo_records(
-                        args.client, args.languages, args.libraries, geo_ids, work)
-                    lines.extend(extra)
-                    skipped = [entry for entry in skipped if entry[1] != NEEDS_WSTATE]
 
             if source_stamp() != initial_stamp:
                 raise ValueError('Client archives changed during export; stop the launcher and retry')
@@ -229,7 +190,7 @@ def main():
                 shutil.rmtree(publishing, ignore_errors=True)
                 raise
             print(json.dumps(report, ensure_ascii=False, indent=2))
-    except (ValueError, OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
+    except (ValueError, OSError, json.JSONDecodeError) as error:
         parser.exit(1, 'Error: ' + str(error) + '\n')
 
 
