@@ -8,9 +8,13 @@ No LOTRO Companion application is involved. You point it at your own game
 installation; it never touches a running client, your character data or the
 network.
 
-The DAT decoder itself is not this project's code: it is Damien Morcellet's
-`delta-*` library, the same one LOTRO Companion uses. This repository holds the
-Python drivers, the small Java front-ends and the output schema.
+**New to this?** [Getting started on Windows](docs/getting-started.md) walks
+through installing Python and running `start.bat`, step by step.
+
+The DAT decoder was originally Damien Morcellet's `delta-*` library, the same one
+LOTRO Companion uses. Its archive, property and string layers are ported to
+Python in `lotro_dat_exporter/dat/`; a few Java front-ends remain for tables that
+are not ported yet (see below).
 
 ## Requirements
 

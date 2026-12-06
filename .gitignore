@@ -1,5 +1,7 @@
 # Exports are data, never versioned
 out/
+export-*/
+client.txt
 *-20*/
 full-dat-*/
 items-*/
