@@ -30,7 +30,8 @@ class EnumExportTest(unittest.TestCase):
         data = json.loads(REFERENCE.read_text(encoding='utf-8'))
         self.assertEqual(set(data), {'QuestCategory', 'AccomplishmentUITab', 'MapNoteType',
                                      'TraitTreeType', 'TraitTreeBranchType', 'TraitGroup',
-                                     'TraitTreeCell'})
+                                     'TraitTreeCell', 'ItemQuality', 'DamageType',
+                                     'ItemSturdiness', 'ItemClass', 'EquipmentCategory'})
         self.assertEqual(data['QuestCategory']['1']['de'], 'Epos - Band I, Buch 7: Die verborgene Hoffnung')
 
 

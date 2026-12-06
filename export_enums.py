@@ -2,8 +2,10 @@
 
 `EnumExport.java` reads the enum tables 587202585 (QuestCategory),
 587202588 (AccomplishmentUITab), 587202775 (MapNoteType), 587203433
-(TraitTreeType), 587203489 (TraitTreeBranchType), 587203310 (TraitGroup) and
-587203438 (TraitTreeCell) with every installed language. The names are not item
+(TraitTreeType), 587203489 (TraitTreeBranchType), 587203310 (TraitGroup),
+587203438 (TraitTreeCell), 587202663 (ItemQuality), 587202600 (DamageType),
+587202810 (ItemSturdiness), 587202614 (ItemClass) and 587202636
+(EquipmentCategory) with every installed language. The names are not item
 properties, so they are not part of `export_sources.py`. Entries without a
 string table (trait cells) keep their literal name.
 
