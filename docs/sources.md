@@ -118,6 +118,10 @@ is the image.
 - 783 links: 774 of the 787 plain links of `links.xml` identical, 13 missing
   (reverse parent/child links), 9 extra. The overview links used for the
   bounds fit are complete.
+- 2,744 door links from the type-1 map notes (source, destination dungeon,
+  position). Companion collapses near-identical notes per content layer into
+  1,770 rows; the site needs one entrance per place, so the client's rows are
+  kept and the map app draws 134 more entrance dots.
 - Names come from the UI strings per language; they match the basemap labels
   except for typography (typographic quotes, real line breaks) and marks.
 - 32 interior frames differ from the old XML reader because several dungeons

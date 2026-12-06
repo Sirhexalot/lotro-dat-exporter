@@ -22,8 +22,11 @@ from pathlib import Path
 from llb.dat.archive import DatArchive
 from llb.dat.javafmt import java_float32
 from llb.dat.jsonout import _narrow
-from llb.dat.properties import DBPROPERTIES_OFFSET, PropertiesSet, Reader
+from llb.dat.properties import (DBPROPERTIES_OFFSET, PropertiesSet, Reader,
+                                read_position, read_string_info)
 from llb.dat.uilayout import Element, read_layout
+
+from export_resource_markers import map_coordinates
 
 MAP_WINDOW_ID = 268455092
 LAYOUT_DID = 0x22000041
@@ -312,7 +315,109 @@ def interior_maps(client: Path, gebiete_path: Path, decoder) -> list:
     return result
 
 
-def build(client: Path, gebiete_path: Path) -> dict:
+def door_links(client: Path, maps: list, gebiete_path: Path, decoder,
+               blocks) -> list:
+    """Links that lead into a dungeon, from the client's map notes.
+
+    A map note of type 1 names a source position, a destination and the zone the
+    destination belongs to. The link target is that dungeon; a note whose
+    destination is an area resolves to the map that holds the area. Only the
+    dungeon links are kept here - the world-map links come from the UI layout.
+    """
+    gebiete = json.loads(gebiete_path.read_text(encoding='utf-8'))
+    dungeons = gebiete['dungeons']
+    dungeon_ids = {int(entry['id']) for entry in dungeons.values()}
+    area_ids = {int(entry['id']) for entry in gebiete['areas'].values()}
+    area_map = {}
+    for entry in maps:
+        for area in entry['areas']:
+            area_map.setdefault(area, entry['id'])
+    archive = DatArchive(client / 'client_general.dat').open()
+    data = archive.read(0x0E000006)
+    archives = [archive]
+    for name in ('client_gamelogic.dat', 'client_local_English.dat'):
+        path = client / name
+        if path.is_file():
+            archives.append(DatArchive(path).open())
+    classes: dict[int, int] = {}
+
+    def class_index(ident: int) -> int:
+        if ident not in classes:
+            value = 0
+            for source in archives:
+                record = source.read(ident)
+                if record:
+                    reader = Reader(record)
+                    reader.u32()
+                    value = reader.u32()
+                    break
+            classes[ident] = value
+        return classes[ident]
+
+    if data is None:
+        for source in archives:
+            source.close()
+        return []
+    reader = Reader(data)
+    reader.u32()
+    count = reader.u32()
+    rows = {}
+    loaded = 0
+    while loaded < count and reader.remaining > 4:
+        position = read_position(reader)
+        area = reader.u32()
+        dungeon = reader.u32()
+        note = reader.u32()
+        if position is None:
+            reader.u8()
+            continue
+        content_layers = decoder._read_property(reader, False)
+        read_string_info(reader)                       # display text
+        reader.u32()                                   # icon
+        reader.u32()                                   # level code
+        note_type = reader.u64()
+        reader.u8()                                    # padding
+        destination = None
+        destination_zone = 0
+        if note_type == 1:
+            destination = read_position(reader)
+            destination_zone = reader.u32()
+        reader.f32()
+        reader.f32()
+        reader.u32()
+        decoder._read_set(reader)
+        loaded += 1
+        if note_type != 1 or destination is None:
+            continue
+        if class_index(note) not in (815, 1722):
+            continue
+        where = dungeon or area
+        if where not in dungeon_ids and where not in area_ids:
+            continue
+        target = (destination_zone if destination_zone in dungeon_ids
+                  else area_map.get(destination_zone))
+        parent_zone = blocks.zone(destination)
+        if parent_zone in dungeon_ids:
+            target = parent_zone
+        elif parent_zone in area_map:
+            target = area_map[parent_zone]
+        if target is None or target not in dungeon_ids:
+            continue
+        longitude, latitude = map_coordinates(position)
+        to_longitude, to_latitude = map_coordinates(destination)
+        # The client keeps several notes for one door (different sources and
+        # construction stages). Companion collapses those per layer; the site
+        # needs one entrance per place, so the rows stay as the client has them.
+        key = (where, target, round(longitude, 6), round(latitude, 6),
+               round(to_longitude, 6), round(to_latitude, 6))
+        rows.setdefault(key, [where, target, as_text(longitude),
+                              as_text(latitude)])
+    for source in archives:
+        source.close()
+    return sorted(rows.values())
+
+
+def build(client: Path, gebiete_path: Path, areas_path: Path) -> dict:
     from llb.dat.backend import source_for
 
     source = source_for(client, list(LANGUAGES))
@@ -331,6 +436,10 @@ def build(client: Path, gebiete_path: Path) -> dict:
     for archive in archives:
         archive.close()
     interiors = interior_maps(client, gebiete_path, source.decoder)
+    areas = json.loads(areas_path.read_text(encoding='utf-8'))['regions']
+    from export_resource_markers import Blocks
+    blocks = Blocks(client, source, areas)
+    doors = door_links(client, maps, gebiete_path, source.decoder, blocks)
     return {
         'schema': 1,
         'kind': 'map-definitions',
@@ -338,6 +447,7 @@ def build(client: Path, gebiete_path: Path) -> dict:
         'maps': maps,
         'interiors': interiors,
         'links': links,
+        'doors': doors,
     }
 
 
@@ -347,18 +457,20 @@ def main():
     parser.add_argument('--client', type=Path, required=True)
     parser.add_argument('--gebiete', type=Path,
                         default=root / 'geo-areas.json')
+    parser.add_argument('--areas', type=Path,
+                        default=root / 'landblock-areas.json')
     parser.add_argument('--output', type=Path,
                         default=root / 'map-definitions.json')
     args = parser.parse_args()
-    result = build(args.client, args.gebiete)
+    result = build(args.client, args.gebiete, args.areas)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp = args.output.with_name(args.output.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
                     encoding='utf-8')
     temp.replace(args.output)
-    print('map definitions: %d maps, %d interiors, %d links -> %s'
+    print('map definitions: %d maps, %d interiors, %d links, %d door links -> %s'
           % (result['count'], len(result['interiors']), len(result['links']),
-             args.output))
+             len(result['doors']), args.output))
     return 0
 
 

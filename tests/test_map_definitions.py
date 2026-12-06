@@ -34,6 +34,7 @@ class MapDefinitionTest(unittest.TestCase):
         cls.maps = {entry['id']: entry for entry in data['maps']}
         cls.interiors = {entry['id']: entry for entry in data['interiors']}
         cls.links = data['links']
+        cls.doors = data['doors']
         cls.frames = {}
         text = (LORE / 'maps' / 'maps' / 'maps.xml').read_text(encoding='utf-8')
         for match in re.finditer(r'<map id="(\d+)" name="([^"]*)" imageId="(\d+)">(.*?)</map>',
@@ -79,6 +80,12 @@ class MapDefinitionTest(unittest.TestCase):
         self.assertGreaterEqual(len(self.links), 700)
         overview = [link for link in self.links if link[0] == 268437554]
         self.assertGreaterEqual(len(overview), 5)
+
+    def test_door_links_lead_into_interiors(self):
+        self.assertGreaterEqual(len(self.doors), 2600)
+        interiors = set(self.interiors)
+        for _zone, target, _lon, _lat in self.doors:
+            self.assertIn(target, interiors)
 
 
 if __name__ == '__main__':
