@@ -77,8 +77,10 @@ class TravelTest(unittest.TestCase):
     def test_npcs_and_positions(self):
         npcs = self.data['npcs']
         self.assertEqual(len(npcs), 449)
+        # 431 counters stand at a travel pad; the rest have none, like in
+        # Companion's own dump.
         placed = [entry for entry in npcs.values() if entry.get('positions')]
-        self.assertEqual(len(placed), 427)
+        self.assertEqual(len(placed), 431)
 
 
 if __name__ == '__main__':

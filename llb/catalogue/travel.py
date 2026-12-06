@@ -33,11 +33,23 @@ def text(value):
     return (texts.get('en') or value.get('value') or '').strip()
 
 
+def remove_marks(text):
+    if text is None or '[' not in text:
+        return text
+    while True:
+        start = text.find('[')
+        if start == -1:
+            return text
+        end = text.find(']', start + 1)
+        text = text[:start] if end == -1 else text[:start] + text[end + 1:]
+        text = text.strip()
+
+
 def localised(value):
     if not isinstance(value, dict):
         return {}
     texts = value.get('texts') or {}
-    return {lang: (texts.get(lang) or '').strip() or None
+    return {lang: remove_marks((texts.get(lang) or '').strip()) or None
             for lang in ('de', 'en', 'fr')}
 
 
@@ -140,9 +152,24 @@ def build(source, positions_path, factions_path, output):
             'node': web,
             'name': localised(properties.get('Name')),
             'sell_factor': properties.get('TravelWebSellMultiplier'),
+            'must_be_discovered': bool(properties.get('Travel_Stablemaster_MustBeDiscovered')),
+            'pad': properties.get('TravelPad_Location') or None,
         }
+    for ident, npc in npcs.items():
+        # Companion places a counter at its travel pad's position; only a
+        # counter without a pad falls back to the position dump.
+        pad = (raw.get('places') or {}).get(npc.get('pad') or '')
+        if pad and pad.get('longitude') is not None:
+            npc['positions'] = [{'region': pad.get('region'),
+                                 'longitude': pad.get('longitude'),
+                                 'latitude': pad.get('latitude'),
+                                 'layer': 0, 'instance': 0,
+                                 'zone': pad.get('area')}]
     for entry in load_positions(positions_path, set(npcs)):
-        npcs[entry['npc']].setdefault('positions', []).append(entry['position'])
+        npc = npcs[entry['npc']]
+        if npc.get('positions') or not npc.get('pad'):
+            continue
+        npc.setdefault('positions', []).append(entry['position'])
 
     result = {'schema': SCHEMA, 'kind': 'travel',
               'destinations': destinations, 'nodes': nodes, 'routes': routes,
@@ -173,6 +200,8 @@ def load_positions(path, ids):
                 'position': {'region': row.get('region'),
                              'longitude': row.get('longitude'),
                              'latitude': row.get('latitude'),
+                             'layer': row.get('layer'),
+                             'instance': row.get('instance'),
                              'zone': row.get('area')},
             })
     return result
