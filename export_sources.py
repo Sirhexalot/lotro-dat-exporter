@@ -1,15 +1,28 @@
-"""Plugin-independent LOTRO source export. Python 3.9+, JDK, DAT utility jars.
+"""Plugin-independent LOTRO source export, read straight from the client.
 
-The Java backend is replaceable: normalization operates on raw JSONL, not Java objects.
+Records, properties and texts are decoded in Python; normalization operates on
+raw JSONL, so a different backend could replace it. Only the class-2461 geo
+record still needs the Java decoder (`--libraries`).
 """
 import argparse
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
+
+from lotro_dat_exporter.dat import DatArchive
+from lotro_dat_exporter.dat.backend import NEEDS_WSTATE, DatSource
+from lotro_dat_exporter.dat.inventory import wstate_inventory
+
+# The classes the export covers; the rest of the archive is not decoded.
+CLASSES = {1398, 180, 690, 691, 692, 1210, 1683, 1788, 2119, 2395, 2461}
+JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
 
 
 def write_json(path, data):
@@ -76,10 +89,38 @@ def export(raw_path, output):
             'errors': len(errors), 'locations': len(locations), 'records_received': len(seen)}
 
 
+
+def resolve_jars(directory):
+    jars = []
+    for stem in JARS:
+        matches = list(Path(directory).glob(stem + '-[0-9]*.jar'))
+        if len(matches) != 1:
+            raise ValueError('Need exactly one version of ' + stem + ' in library directory')
+        jars.append(matches[0].resolve())
+    return jars
+
+
+def java_geo_records(client, languages, libraries, ids, work):
+    """Decode the class-2461 geo record, which is still a Java-only WState graph."""
+    jars = resolve_jars(libraries)
+    classpath = os.pathsep.join(str(jar) for jar in jars)
+    subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
+                    str(Path(__file__).with_name('DatSourceReader.java'))],
+                   check=True, capture_output=True)
+    (work / 'geo-ids.txt').write_text('\n'.join(ids), encoding='utf-8')
+    result = subprocess.run(
+        ['java', '-cp', str(work) + os.pathsep + classpath, 'DatSourceReader',
+         str(Path(client).resolve()), ','.join(languages), str(work / 'geo-ids.txt')],
+        check=True, capture_output=True, text=True)
+    return [line for line in result.stdout.splitlines() if line.strip()], jars
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True, help='Directory with the four required JARs')
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Directory with the four JARs; only the class-2461 geo '
+                             'record still needs the Java backend')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--ids', type=Path, help='One hexadecimal source ID per line; # comments allowed')
     mode.add_argument('--discover', action='store_true', help='Inventory client_gamelogic.dat and select quest/geography classes')
@@ -113,61 +154,80 @@ def main():
         ids = list(dict.fromkeys(ids))
         if not ids and not args.discover:
             raise ValueError('No source IDs supplied')
-        jars = []
-        for stem in ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api'):
-            matches = list(args.libraries.glob(stem + '-[0-9]*.jar'))
-            if len(matches) != 1:
-                raise ValueError('Need exactly one version of ' + stem + ' in library directory')
-            jars.append(matches[0].resolve())
-        import os
-        classpath = os.pathsep.join(str(p) for p in jars)
+
         with tempfile.TemporaryDirectory(prefix='lotro-source-') as tmp:
             work = Path(tmp)
-            subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
-                            str(Path(__file__).with_name('DatSourceReader.java')),
-                            str(Path(__file__).with_name('DatInventory.java'))], check=True)
-            if args.discover:
-                with (work / 'inventory.tsv').open('wb') as stdout:
-                    subprocess.run(['java', '-cp', str(work) + os.pathsep + classpath,
-                                    'DatInventory', str(args.client.resolve())], stdout=stdout, check=True)
-                classes = {1398, 180, 690, 691, 692, 1210, 1683, 1788, 2119, 2395, 2461}
-                ids = [row.split()[0] for row in (work / 'inventory.tsv').read_text().splitlines()
-                       if int(row.split()[1]) in classes]
-                if not ids:
-                    raise ValueError('Archive inventory selected no source IDs')
-            (work / 'ids.txt').write_text('\n'.join(ids), encoding='utf-8')
-            with (work / 'raw.jsonl').open('wb') as stdout:
-                subprocess.run(['java', '-cp', str(work) + os.pathsep + classpath,
-                                'DatSourceReader', str(args.client.resolve()),
-                                ','.join(dict.fromkeys(args.languages)), str(work / 'ids.txt')],
-                               stdout=stdout, check=True)
+            skipped, lines = [], []
+            with DatSource(args.client, args.languages) as source:
+                if args.discover:
+                    rows, _ = wstate_inventory(source.archive)
+                    (work / 'inventory.tsv').write_text(
+                        ''.join('%08X\t%d\n' % row for row in rows), encoding='utf-8')
+                    ids = ['%08X' % file_id for file_id, class_index in rows
+                           if class_index in CLASSES]
+                    if not ids:
+                        raise ValueError('Archive inventory selected no source IDs')
+                for record_id in ids:
+                    text, reason = source.record(int(record_id, 16))
+                    if text is None:
+                        skipped.append((record_id, reason))
+                    else:
+                        lines.append(text)
+
+            libraries = []
+            geo_ids = [record_id for record_id, reason in skipped if reason == NEEDS_WSTATE]
+            if geo_ids:
+                if args.libraries is None:
+                    print('Skipping the WState geo record(s) %s; pass --libraries to '
+                          'decode them with the Java backend.' % ', '.join(geo_ids),
+                          file=sys.stderr)
+                else:
+                    extra, libraries = java_geo_records(
+                        args.client, args.languages, args.libraries, geo_ids, work)
+                    lines.extend(extra)
+                    skipped = [entry for entry in skipped if entry[1] != NEEDS_WSTATE]
+
             if source_stamp() != initial_stamp:
                 raise ValueError('Client archives changed during export; stop the launcher and retry')
+            (work / 'raw.jsonl').write_text(
+                ''.join(line + '\n' for line in lines), encoding='utf-8')
+
             # Prepare in temporary storage; publish only a complete export.
             staged = work / 'export'
             staged.mkdir()
             report = export(work / 'raw.jsonl', staged)
-            if report['records_received'] != len(ids):
+            if report['records_received'] != len(ids) - len(skipped):
                 raise ValueError('Backend record count differs from requested IDs')
             if sum(report['counts'].values()) == 0:
                 raise ValueError('No records decoded; no export published')
-            import shutil
             shutil.copy2(work / 'raw.jsonl', staged / 'raw.jsonl')
             if args.discover:
                 shutil.copy2(work / 'inventory.tsv', staged / 'inventory.tsv')
-            report.update(schema_version=1, backend='java-dat-utils',
+            report.update(schema_version=1,
+                          backend='python-dat' + ('+java-geo' if libraries else ''),
                           source_archives=initial_stamp,
                           created_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                           requested_ids=len(ids), languages=args.languages,
                           scope=('all actual gamelogic WState entries in supported quest/geography classes'
                                  if args.discover else 'explicit IDs only, not a complete client catalogue'),
-                          libraries=[{'file': p.name, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()} for p in jars])
+                          skipped=[{'id': record_id, 'reason': reason} for record_id, reason in skipped],
+                          libraries=[{'file': p.name, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
+                                     for p in libraries])
             write_json(staged / 'manifest.json', report)
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            # Reserve destination; never merge into or overwrite an existing directory.
-            args.output.mkdir(exist_ok=False)
-            for path in staged.iterdir():
-                shutil.copy2(path, args.output / path.name)
+            # Copy next to the destination, then move the finished directory into
+            # place: a run that dies while copying leaves no half export behind.
+            publishing = args.output.parent / ('.' + args.output.name + '.partial')
+            if publishing.exists():
+                shutil.rmtree(publishing)
+            publishing.mkdir()
+            try:
+                for path in staged.iterdir():
+                    shutil.copy2(path, publishing / path.name)
+                os.rename(publishing, args.output)
+            except OSError:
+                shutil.rmtree(publishing, ignore_errors=True)
+                raise
             print(json.dumps(report, ensure_ascii=False, indent=2))
     except (ValueError, OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
         parser.exit(1, 'Error: ' + str(error) + '\n')

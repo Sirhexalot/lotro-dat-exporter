@@ -386,6 +386,10 @@ class TextContext:
         self.managers = managers
         self.known = known
         self.default = default
+        # A table entry without variables always renders to the same text, and
+        # many records share entries; caching it keeps a full export bearable.
+        self._formats: dict[tuple, str | None] = {}
+        self._texts: dict[tuple, str | None] = {}
 
     def format_for(self, info: StringInfo, locale: str | None = None) -> str | None:
         manager = self.managers.get(locale or self.default)
@@ -404,10 +408,26 @@ class TextContext:
             return None
         if info.literal is not None:
             return info.literal
+        key = (id(manager), info.data_id, info.token)
+        cached = info.variables == {} and key in self._formats
+        if cached:
+            return self._formats[key]
         entry = manager.entry(info.data_id, info.token)
-        return None if entry is None else build_format(entry, self.known)
+        value = None if entry is None else build_format(entry, self.known)
+        if not info.variables:
+            self._formats[key] = value
+        return value
 
     def _render(self, info: StringInfo, manager: StringsManager) -> str | None:
+        key = (id(manager), info.data_id, info.token)
+        if info.literal is None and not info.variables and key in self._texts:
+            return self._texts[key]
+        text = self._render_uncached(info, manager)
+        if info.literal is None and not info.variables:
+            self._texts[key] = text
+        return text
+
+    def _render_uncached(self, info: StringInfo, manager: StringsManager) -> str | None:
         format_text = self._format(info, manager)
         if format_text is None or info.literal is not None:
             return format_text

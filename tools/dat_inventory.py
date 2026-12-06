@@ -11,34 +11,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import struct
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lotro_dat_exporter.dat import DatArchive
-
-WSTATE_LOW = 0x70000000
-WSTATE_HIGH = 0x77FFFFFF
-
-
-def inventory(archive: DatArchive) -> tuple[list[tuple[int, int]], dict[str, int]]:
-    """-> (rows of (id, class), count per top byte over every archive entry)."""
-    entries = {entry.file_id: entry for entry in archive.iter_entries()}
-    prefixes: dict[str, int] = {}
-    for file_id in entries:
-        key = '%02X' % (file_id >> 24)
-        prefixes[key] = prefixes.get(key, 0) + 1
-    rows = []
-    for file_id in sorted(entries):
-        if not WSTATE_LOW <= file_id <= WSTATE_HIGH:
-            continue
-        head = archive.read_prefix(entries[file_id], 8)
-        if len(head) < 8:
-            continue
-        rows.append((file_id, struct.unpack_from('<I', head, 4)[0]))
-    return rows, prefixes
+from lotro_dat_exporter.dat.inventory import wstate_inventory
 
 
 def main() -> int:
@@ -57,7 +36,7 @@ def main() -> int:
 
     with DatArchive(path) as archive:
         total = len(archive.index())
-        rows, prefixes = inventory(archive)
+        rows, prefixes = wstate_inventory(archive)
         text = ''.join('%08X\t%d\n' % row for row in rows)
 
     if args.output:

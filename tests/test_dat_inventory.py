@@ -5,7 +5,6 @@ may add or remove entries since, so the test compares the classes of every id
 that still exists: a wrong block, directory or decompression step would change
 those numbers.
 """
-import importlib.util
 import sys
 import unittest
 from pathlib import Path
@@ -16,14 +15,6 @@ GOLDEN = (Path.home() / 'Developer/Lotro/lotro-data'
           / 'full-dat-en-de-fr-2026-11-03/inventory.tsv')
 
 
-def load_tool():
-    spec = importlib.util.spec_from_file_location(
-        'dat_inventory', HERE / 'tools/dat_inventory.py')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 class DatInventoryTest(unittest.TestCase):
     def test_classes_match_the_java_inventory(self):
         if not (CLIENT / 'client_gamelogic.dat').is_file():
@@ -32,9 +23,10 @@ class DatInventoryTest(unittest.TestCase):
             self.skipTest('recorded inventory not present')
 
         sys.path.insert(0, str(HERE))
-        tool = load_tool()
-        with tool.DatArchive(CLIENT / 'client_gamelogic.dat') as archive:
-            rows, prefixes = tool.inventory(archive)
+        from lotro_dat_exporter.dat import DatArchive
+        from lotro_dat_exporter.dat.inventory import wstate_inventory
+        with DatArchive(CLIENT / 'client_gamelogic.dat') as archive:
+            rows, prefixes = wstate_inventory(archive)
 
         current = {'%08X' % file_id: cls for file_id, cls in rows}
         golden = {}

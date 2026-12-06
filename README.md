@@ -15,25 +15,25 @@ Python drivers, the small Java front-ends and the output schema.
 ## Requirements
 
 - **Python 3.9+**
-- **A JDK** (9 or newer) with `javac`; Java 8 is not enough for `--release`
-- **Four jar files** (see [`libraries/README.md`](libraries/README.md)); they are
-  not bundled
 - **A LOTRO client directory** with the `.dat` archives, and the language
   archives you want (`client_local_DE.dat`, `client_local_FR.dat`, …)
 
-Nothing else: no Maven, no Gradle, no Companion installation, no database.
+Nothing else: no Java, no Maven, no Companion installation, no database.
+
+The one exception is the class-2461 geo record behind `locations.json`. It is a
+WState object graph that is not ported yet; `--libraries` points at the four
+decoder jars and a JDK, and only that record goes through Java. Without it the
+export runs to completion and names the skipped record in `manifest.json`.
 
 ## Quick start
 
 ```sh
 # 1. what is in the archives? (read-only, writes an inventory.tsv)
-javac --release 8 -cp 'libraries/*' -d build DatInventory.java
-java -cp 'build:libraries/*' DatInventory "/path/to/LOTRO" inventory.tsv
+python3 tools/dat_inventory.py --client "/path/to/LOTRO" > inventory.tsv
 
 # 2. export the supported catalogue for three languages
 python3 export_sources.py \
   --client "/path/to/LOTRO" \
-  --libraries ./libraries \
   --discover \
   --languages en de fr \
   --output ./out/full-export
@@ -41,8 +41,6 @@ python3 export_sources.py \
 
 The output directory must not exist yet. Every requested language archive has to
 be installed; a missing one fails before anything is written.
-
-On Windows use `;` instead of `:` in the Java classpath.
 
 ## What it extracts
 
@@ -85,20 +83,20 @@ directory:
 python3 -m unittest -v test_export_sources
 ```
 
-A smoke test against an installed client, four sample IDs, well under a second:
+A smoke test against an installed client, four sample IDs, a few seconds:
 
 ```sh
 python3 export_sources.py \
   --client "/path/to/LOTRO" \
-  --libraries ./libraries \
   --ids sample-ids.txt \
   --languages de \
   --output ./out/smoke
 ```
 
-Expect `counts.quests: 2`, `counts.deeds: 2`, `errors: 0`, and the decoder jar
-names with their SHA-256 in `manifest.json`. Verified on 05.12.2026 with a German
-client and the jar versions listed in [`libraries/README.md`](libraries/README.md).
+Expect `counts.quests: 2`, `counts.deeds: 2`, `errors: 0`, `backend: "python-dat"`.
+Verified on 06.12.2026 with a German client. A three-language full export writes
+about 3 GB, so keep roughly twice that free: the export is staged before it is
+moved into place.
 
 ## Python DAT reader (stage 1)
 
@@ -153,6 +151,16 @@ Verified on 06.12.2026 against a fresh Java run on the same client: 26,476 of
 included. `raw.jsonl` is fully reproducible in Python; only the class-2461
 position records, the places table and `DidGeoExport` still need the Java
 backend.
+
+## Python source backend (stage 4)
+
+`export_sources.py` no longer compiles or runs Java. It reads records, properties
+and texts through `lotro_dat_exporter.dat`, and `--discover` uses the same Python
+inventory the tool writes.
+
+Verified on 06.12.2026: the four sample IDs produce the same `raw.jsonl` as the
+Java backend, byte for byte, and 1,000 records with three languages take about
+three seconds. Only the one class-2461 geo record still needs `--libraries`.
 
 
 ## Catalogue

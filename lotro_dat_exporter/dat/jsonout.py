@@ -12,6 +12,7 @@ Two entry points:
 from __future__ import annotations
 
 import math
+import re
 import struct
 
 from .javafmt import java_float32, java_float64
@@ -19,7 +20,12 @@ from .properties import (ArrayPropertyValue, PropertiesSet, PropertyValue,
                          StringInfo, Position, BitField, Vector, Double)
 
 
+_ESCAPE = re.compile(r'["\\\x00-\x1f]')
+
+
 def json_string(text: str) -> str:
+    if not _ESCAPE.search(text):
+        return '"' + text + '"'
     out = ['"']
     for char in text:
         if char in '"\\':
@@ -126,6 +132,11 @@ def _lon_lat(position: Position):
     x = _narrow(_narrow(position.block_x * step) + position.x)
     y = _narrow(_narrow(position.block_y * step) + position.y)
     return _narrow(_narrow(x - origin_x) * scale), _narrow(_narrow(y - origin_y) * scale)
+
+
+def lon_lat(position: Position):
+    """The client's map coordinates for a position, in float32 arithmetic."""
+    return _lon_lat(position)
 
 
 def bit_set_text(field: BitField) -> str:
