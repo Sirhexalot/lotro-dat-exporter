@@ -1,19 +1,18 @@
 """Maps from the game data: list, bounds, hierarchy and which map a position is on.
 
-Sources, all from the game (LOTRO Companion's lore data, used with Damien's
-permission):
+Source: the neutral map definitions (``lotro-data/map-definitions.json``, built
+by ``export_map_definitions.py`` from the client's own UI layout). They carry
 
-- ``parchmentMaps.xml``: the game's world maps ("parchment maps") with their region
-  and parent map. This is the list and the hierarchy (Eriador > Bree-land > Bree).
-  Dungeon and interior maps are not in it.
-- ``maps/maps/maps.xml``: image id, scale factor and geographic bounds per map.
-- ``maps/links.xml``: links between maps with the pixel spot of the link on the
-  parent's image. The overview maps (Eriador, Rhovanion …) have only their image
-  size as bounds; the links to their places are at known pixels and those places'
-  bounds are known, so a straight-line fit turns pixels into longitude and
-  latitude. Overviews whose links do not fit a straight line get no bounds and
-  show no dots.
-- ``maps/labels/<language>/basemaps.xml``: map names per language.
+- the world ("parchment") maps with region, parent, image, scale and frame,
+- the interior maps (inns, jails, caves, dungeons) with their own frames,
+- the links between maps with the pixel spot of the link on the parent's image,
+- the map names per language.
+
+The overview maps (Eriador, Rhovanion …) have only their image size as bounds;
+the links to their places are at known pixels and those places' bounds are
+known, so a straight-line fit turns pixels into longitude and latitude.
+Overviews whose links do not fit a straight line get no bounds and show no
+dots.
 
 MoorMap (Garan's plugin) is used for one thing only: ``moormap_index()`` translates
 a game map into MoorMap's map number through the shared image id, so the plugin's
@@ -21,11 +20,16 @@ a game map into MoorMap's map number through the shared image id, so the plugin'
 taken from MoorMap.
 """
 import html
+import json
+import os
 import re
 from collections import defaultdict
 from pathlib import Path
 
 DEFAULT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
+DEFAULT_MAPS = Path(os.environ.get(
+    'MQL_MAP_DATA',
+    Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'map-definitions.json'))
 WIDTH, HEIGHT = 1024.0, 768.0
 # Overview fit: largest mean distance (pixels) between a link and where the fitted
 # bounds put its place. Above it the overview gets no bounds and shows no dots.
@@ -34,56 +38,52 @@ ROOT = 268437554  # Middle-earth
 
 
 class GameMaps:
-    def __init__(self, lore_dir=DEFAULT_LORE):
+    def __init__(self, lore_dir=DEFAULT_LORE, map_file=None):
         self.lore = Path(lore_dir)
-        geometry = {}
-        text = (self.lore / 'maps' / 'maps' / 'maps.xml').read_text(encoding='utf-8')
-        for block in re.finditer(r'<map id="(\d+)" name="([^"]*)" imageId="(\d+)">(.*?)</map>', text, re.S):
-            body = block.group(4)
-            factor = re.search(r'<geo factor="([^"]+)"', body)
-            low = re.search(r'<min longitude="([^"]+)" latitude="([^"]+)"', body)
-            high = re.search(r'<max longitude="([^"]+)" latitude="([^"]+)"', body)
-            if factor and low and high:
-                geometry[int(block.group(1))] = {
-                    'image': int(block.group(3)), 'factor': float(factor.group(1)),
-                    'west': float(low.group(1)), 'south': float(low.group(2)),
-                    'east': float(high.group(1)), 'north': float(high.group(2))}
+        data = json.loads(Path(map_file or DEFAULT_MAPS).read_text(encoding='utf-8'))
         self.maps = {}
-        parchment = (self.lore / 'parchmentMaps.xml').read_text(encoding='utf-8')
-        for match in re.finditer(r'<parchmentMap ([^>]*?)/?>', parchment):
-            attributes = dict(re.findall(r'(\w+)="([^"]*)"', match.group(1)))
-            ident = int(attributes['id'])
-            if ident not in geometry:
-                continue
-            entry = dict(geometry[ident], id=ident, name=html.unescape(attributes.get('name', '')),
-                         region=int(attributes.get('region', 0)),
-                         parent=int(attributes['parentMapId']) if attributes.get('parentMapId') else None)
+        for raw in data['maps']:
+            entry = {
+                'image': raw['image'],
+                'factor': raw['factor'],
+                'id': raw['id'],
+                'name': (raw['name'] or {}).get('en') or '',
+                'region': raw['region'],
+                'parent': raw['parent'] or None,
+                'namen': raw['name'] or {},
+            }
             # Overviews: factor 1 and bounds that are only the image in pixels.
             entry['overview'] = entry['factor'] == 1.0
+            if not entry['overview']:
+                entry.update(west=raw['west'], south=raw['south'],
+                             east=raw['east'], north=raw['north'])
             entry['bounds'] = not entry['overview']
-            self.maps[ident] = entry
+            self.maps[entry['id']] = entry
         for entry in self.maps.values():
             if entry['parent'] not in self.maps:
                 entry['parent'] = None
         self.links = []
-        for link in re.finditer(r'<link parentId="(\d+)"[^>]*target="(\d+)"[^>]*from="([-\d.]+)/([-\d.]+)"',
-                                (self.lore / 'maps' / 'links.xml').read_text(encoding='utf-8')):
-            parent, target = int(link.group(1)), int(link.group(2))
+        for parent, target, lon, lat in data['links']:
             if parent in self.maps and target in self.maps and parent != target:
-                self.links.append((parent, target, float(link.group(3)), float(link.group(4))))
+                self.links.append((parent, target, lon, lat))
         self._fit_overviews()
         self._names = {}
-        # Interior maps (inns, jails, caves, dungeons) are in maps.xml with their own
-        # bounds and image, but not in parchmentMaps.xml. They stay out of the world
-        # maps above: attribute() must never pick one, or it would swallow every
-        # point that happens to lie inside a cave. They are used only where a
-        # position fits no world map at all (see lotro-dat-exporter/llb/catalogue/build.py).
+        # Interior maps (inns, jails, caves, dungeons) have their own frame and
+        # image but are no world maps: attribute() must never pick one, or it
+        # would swallow every point that happens to lie inside a cave. They are
+        # used only where a position fits no world map at all
+        # (see lotro-dat-exporter/llb/catalogue/build.py).
         self.interior = {}
-        for ident, entry in geometry.items():
-            if ident in self.maps:
-                continue
-            self.interior[ident] = dict(entry, id=ident, region=0, parent=None,
-                                        bounds=True, overview=False)
+        for raw in data['interiors']:
+            self.interior[raw['id']] = {
+                'image': raw['image'], 'factor': raw['factor'],
+                'west': raw['west'], 'south': raw['south'],
+                'east': raw['east'], 'north': raw['north'],
+                'id': raw['id'], 'region': 0, 'parent': None,
+                'name': (raw['name'] or {}).get('en') or '',
+                'namen': raw['name'] or {},
+                'bounds': True, 'overview': False,
+            }
 
     def _fit_overviews(self):
         """Bounds for an overview from its links: x = a*lon + b, y = c*lat + d."""
@@ -158,10 +158,11 @@ class GameMaps:
     def names(self, language):
         if language not in self._names:
             labels = {}
-            path = self.lore / 'maps' / 'labels' / language / 'basemaps.xml'
-            if path.is_file():
-                for match in re.finditer(r'<label key="(\d+)" value="([^"]*)"', path.read_text(encoding='utf-8')):
-                    labels[int(match.group(1))] = clean_name(html.unescape(match.group(2)).replace('\\q', '"'))
+            for entry in list(self.maps.values()) + list(self.interior.values()):
+                text = (entry.get('namen') or {}).get(language) \
+                    or (entry.get('namen') or {}).get('en') or ''
+                if text:
+                    labels[entry['id']] = clean_name(html.unescape(text).replace('\\q', '"'))
             self._names[language] = labels
         return self._names[language]
 

@@ -2,7 +2,7 @@
 
 Input is the export produced by `lotro-dat-exporter` (quests.json,
 deeds.json, areas.json, locations.json, manifest.json), the category enum dump
-(`enums/enum-names.json`) and the game's maps from LOTRO Companion's lore data
+(`enums/enum-names.json`) and the game's maps from the neutral map definitions
 (parchmentMaps.xml, maps.xml, links.xml; see game_maps.py), which decide the map a
 position is on. MoorMap's Defaults.lua is read only to translate a game map into
 MoorMap's map number for the plugin's "Show in MoorMap" button. No Companion
@@ -13,7 +13,7 @@ over files carrying the generator marker.
 
 Run:
     python3 MagicQuestLog/tools/build_catalog_from_export.py \
-        --export <export-dir> --enums <enum-names.json> [--lore <lore-dir>] [--moormap <Defaults.lua>]
+        --export <export-dir> --enums <enum-names.json> [--landblocks <landblock-areas.json>] [--moormap <Defaults.lua>]
 """
 from pathlib import Path
 from collections import defaultdict, Counter
@@ -306,10 +306,20 @@ class Source:
         """Landblock -> area id, so a target position can be tied to a territory.
 
         Only used as a fallback for entries whose category is not a zone. The table
-        is a plain index; nothing about a quest is invented from it.
+        is a plain index; nothing about a quest is invented from it. The neutral
+        `landblock-areas.json` carries region -> "blockX,blockY" -> area.
         """
         if path is None:
             return {}
+        path = Path(path)
+        if path.suffix == '.json':
+            regions = json.loads(path.read_text(encoding='utf-8'))['regions']
+            index = {}
+            for region, blocks in regions.items():
+                for key, area in blocks.items():
+                    x, y = key.split(',')
+                    index[(region, x, y)] = str(area) if area else None
+            return index
         import xml.etree.ElementTree as ET
         index = {}
         for block in ET.parse(path).getroot():
@@ -357,7 +367,8 @@ class Source:
 
 def build(export_dir, enums_path, output, moormap_path=None, overrides=None, landblocks_path=None,
           npcs_dir=None, did_positions=None, lore_dir=None, placed_entities=None, rewards_path=None,
-          only='all', catalogue_dir=None, write_lua_files=True):
+          only='all', catalogue_dir=None, write_lua_files=True,
+          map_definitions_path=None):
     source = Source(export_dir)
     rewards = json.loads(Path(rewards_path).read_text(encoding='utf-8')) if rewards_path else {}
     overrides = overrides or {}
@@ -1044,15 +1055,17 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
     for name in ('quests.json', 'deeds.json', 'areas.json', 'locations.json'):
         manifest['sources'][name] = hashlib.sha256((Path(export_dir) / name).read_bytes()).hexdigest()
     manifest['sources']['enums/enum-names.json'] = hashlib.sha256(Path(enums_path).read_bytes()).hexdigest()
-    lore = Path(lore_dir or DEFAULT_LORE)
-    for name in ('parchmentMaps.xml', 'maps/maps/maps.xml', 'maps/links.xml'):
-        manifest['sources'][name] = hashlib.sha256((lore / name).read_bytes()).hexdigest()
+    maps = Path(map_definitions_path) if map_definitions_path is not None else None
+    if maps is not None and maps.is_file():
+        manifest['sources']['map-definitions.json'] = \
+            hashlib.sha256(maps.read_bytes()).hexdigest()
     if moormap_path is not None:
         # Map numbers for the "Show in MoorMap" button only.
         manifest['sources']['MoorMap/Defaults.lua (map numbers only)'] = \
             hashlib.sha256(Path(moormap_path).read_bytes()).hexdigest()
     if landblocks_path is not None:
-        manifest['sources']['landblocks.xml'] = hashlib.sha256(Path(landblocks_path).read_bytes()).hexdigest()
+        manifest['sources'][Path(landblocks_path).name] = \
+            hashlib.sha256(Path(landblocks_path).read_bytes()).hexdigest()
     manifest['source_manifest'] = {'created_utc': source.manifest.get('created_utc'),
                                    'backend': source.manifest.get('backend'),
                                    'languages': source.manifest.get('languages')}
@@ -1154,9 +1167,11 @@ def main():
     parser.add_argument('--moormap', type=Path, default=None,
                         help="MoorMap Defaults.lua: only its map numbers, for the plugin's MoorMap button")
     parser.add_argument('--lore', type=Path, default=None,
-                        help="LOTRO Companion's lore directory (parchmentMaps.xml, maps/): the game's maps")
+                        help="deprecated: maps come from the neutral map definitions")
+    parser.add_argument('--map-definitions', type=Path, default=None,
+                        help='map-definitions.json: hashed into the source manifest')
     parser.add_argument('--landblocks', type=Path, default=None,
-                        help='landblocks.xml: ties target positions to a territory')
+                        help='landblock-areas.json: ties target positions to a territory')
     parser.add_argument('--npcs', type=Path, default=None,
                         help='export of the quest-giving NPCs (raw.jsonl): adds the giver per quest')
     parser.add_argument('--did-positions', type=Path, default=None,
@@ -1179,8 +1194,9 @@ def main():
         parser.error('--output is required unless --no-lua is given')
     data = json.loads(options.overrides.read_text(encoding='utf-8')) if options.overrides.is_file() else {}
     report = build(options.export, options.enums, options.output, options.moormap, data,
-                   options.landblocks, options.npcs, options.did_positions, options.lore, options.placed_entities,
-                   options.rewards, options.only, options.catalogue, not options.no_lua)
+                   options.landblocks, options.npcs, options.did_positions, options.lore,
+                   options.placed_entities, options.rewards, options.only, options.catalogue,
+                   not options.no_lua, options.map_definitions)
     print(json.dumps({k: v['counts'] for k, v in report['locales'].items()}, ensure_ascii=False, indent=2))
 
 

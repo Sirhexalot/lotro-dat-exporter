@@ -205,6 +205,12 @@ keep the more specific category (`MarkerDuplicatesRemover`).
 - Names are the client's own per language (typographic quotes, no list marks),
   so the site no longer needs `maps/labels/<lang>/markers.xml`.
 
+The catalogue builder (`llb.catalogue`) uses the same tables: `--landblocks`
+takes `landblock-areas.json` (block -> area for the territory fallback) and
+`--map-definitions` is hashed into the source manifest. With both, the produced
+`catalogue.json` is identical to the build from `landblocks.xml` and the map
+XMLs; only the manifest's source names differ.
+
 ## Landblock rooms (`landblock-rooms.json`)
 
 A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in
