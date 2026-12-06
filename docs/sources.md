@@ -98,6 +98,32 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Map definitions (`map-definitions.json`)
+
+`export_map_definitions.py` reads the client's main UI layout (`0x22000041`,
+`llb.dat.uilayout`) from `client_local_English.dat`. The map window element
+(268455092) holds the map tree: each entry names its id, name, image, scale and
+the block/pixel offsets its picture starts at. The frame is the origin plus the
+picture size divided by `scale * 200`; the picture size comes from the JPEG in
+the client data (`client_surface` and its auxiliary parts included). The child
+UI elements of a map element become the map links.
+
+Interior maps are the dungeon records: `Dungeon_MapData` names a resource
+record whose `UI_Map_GameMap` carries the same geometry; the dungeon basemap id
+is the image.
+
+- 232 parchment maps and 1,324 interiors, exactly Companion's map list and
+  1,556 frames; images all equal, 1,553 frames equal within 0.01, and three
+  "Ost Morthil" basemaps carry an older scale in Companion's maps.xml.
+- 783 links: 774 of the 787 plain links of `links.xml` identical, 13 missing
+  (reverse parent/child links), 9 extra. The overview links used for the
+  bounds fit are complete.
+- Names come from the UI strings per language; they match the basemap labels
+  except for typography (typographic quotes, real line breaks) and marks.
+- 32 interior frames differ from the old XML reader because several dungeons
+  can share one basemap: the neutral table keeps each dungeon's own frame
+  instead of aliasing it to the last dungeon with that image.
+
 ## Resource markers (`resource-markers.json`)
 
 `export_resource_markers.py` reads the landblock generators: a `GeneratorPoint`
