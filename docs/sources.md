@@ -4,6 +4,31 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Classes (`classes.json`, `class-enums.json`)
+
+`export_classes.py` reads the class directory `0x7900020E` and the 12 class
+records. `catalogue/classes.py` rebuilds `classes.xml` and the derived item
+enums:
+
+| Field | Source |
+|---|---|
+| `id`, `code`, `name`, `abbreviation`, `description`, icons | class record, `AdvTable_ClassInfo` |
+| `key` | class code through the Companion class keys |
+| `tag` | `CharacterClass` enum label, text in brackets |
+| `tactical_dps_stat_name` | `AdvTable_TacticalDPSName` |
+| `trait_tree_id` | class nature -> tree id (`trait_tables.json`) |
+| `armour_type_for_mitigations` | `AdvTable_ArmorDefense_Points_CalcType`, else the per-class default |
+| `min_level_for_dual_wield` | `Inventory_AllowSecondaryWeapon` mod in the class traits |
+| `weapons`, `armour` | trait categories and `Inventory_AllowedEquipmentCategories` |
+| `traits`, `skills` | `AdvTable_ClassCharacteristic_List`, `AdvTable_AvailableSkillEntryList` |
+
+The derived enums mirror `MainDatEnumsLoader`: `ArmourType` with codes 0-5,
+`WeaponType` with the equipment category codes, and `DamageType` with every
+enum code (keys only where the Companion defines them). All 12 classes match
+`classes.xml` in attributes, texts, proficiencies, traits and skills, and the
+three enums match their lore files in codes, keys and DE/EN/FR names
+(`tests/test_classes.py`).
+
 ## Effects (`effects.json`)
 
 `export_effects.py` collects the effect ids that item sets (`sets-raw.jsonl`)

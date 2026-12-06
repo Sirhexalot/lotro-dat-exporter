@@ -22,11 +22,11 @@ public final class EnumExport {
   static final int[][] ENUMS = { {587202585, 0}, {587202588, 1}, { 587202775 },
                                  { 587203433 }, { 587203489 }, { 587203310 }, { 587203438 },
                                  { 587202663 }, { 587202600 }, { 587202810 },
-                                 { 587202614 }, { 587202636 } };
+                                 { 587202614 }, { 587202636 }, { 587202574 } };
   static final String[] NAMES = { "QuestCategory", "AccomplishmentUITab", "MapNoteType",
                                   "TraitTreeType", "TraitTreeBranchType", "TraitGroup",
                                   "TraitTreeCell", "ItemQuality", "DamageType", "ItemSturdiness",
-                                  "ItemClass", "EquipmentCategory" };
+                                  "ItemClass", "EquipmentCategory", "CharacterClass" };
 
   public static void main(String[] args) throws Exception {
     if (args.length != 3) throw new IllegalArgumentException("CLIENT_DIR LOCALES OUT_FILE");

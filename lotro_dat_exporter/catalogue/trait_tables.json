@@ -1,5 +1,5 @@
 {
- "source": "LOTRO Companion (Apache 2.0, Damien Morcellet): TraitKeyGenerator.java, TraitTreesDataLoader.isEnabled",
+ "source": "LOTRO Companion (Apache 2.0, Damien Morcellet): TraitKeyGenerator.java, TraitTreesDataLoader.isEnabled; class natures from CharacterClassDataLoader/TraitTreesDataLoader",
  "keys": {
   "1879073534": "BALANCE_OF_MAN",
   "1879073523": "MAN_OF_THE_FOURTH_AGE",
@@ -50,5 +50,19 @@
   31,
   32,
   33
- ]
+ ],
+ "class_nature_by_key": {
+  "Burglar": 19,
+  "Lore-master": 20,
+  "Hunter": 21,
+  "Minstrel": 22,
+  "Champion": 23,
+  "Rune-keeper": 24,
+  "Warden": 25,
+  "Captain": 26,
+  "Guardian": 27,
+  "Beorning": 31,
+  "Brawler": 32,
+  "Corsair": 33
+ }
 }
