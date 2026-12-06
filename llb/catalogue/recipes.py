@@ -5,7 +5,7 @@ renames the compact recipe keys and keeps every value. Item labels used by
 recipes stay in the same file, because they are the recipe's display names.
 
     python3 -m llb.catalogue.recipes \
-        --source ~/Developer/Lotro/lotro-data/rezepte-2026-11-06/recipes.json \
+        --source ~/Developer/Lotro/lotro-data/rezepte-2026-12-06/recipes.json \
         --output ~/.cache/llb-catalogue
 """
 from __future__ import annotations
@@ -56,6 +56,8 @@ def recipe_to_catalogue(recipe):
     if 'i' in recipe:
         out['ingredients'] = [{'item_id': row[0], 'quantity': row[1]}
                               for row in recipe['i']]
+    if 'mo' in recipe:
+        out['outputs'] = [[result, critical] for result, critical in recipe['mo']]
     if 'o' in recipe:
         out['optional_ingredients'] = [
             {'item_id': row[0], 'quantity': row[1],
@@ -72,6 +74,8 @@ def recipe_to_source(recipe):
                               ('duration', 'ti')):
         if readable in recipe:
             out[compact] = recipe[readable]
+    if 'outputs' in recipe:
+        out['mo'] = [[result, critical] for result, critical in recipe['outputs']]
     if 'ingredients' in recipe:
         out['i'] = [[row['item_id'], row['quantity']] for row in recipe['ingredients']]
     if 'optional_ingredients' in recipe:
@@ -157,7 +161,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data'
-                        / 'rezepte-2026-11-06/recipes.json')
+                        / 'rezepte-2026-12-06/recipes.json')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / '.cache/llb-catalogue')
     args = parser.parse_args()

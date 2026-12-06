@@ -523,14 +523,18 @@ lossless round trip over all 152,088 items.
 
 ### Recipe (`recipes.json`)
 
-Source: `rezepte-2026-11-06/recipes.json`, read by
-`llb.catalogue.recipes`.
+Source: `rezepte-2026-12-06/recipes.json`, read by `llb.catalogue.recipes`.
+`export_recipes.py` lists a recipe's several outcomes
+(`CraftRecipe_MultiOutputArray`) as `mo`, with the single normal/critical pair
+as the first entry; the catalogue exposes it as `outputs`. 2,480 recipes carry
+more than one outcome.
 
 | Catalogue field | Source | Stored / derived |
 |---|---|---|
 | `id` | `id` | stored |
 | `result` | `r` (`[item id, quantity]`) | stored |
 | `critical_result` | `cr` | stored |
+| `outputs` | `mo` (`[[result, critical], …]`) | stored |
 | `profession` | `p` | stored |
 | `tier` | `t` | stored |
 | `category` | `c` | stored |

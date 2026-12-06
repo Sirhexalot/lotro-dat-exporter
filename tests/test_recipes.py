@@ -6,7 +6,7 @@ from pathlib import Path
 
 from llb.catalogue import recipes
 
-SOURCE = Path.home() / 'Developer/Lotro/lotro-data/rezepte-2026-11-06/recipes.json'
+SOURCE = Path.home() / 'Developer/Lotro/lotro-data/rezepte-2026-12-06/recipes.json'
 
 
 class RecipeCatalogueTest(unittest.TestCase):
@@ -20,8 +20,8 @@ class RecipeCatalogueTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             catalogue = recipes.build(SOURCE, folder)
             written = json.loads((Path(folder) / 'recipes.json').read_text(encoding='utf-8'))
-        self.assertEqual(catalogue['count'], 7924)
-        self.assertEqual(written['count'], 7924)
+        self.assertEqual(catalogue['count'], 7925)
+        self.assertEqual(written['count'], 7925)
         recipe = written['recipes'][0]
         self.assertEqual(recipe['id'], '70001A60')
         self.assertEqual(recipe['result'], ['70001A64', 1])
@@ -29,6 +29,9 @@ class RecipeCatalogueTest(unittest.TestCase):
         self.assertEqual(recipe['tier'], 4)
         self.assertEqual(recipe['ingredients'][0], {'item_id': '70001A65', 'quantity': 1})
         self.assertEqual(written['items']['700005B4']['quality'], 4)
+        # A multi-output recipe keeps every result pair.
+        heraldry = next(r for r in written['recipes'] if r['id'] == '70061C73')
+        self.assertEqual(len(heraldry['outputs']), 4)
 
     def test_every_field_round_trips(self):
         for recipe in self.raw['recipes']:

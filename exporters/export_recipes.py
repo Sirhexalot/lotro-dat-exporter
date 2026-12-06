@@ -97,6 +97,19 @@ def export(recipes, details, professions, tiers, categories, languages):
         critical = ref(props.get('CraftRecipe_CriticalResultItem'))
         if critical:
             recipe['cr'] = [critical, props.get('CraftRecipe_CriticalResultItemQuantity') or 1]
+        # A recipe with several outcomes (heraldry, essences) lists one result
+        # pair per outcome. Companion's XML keeps the single result as its own
+        # block next to the array, so the list starts with that pair.
+        multi = []
+        for entry in props.get('CraftRecipe_MultiOutputArray') or []:
+            if not isinstance(entry, dict):
+                continue
+            result_id = ref(entry.get('CraftRecipe_ResultItem'))
+            if not result_id:
+                continue
+            multi.append([result_id, ref(entry.get('CraftRecipe_CriticalResultItem'))])
+        if multi:
+            recipe['mo'] = [[result, critical]] + multi
         profession = ref(props.get('CraftRecipe_Profession'))
         if profession:
             recipe['p'] = profession
@@ -164,6 +177,13 @@ def main():
                 value = props.get(key)
                 if isinstance(value, int) and value:
                     items.add('%08X' % (value & 0xffffffff))
+            for entry in props.get('CraftRecipe_MultiOutputArray') or []:
+                if not isinstance(entry, dict):
+                    continue
+                for key in ('CraftRecipe_ResultItem', 'CraftRecipe_CriticalResultItem'):
+                    value = entry.get(key)
+                    if isinstance(value, int) and value:
+                        items.add('%08X' % (value & 0xffffffff))
             for key in ('CraftRecipe_IngredientList', 'CraftRecipe_OptionalIngredientList'):
                 for entry in props.get(key) or []:
                     if isinstance(entry, dict) and isinstance(entry.get('CraftRecipe_Ingredient'), int) \
