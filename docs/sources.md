@@ -598,12 +598,14 @@ can show (a page, an icon, a search row) is the consumer's decision: the
 catalogue stores every item it names.
 
 Migrated: `lotro-log-book/build_haendler.py` (`daten/haendler.json`
-byte-identical) and `lotro-log-book/tools/build_tauschwaren.py`
-(`daten/tauschwaren.json` byte-identical) — the latter reads vendors and barter
-from `vendors.json` and still uses the website's `daten/items.json` for the
-item namespace (page visibility, cleaned names and levels, quest/deed reward
-sources) and the neutral `items.json` for the raw name fallback.
+byte-identical) and `lotro-log-book/tools/build_tauschwaren.py` — the latter
+reads vendors and barter from `vendors.json` and still uses the website's
+`daten/items.json` for the item namespace (page visibility, cleaned names and
+levels, quest/deed reward sources) and the neutral `items.json` for the raw name
+fallback.
 
-The website's `daten/tausch.json` stays for now: `build_php_data.py` and
-`php_viewmodel.py` still read it for the PHP page models (not part of this
-entity).
+The website's `daten/tausch.json` is gone: `build_php_data.py` and
+`php_viewmodel.py` read `tauschwaren.json` for the PHP page models. Against the
+lore run, `tauschwaren.json` differs only in the 5,565 curve prices (a row keeps
+`qty: null` and the page says "price rises with level") and five profiles the
+client extended since November.

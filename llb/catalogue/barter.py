@@ -1,19 +1,18 @@
-"""Barter vendors and their offers from the client's ``barters.xml``.
+"""Barter vendors and their offers: from the client export, XML as fallback.
 
-The file is flat: ``<barterers>`` holds the vendors with references to profile
-ids, next to the profile definitions with the actual offers. One profile hangs
-on several vendors of the same profession, so the offers stand once on the
-profile and not on every vendor.
+The normal path is ``build_from_export``: ``exporters/export_barter.py`` reads
+the client's NPC records (class 1724) and their profiles (class 1943) and
+``vendors.py`` joins them. Names, occupation titles and profile names already
+arrive in DE/EN/FR, so no label files are read.
 
-What is received is the good, what is given is the price. Prices are currencies
-and barter goods that the item catalogue does not contain; their names in DE/EN/FR
-stand in the client labels. The profile names are translated there too
-(``labels/<language>/barterers.xml``), otherwise "Minor Class Items" would stand
-on a German page.
+A price that scales with a level keeps its curve instead of a guessed number:
+``[item, null, table]``. A fixed price is ``[item, quantity]``.
 
-This is the barter stage of the website's ``tools/tausch.py``, moved into the
-package: ``vendors.py`` builds its offers from it, so the neutral catalogue no
-longer needs the website's ``daten/tausch.json``.
+``build`` still reads the Companion's ``barters.xml`` as a fallback and is the
+parity reference for the tests. The file is flat: ``<barterers>`` holds the
+vendors with references to profile ids, next to the profile definitions with
+the actual offers. One profile hangs on several vendors of the same profession,
+so the offers stand once on the profile and not on every vendor.
 
     python3 -m llb.catalogue.barter --ziel /tmp/barter.json
 """

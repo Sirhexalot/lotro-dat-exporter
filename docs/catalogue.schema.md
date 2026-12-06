@@ -122,7 +122,7 @@ without a vendor entry and its offers are needed on item pages:
 
 ```json
 "barter": {
-  "source": "barters.xml",
+  "source": "client",
   "vendors": {"<vendor id>": ["<profile id>", "..."]},
   "profiles": {"<profile id>": {
     "name": {"de": "...", "en": "...", "fr": "..."},
@@ -132,14 +132,19 @@ without a vendor entry and its offers are needed on item pages:
 }
 ```
 
-`vendors` holds every barterer of the client file, in file order (a repeated
+`vendors` holds every barterer of the client export, in file order (a repeated
 profile reference stays repeated), including one without a page. `profiles`
 carries the localized name and the offers in definition order, with the goods
 exactly as stated - an item the item catalogue does not name stays in the offer.
 A consumer filters the offers to the items it can show and sorts them; the
-source order is the tie-breaker. The offers themselves are built inside the
-package from `barters.xml` (`barter.py`, the moved `tools/tausch.py`); the full
-field table with its source is [`sources.md`](sources.md).
+source order is the tie-breaker.
+
+A price that scales with a level has no single quantity: it is
+`[item, null, table]`, and the page says "price rises with level" instead of
+showing a number that is wrong for most players. A fixed price stays
+`[item, quantity]`. The offers are built inside the package from the client
+export (`barter.py`, `build_from_export`); `barters.xml` is only the parity
+fallback. The full field table with its source is [`sources.md`](sources.md).
 
 `places.py` is the place resolution: landblock → area/room, the chain above it
 and the room picture with its pin. It keeps the behaviour of the website's

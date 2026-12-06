@@ -57,6 +57,9 @@ DEFAULT_VENDOR_ITEMS = WORLD / 'vendor-items-2026-11-08' / 'vendor-items.json'
 DEFAULT_POSITIONS = WORLD / 'did-positions-2026-11-03' / 'positions.jsonl'
 DEFAULT_NPCS = WORLD / 'npcs-2026-11-03' / 'raw.jsonl'
 DEFAULT_BARTERS = barter_source.DEFAULT_SOURCE
+# The client barter export (`exporters/export_barter.py`) is the normal source.
+# It sits next to vendors.json in the catalogue cache; the XML is the fallback.
+DEFAULT_BARTER_EXPORT = CATALOGUE / 'barter-raw.json'
 DEFAULT_MAPS = WEB_DATA / 'karten.json'
 DEFAULT_INTERIORS = WEB_DATA / 'innenkarten.json'
 
@@ -110,14 +113,16 @@ def barter_stock(source, lore: Path, export: Path | None = None,
     """
     if export is not None and Path(export).is_file():
         data = barter_source.build_from_export(Path(export), items)
+        source_name = Path(export).name
     elif source is not None and Path(source).is_file():
         data = barter_source.build(Path(source), lore)
+        source_name = Path(source).name
     else:
         return {}, {}, {}, None
     vendors = {ident: list(entry.get('profiles') or []) for ident, entry in data['vendors'].items()}
     profiles = {ident: {'name': profile['name'], 'offers': profile['offers']}
                 for ident, profile in data['profiles'].items()}
-    return vendors, profiles, data['names'], Path(source).name
+    return vendors, profiles, data['names'], source_name
 
 
 def barterer_names(barterers: set[str], lore: Path) -> dict[str, dict[str, str]]:
@@ -376,9 +381,10 @@ def main() -> int:
                         help='raw.jsonl of the NPC export (occupation titles)')
     parser.add_argument('--barters', type=Path, default=DEFAULT_BARTERS,
                         help="Companion's barters.xml (fallback)")
-    parser.add_argument('--barter-export', type=Path, default=None,
+    parser.add_argument('--barter-export', type=Path, default=DEFAULT_BARTER_EXPORT,
                         help='barter-raw.json from exporters/export_barter.py; '
-                             'wins over --barters')
+                             'wins over --barters (default: ~/.cache/llb-catalogue/'
+                             'barter-raw.json)')
     parser.add_argument('--items', type=Path, default=None,
                         help='neutral item catalogue (default: <output>/items.json)')
     parser.add_argument('--maps', type=Path, default=DEFAULT_MAPS,
