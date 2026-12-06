@@ -84,6 +84,23 @@ containers.
   kind, name and every attribute; one extra entry is a newer discovery treasure
   list (`tests/test_containers.py`).
 
+## Titles (`titles.json`)
+
+`exporters/export_titles.py` reads the 3,146 records of the client's title class
+(1470 in the inventory): the title string, category, description, exclusion
+group, priority and icon. `llb.catalogue.titles` renders the client template.
+
+- The client stores a title as `${RANK}${NAME}${SURNAME}, …` and fills rank,
+  name and surname at runtime. `render_option` turns every `${TAG:a|b[C]|c}`
+  into `a / b / c` (the display shows every choice, as Companion does), the
+  rank block is dropped, display marks `[X]` are removed and a leading mark
+  keeps its space (`* Maître …`).
+- `category` is the English client category (`TitleCategory`, 587202682); the
+  site maps it to its own kind words.
+- All 3,146 titles match Companion's `titles.xml` in name, category and icon;
+  the description in `titles.xml` is the raw string key there and is rendered
+  here instead (`tests/test_titles.py`).
+
 ## Mobs (`mobs.json`)
 
 `exporters/export_mobs.py` reads the 20,835 records of the client's mob class
@@ -303,7 +320,7 @@ repeats the comparison when client, jars and reference are present.
 
 ## Enum labels (`enums/enum-names.json`)
 
-Source: 19 client enum tables, read in Python by `exporters/export_enums.py`;
+Source: 21 client enum tables, read in Python by `exporters/export_enums.py`;
 all installed languages are rendered with the client's string managers:
 587202585 (`QuestCategory`), 587202588 (`AccomplishmentUITab`), 587202775
 (`MapNoteType`), 587203433 (`TraitTreeType`), 587203489
@@ -313,7 +330,8 @@ all installed languages are rendered with the client's string managers:
 587202574 (`CharacterClass`, the client's agent class table), 587202586
 (`SkillCategory`) and the creature classification 587202570 (`Genus`),
 587202571 (`Species`), 587202572 (`SubSpecies`), 587202573 (`Alignment`),
-587202575 (`ClassificationFilter`).
+587202575 (`ClassificationFilter`), and the title category and exclusion group
+587202682 (`TitleCategory`) and 587202883 (`TitleExclusionGroup`).
 
 | Field | Source | Stored / derived |
 |---|---|---|

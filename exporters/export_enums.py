@@ -46,6 +46,8 @@ ENUMS = [
     (587202572, 'SubSpecies'),
     (587202573, 'Alignment'),
     (587202575, 'ClassificationFilter'),
+    (587202682, 'TitleCategory'),
+    (587202883, 'TitleExclusionGroup'),
 ]
 
 

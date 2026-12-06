@@ -33,7 +33,8 @@ class EnumExportTest(unittest.TestCase):
                                      'TraitTreeCell', 'ItemQuality', 'DamageType',
                                      'ItemSturdiness', 'ItemClass', 'EquipmentCategory',
                                      'CharacterClass', 'SkillCategory', 'Genus', 'Species',
-                                     'SubSpecies', 'Alignment', 'ClassificationFilter'})
+                                     'SubSpecies', 'Alignment', 'ClassificationFilter',
+                                     'TitleCategory', 'TitleExclusionGroup'})
         self.assertEqual(data['QuestCategory']['1']['de'], 'Epos - Band I, Buch 7: Die verborgene Hoffnung')
 
 
