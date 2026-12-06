@@ -11,47 +11,30 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from lotro_dat_exporter.dat.backend import read_records
+
 HERE = Path(__file__).resolve().parent
-JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
 CHUNK = 400
 
 
-def classpath(libraries):
-    jars = []
-    for stem in JARS:
-        found = list(libraries.glob(stem + '-[0-9]*.jar'))
-        if len(found) != 1:
-            raise ValueError('Need exactly one version of %s in %s' % (stem, libraries))
-        jars.append(str(found[0].resolve()))
-    return os.pathsep.join(jars)
-
-
 def read_lists(client, cp, work, ids):
-    path = work / 'ids.txt'
-    path.write_text('\n'.join('%08X' % i for i in sorted(ids)) + '\n', encoding='utf-8')
-    result = subprocess.run(
-        ['java', '-cp', str(work) + os.pathsep + cp, 'DatSourceReader', str(client), 'de', str(path)],
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
     rows = {}
-    for line in result.stdout.decode('utf-8').splitlines():
-        if not line.strip():
-            continue
-        row = json.loads(line)
-        if row.get('error'):
-            continue
-        rows[row['id']] = [int(i) & 0xffffffff for i in (row.get('properties') or {}).get('VendorInventory_Items') or []]
+    records, _ = read_records(client, ['de'], ids)
+    for ident, row in records.items():
+        rows[ident] = [int(i) & 0xffffffff
+                       for i in (row.get('properties') or {}).get('VendorInventory_Items') or []]
     return rows
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
     parser.add_argument('--lore', type=Path, required=True)
     parser.add_argument('--languages', nargs='+', default=['de', 'en', 'fr'])
     parser.add_argument('--output', type=Path, required=True)
@@ -80,14 +63,10 @@ def main():
 
     lists = {i for vendor in vendors.values() for i in vendor['lists']}
     work = Path(tempfile.mkdtemp(prefix='vendors-'))
-    cp = classpath(args.libraries)
-    subprocess.run(['javac', '--release', '8', '-cp', cp, '-d', str(work),
-                    str(HERE / 'DatSourceReader.java')], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     sold = {}
     for start in range(0, len(lists), CHUNK):
         chunk = list(sorted(lists))[start:start + CHUNK]
-        sold.update(read_lists(args.client, cp, work, chunk))
+        sold.update(read_lists(args.client, None, work, chunk))
 
     by_item = {}
     for vendor_id, vendor in vendors.items():

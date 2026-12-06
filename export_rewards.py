@@ -22,13 +22,13 @@ import argparse
 import hashlib
 import json
 import os
-import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from lotro_dat_exporter.dat.backend import read_records
+
 HERE = Path(__file__).resolve().parent
-JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
 ITEM_CLASSES = {795, 796, 797, 798, 799, 800, 801, 802, 803, 804, 805, 2814}
 TITLE_CLASS = 1470
 TRAIT_CLASSES = {1477, 1483}
@@ -49,30 +49,11 @@ def is_placeholder(text):
 
 
 def run_reader(client, libraries, locales, ids, work):
-    """Compile DatSourceReader once and read the given IDs into JSONL."""
-    jars = []
-    for stem in JARS:
-        matches = list(libraries.glob(stem + '-[0-9]*.jar'))
-        if len(matches) != 1:
-            raise ValueError('Need exactly one version of %s in %s' % (stem, libraries))
-        jars.append(str(matches[0].resolve()))
-    classpath = os.pathsep.join(jars)
-    subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
-                    str(HERE / 'DatSourceReader.java')], check=True)
-    ids_file = work / 'ids.txt'
-    ids_file.write_text('\n'.join(ids) + '\n', encoding='utf-8')
-    result = subprocess.run(
-        ['java', '-cp', str(work) + os.pathsep + classpath, 'DatSourceReader',
-         str(client), ','.join(locales), str(ids_file)],
-        stdout=subprocess.PIPE, check=True)
-    records = {}
-    for line in result.stdout.decode('utf-8').splitlines():
-        if not line.strip():
-            continue
-        row = json.loads(line)
-        if 'error' in row:
-            raise ValueError('DAT read failed for %s: %s' % (row['id'], row['error']))
-        records[row['id']] = row
+    """Read the given ids from the client."""
+    records, errors = read_records(client, locales, ids)
+    if errors:
+        raise ValueError('DAT read failed for %s: %s'
+                         % (errors[0]['id'], errors[0]['error']))
     return records
 
 
@@ -182,7 +163,8 @@ def export(export_dir, tables, details, virtues, languages):
 def main():
     parser = argparse.ArgumentParser(description='Export quest and deed rewards from the client DAT.')
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
     parser.add_argument('--export', type=Path, required=True)
     parser.add_argument('--labels', type=Path, required=True)
     parser.add_argument('--languages', nargs='+', choices=['de', 'en', 'fr'], default=['de'])
@@ -239,7 +221,7 @@ def main():
         'traits': len(data['traits']),
         'emotes': len(data['emotes']),
         'virtue_names_source': 'client stat labels via LOTRO Companion lore labels',
-        'backend': 'java-dat-utils DatSourceReader',
+        'backend': 'python-dat',
         'source_archives': [{'file': p.name, 'size': p.stat().st_size}
                             for p in sorted(args.client.glob('client_*.dat'))],
     }

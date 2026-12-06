@@ -24,10 +24,11 @@ import html
 import json
 import os
 import re
-import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+from lotro_dat_exporter.dat.backend import read_records
 
 HERE = Path(__file__).resolve().parent
 JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
@@ -178,31 +179,9 @@ def load_stats(path):
             for entry in data}
 
 
-def reader_classpath(libraries):
-    jars = []
-    for stem in JARS:
-        found = list(libraries.glob(stem + '-[0-9]*.jar'))
-        if len(found) != 1:
-            raise ValueError('Need exactly one version of %s in %s' % (stem, libraries))
-        jars.append(str(found[0].resolve()))
-    return os.pathsep.join(jars)
-
-
 def read_chunk(client, classpath, work, ids, languages):
-    path = work / 'ids.txt'
-    path.write_text('\n'.join(ids) + '\n', encoding='utf-8')
-    result = subprocess.run(
-        ['java', '-cp', str(work) + os.pathsep + classpath, 'DatSourceReader',
-         str(client), ','.join(languages), str(path)],
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
-    rows = {}
-    for line in result.stdout.decode('utf-8').splitlines():
-        if not line.strip():
-            continue
-        row = json.loads(line)
-        if row.get('error'):
-            continue
-        rows[row['id']] = row
+    """The given item ids as records; unreadable ones are left out."""
+    rows, _ = read_records(client, languages, ids)
     return rows
 
 
@@ -312,7 +291,8 @@ def compact(row, meta, sets_by_item, progressions, stats, labels, languages):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
     parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--item-meta', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data/items-meta.json',
@@ -357,15 +337,11 @@ def main():
 
     args.output.mkdir(parents=True)
     work = Path(tempfile.mkdtemp(prefix='itemexport-'))
-    classpath = reader_classpath(args.libraries)
-    subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
-                    str(HERE / 'DatSourceReader.java')], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     out = {}
     read = 0
     for start in range(0, len(ids), CHUNK):
         chunk = ids[start:start + CHUNK]
-        rows = read_chunk(args.client, classpath, work, chunk, args.languages)
+        rows = read_chunk(args.client, None, work, chunk, args.languages)
         for ident in chunk:
             row = rows.get(ident)
             if not row:

@@ -22,10 +22,11 @@ import argparse
 import hashlib
 import json
 import os
-import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+from lotro_dat_exporter.dat.backend import read_records
 
 HERE = Path(__file__).resolve().parent
 TRAVEL_NODE_CLASS = 1508
@@ -45,33 +46,8 @@ def read_inventory(path):
 
 
 def dump(client, libraries, ids, languages, work):
-    """Run DatSourceReader for the given ids; return {id: record}."""
-    ids = sorted(set(ids))
-    ids_file = work / ('ids-%d.txt' % len(os.listdir(work)))
-    ids_file.write_text('\n'.join(ids), encoding='utf-8')
-    jars = []
-    for stem in ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api'):
-        matches = list(Path(libraries).glob(stem + '-[0-9]*.jar'))
-        if len(matches) != 1:
-            raise SystemExit('Need exactly one %s jar in %s' % (stem, libraries))
-        jars.append(str(matches[0].resolve()))
-    classpath = os.pathsep.join(jars)
-    subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
-                    str(HERE / 'DatSourceReader.java')], check=True)
-    out = work / (ids_file.stem + '.jsonl')
-    with out.open('wb') as handle:
-        subprocess.run(['java', '-cp', str(work) + os.pathsep + classpath,
-                        'DatSourceReader', str(client), ','.join(languages), str(ids_file)],
-                       stdout=handle, check=True)
-    records = {}
-    errors = []
-    for line in out.read_text(encoding='utf-8').splitlines():
-        row = json.loads(line)
-        if 'error' in row:
-            errors.append(row)
-            continue
-        records[row['id']] = row
-    return records, errors
+    """Read the given ids from the client; return ({id: record}, errors)."""
+    return read_records(client, languages, ids)
 
 
 def array(value):
@@ -81,7 +57,8 @@ def array(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
     parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--languages', nargs='+', default=['de', 'en', 'fr'])

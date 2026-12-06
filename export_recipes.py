@@ -182,7 +182,7 @@ def main():
         'recipes': len(data['recipes']),
         'items': len(data['items']),
         'label_source': 'client enums and LOTRO Companion lore labels',
-        'backend': 'java-dat-utils DatSourceReader',
+        'backend': 'neutral catalogue inputs',
     }
     args.output.mkdir(parents=False)
     (args.output / 'recipes.json').write_text(

@@ -149,18 +149,24 @@ and the variable names the client resolves by hash.
 Verified on 06.12.2026 against a fresh Java run on the same client: 26,476 of
 26,476 records **byte-identical**, every German, English and French text
 included. `raw.jsonl` is fully reproducible in Python; only the class-2461
-position records, the places table and `DidGeoExport` still need the Java
-backend.
+position records and `DidGeoExport` still need the Java backend.
 
 ## Python source backend (stage 4)
 
-`export_sources.py` no longer compiles or runs Java. It reads records, properties
-and texts through `lotro_dat_exporter.dat`, and `--discover` uses the same Python
-inventory the tool writes.
+`export_sources.py` no longer compiles or runs Java: records, properties and
+texts come from `lotro_dat_exporter.dat`, and `--discover` uses the same Python
+inventory the tool writes. The other exporters read their records through the
+same backend: classes, effects, item metadata, item sets, items, progressions,
+recipe sources, rewards, traits, travels and vendors.
+
+Three Java front-ends remain, because each reads a table that is not ported yet:
+`EnumExport` (category enums), `StatsExport` (the stats table) and
+`TraitVirtuesExport` (the virtue map of the trait control record, a WState object
+graph). The class-2461 geo record behind `locations.json` is the fourth.
 
 Verified on 06.12.2026: the four sample IDs produce the same `raw.jsonl` as the
 Java backend, byte for byte, and 1,000 records with three languages take about
-three seconds. Only the one class-2461 geo record still needs `--libraries`.
+three seconds.
 
 
 ## Catalogue

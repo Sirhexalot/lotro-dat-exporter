@@ -14,46 +14,31 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import subprocess
 import tempfile
 from pathlib import Path
+
+from lotro_dat_exporter.dat.backend import write_records
 
 HERE = Path(__file__).resolve().parent
 ITEM_CLASSES = (794, 795, 796, 797, 798, 799, 802, 803, 804, 805, 815, 1722,
                 2097, 2814, 3663, 3924, 4178)
 RECIPE_CLASS = 1024
-JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
-
-
-def classpath(libraries):
-    jars = []
-    for stem in JARS:
-        matches = list(Path(libraries).glob(stem + '-[0-9]*.jar'))
-        if len(matches) != 1:
-            raise SystemExit('Need exactly one %s jar in %s' % (stem, libraries))
-        jars.append(str(matches[0].resolve()))
-    return os.pathsep.join(jars)
 
 
 def dump(ids, client, libraries, languages, work, name):
-    (work / (name + '-ids.txt')).write_text('\n'.join(ids) + '\n', encoding='utf-8')
-    cp = classpath(libraries)
-    subprocess.run(['javac', '--release', '8', '-cp', cp, '-d', str(work),
-                    str(HERE / 'DatSourceReader.java')], check=True)
+    """Write the given ids as JSONL and return the file."""
     out = work / (name + '.jsonl')
-    with out.open('wb') as handle:
-        subprocess.run(['java', '-cp', str(work) + os.pathsep + cp,
-                        'DatSourceReader', str(client), languages,
-                        str(work / (name + '-ids.txt'))],
-                       stdout=handle, stderr=subprocess.DEVNULL, check=True)
+    _, errors = write_records(client, languages.split(','), ids, out)
+    if errors:
+        raise SystemExit('DAT read failed: %s' % errors[0])
     return out
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
     parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--languages', default='en,de,fr')

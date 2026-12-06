@@ -19,6 +19,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from lotro_dat_exporter.dat.backend import read_records, source_for
+
 HERE = Path(__file__).resolve().parent
 TRAIT_CLASSES = (1477, 1478, 1483, 1494, 2525, 3438, 3509)
 CONTROL_ID = '7000025B'
@@ -36,42 +38,20 @@ def classpath(libraries):
 
 
 def dump(ids, client, libraries, languages, work, name):
-    (work / (name + '-ids.txt')).write_text('\n'.join(ids) + '\n', encoding='utf-8')
-    cp = classpath(libraries)
-    subprocess.run(['javac', '--release', '8', '-cp', cp, '-d', str(work),
-                    str(HERE / 'DatSourceReader.java')], check=True)
-    out = work / (name + '.jsonl')
-    with out.open('wb') as handle:
-        subprocess.run(['java', '-cp', str(work) + os.pathsep + cp,
-                        'DatSourceReader', str(client), languages,
-                        str(work / (name + '-ids.txt'))],
-                       stdout=handle, stderr=subprocess.DEVNULL, check=True)
-    records = {}
-    for line in out.read_text(encoding='utf-8').splitlines():
-        if not line.strip():
-            continue
-        row = json.loads(line)
-        if 'error' in row:
-            raise SystemExit('DAT read failed: %s' % row)
-        records[row['id']] = row
+    """Read the given ids from the client."""
+    records, errors = read_records(client, languages.split(','), ids)
+    if errors:
+        raise SystemExit('DAT read failed: %s' % errors[0])
     return records
 
 
 def dump_property_names(ids, client, libraries, work):
-    cp = classpath(libraries)
-    subprocess.run(['javac', '--release', '8', '-cp', cp, '-d', str(work),
-                    str(HERE / 'PropertyNamesExport.java')], check=True)
-    (work / 'property-ids.txt').write_text('\n'.join(ids) + '\n', encoding='utf-8')
-    out = work / 'property-names.jsonl'
-    subprocess.run(['java', '-cp', str(work) + os.pathsep + cp,
-                    'PropertyNamesExport', str(client), str(work / 'property-ids.txt'),
-                    str(out)], check=True, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL)
+    """Property id -> name, from the client's own property registry."""
+    source = source_for(client, ['en'])
     names = {}
-    for line in out.read_text(encoding='utf-8').splitlines():
-        if line.strip():
-            row = json.loads(line)
-            names[str(row['id'])] = row['name']
+    for value in ids:
+        definition = source.decoder.registry.get(int(value))
+        names[str(int(value))] = definition.name if definition else None
     return names
 
 

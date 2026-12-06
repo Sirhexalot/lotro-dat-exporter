@@ -17,15 +17,15 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from lotro_dat_exporter.dat.backend import read_records
+
 HERE = Path(__file__).resolve().parent
 # Companion lore folder; override with --lore or LOTRO_LORE.
 LORE = Path(os.environ['LOTRO_LORE']) if os.environ.get('LOTRO_LORE') else None
-JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
 CHUNK = 5000
 
 
@@ -40,40 +40,15 @@ def blocks(pfad, tag):
 
 def leser(client, libraries, ids, work):
     """Read DAT entries; unreadable ids are skipped, not fatal."""
-    jars = []
-    for stem in JARS:
-        treffer = list(libraries.glob(stem + '-[0-9]*.jar'))
-        if len(treffer) != 1:
-            raise ValueError('Need exactly one version of %s in %s' % (stem, libraries))
-        jars.append(str(treffer[0].resolve()))
-    classpath = os.pathsep.join(jars)
-    subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
-                    str(HERE / 'DatSourceReader.java')], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    rows = {}
-    ids = sorted({int(i) for i in ids})
-    for start in range(0, len(ids), CHUNK):
-        teil = ids[start:start + CHUNK]
-        pfad = work / 'ids.txt'
-        pfad.write_text('\n'.join('%08X' % i for i in teil) + '\n', encoding='utf-8')
-        ergebnis = subprocess.run(
-            ['java', '-cp', str(work) + os.pathsep + classpath, 'DatSourceReader',
-             str(client), 'de', str(pfad)],
-            stdout=subprocess.PIPE, check=True)
-        for line in ergebnis.stdout.decode('utf-8').splitlines():
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            if row.get('error'):
-                continue
-            rows[row['id']] = row
+    rows, _ = read_records(client, ['de'], ids)
     return rows
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
     parser.add_argument('--lore', type=Path, default=LORE, required=LORE is None)
     parser.add_argument('--recipes', type=Path, required=True, help='folder of an export_recipes.py run')
     parser.add_argument('--output', type=Path, required=True, help='Must not exist')

@@ -7,6 +7,7 @@ record is a WState object graph, which is not ported yet; it is reported as
 """
 from __future__ import annotations
 
+import json
 import struct
 from pathlib import Path
 from typing import Iterator
@@ -139,3 +140,61 @@ class DatSource:
                            java_float32(longitude), java_float32(latitude),
                            area, position.block_x, position.block_y))
         return '{"id":%s,"places":[%s]}' % (json_string('%08X' % record_id), ','.join(rows))
+
+
+# -- convenience for the export scripts ------------------------------------
+
+_SOURCES: dict[tuple, DatSource] = {}
+
+
+def as_id(value) -> int:
+    """An id given as int or as an 8-digit hex string."""
+    return value if isinstance(value, int) else int(str(value).strip(), 16)
+
+
+def source_for(client, languages=('en', 'de', 'fr'), default=None) -> DatSource:
+    """One open reader per client and language set, reused across calls."""
+    key = (str(Path(client).resolve()), tuple(languages))
+    if key not in _SOURCES:
+        _SOURCES[key] = DatSource(client, languages, default).open()
+    return _SOURCES[key]
+
+
+def close_sources():
+    for source in _SOURCES.values():
+        source.close()
+    _SOURCES.clear()
+
+
+def read_records(client, languages, ids, default=None):
+    """Decode ids into ({id: record}, [{'id', 'error'}])."""
+    source = source_for(client, languages, default)
+    records, errors = {}, []
+    for value in sorted(set(ids), key=as_id):
+        record_id = as_id(value)
+        text, reason = source.record(record_id)
+        if text is None:
+            errors.append({'id': '%08X' % record_id, 'error': reason})
+            continue
+        row = json.loads(text)
+        if 'error' in row:
+            errors.append(row)
+            continue
+        records[row['id']] = row
+    return records, errors
+
+
+def write_records(client, languages, ids, output):
+    """Decode ids into `output` as JSONL; returns (count, errors)."""
+    source = source_for(client, languages)
+    count, errors = 0, []
+    with Path(output).open('w', encoding='utf-8') as handle:
+        for value in sorted(set(ids), key=as_id):
+            record_id = as_id(value)
+            text, reason = source.record(record_id)
+            if text is None:
+                errors.append({'id': '%08X' % record_id, 'error': reason})
+                continue
+            handle.write(text + '\n')
+            count += 1
+    return count, errors
