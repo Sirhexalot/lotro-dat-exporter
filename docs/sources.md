@@ -110,15 +110,21 @@ tier from `Usage_RequiredCraft*`), and a crop when it is an item (129) with the
 crop flags (category 77, outside the Vorkommen layer). The map note record
 (`0x0E000006`, `client_general.dat`) is read as a second source.
 
-- 180 kinds (Companion's `resources.xml` lists 180). Category 50: 667,719
-  exact positions of 670,158 (99.64 %); 2,420 more differ only by float
-  rounding (< 0.001), 19 positions stay missing. Category 77: 766,507 exact of
-  769,434, 2,920 rounding, 7 missing.
+- 180 kinds, the same as Companion's `resources.xml`. Category 50: 670,139 of
+  the 670,158 placements are identical; 19 stay missing (0.003 %) and 83 are
+  extra (client nodes Companion filters out). Category 77: 783,365 of 783,365.
 - Sources: landblock generators, the quest target positions (client geo data,
   world and content layers plus achievable entries) and map notes.
-- Open: `parentZoneId` matches for 664,135 of 667,741 comparable markers
-  (99.46 %); the rest sit on dungeon/area boundaries. The site keeps
-  `markers-*.xml` until that rule is settled.
+- Markers keep their region: two regions share the same coordinates (Gondor
+  repeats), so the same spot exists twice and both rows are written.
+- Coordinates are stored as the double of the float32's shortest text, because
+  the site rounds to three decimals and a value at the .xxx5 boundary would
+  otherwise move by one step.
+- `parentZoneId` follows Companion's `Landblock.getParentData`: a cell's
+  dungeon, else the block's, else — for points without a cell inside a block
+  with dungeons — the nearest cell when the point lies below the block's centre
+  height from `llb.dat.heightmap`. It matches for all 667,741 comparable
+  markers.
 
 ## Landblock rooms (`landblock-rooms.json`)
 

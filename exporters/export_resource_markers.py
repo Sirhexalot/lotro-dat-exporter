@@ -31,6 +31,8 @@ from llb.catalogue.names import clean_name
 from llb.dat.archive import DatArchive
 from llb.dat.backend import source_for
 from llb.dat.geo import GEO_ATTRIBUTE, decode_geo_data
+from llb.dat.heightmap import height_map_id, read_height_map
+from llb.dat.javafmt import java_float32
 from llb.dat.jsonout import lon_lat
 from llb.dat.landblock import read_landblock
 from llb.dat.wstate import CLASS_LIBRARY_ID, decode_wstate, load_classes_registry
@@ -38,8 +40,21 @@ from llb.dat.properties import (DBPROPERTIES_OFFSET, PropertiesSet, Position,
                                 Reader, read_position, read_string_info)
 from llb.dat.strings import TextContext
 
+def map_coordinates(position):
+    """Longitude and latitude as Companion writes them.
+
+    The marker table rounds to three decimals, and a value of exactly x.xxx5
+    rounds differently as a double than as the shortest decimal text of the
+    float32. Storing the text's double keeps the site's rounding identical to
+    the XML it reads today.
+    """
+    longitude, latitude = lon_lat(position)
+    return float(java_float32(longitude)), float(java_float32(latitude))
+
 BLOCK_INFO_BASE = 0x80200000
 MAP_NOTES_DID = 0x0E000006
+FARMER_PROFESSION = 1879062816
+COOK_PROFESSION = 1879061252
 GEO_RECORD_ID = 0x70019558
 REGIONS = (1, 2, 3, 4, 5, 6, 14)
 LANGUAGES = ('de', 'en', 'fr')
@@ -152,6 +167,10 @@ def classify(properties: PropertiesSet, did: int):
     used = prop_int(properties, 'Craft_UsedInCrafting')
     if (kind == 4 or used == 1) and weenie == CROP_WEENIE:
         profession = prop_int(properties, 'CraftTrinket_Profession')
+        if profession == FARMER_PROFESSION:
+            # Field crops name the farmer who plants them; the crafting page
+            # files them with the cook (Companion's own fix).
+            profession = COOK_PROFESSION
         tier = prop_int(properties, 'CraftTrinket_Tier')
         fallback_profession, fallback_tier = CROP_FALLBACK.get(did, (None, None))
         return (CROP_CATEGORY, profession or fallback_profession,
@@ -238,7 +257,7 @@ def map_note_rows(client: Path, records: Records) -> list[tuple]:
             continue
         category, profession, tier = result
         zone = dungeon or area
-        longitude, latitude = lon_lat(position)
+        longitude, latitude = map_coordinates(position)
         rows.append((position.region, position.block_x, position.block_y,
                      longitude, latitude, note, category, zone, profession))
     return rows
@@ -253,16 +272,40 @@ class Blocks:
         self.areas = areas
         self._archives: dict[int, DatArchive] = {}
         self._cache: dict[tuple, object] = {}
+        self._heights: dict[tuple, object] = {}
 
-    def info(self, region: int, block_x: int, block_y: int):
-        key = (region, block_x, block_y)
-        if key in self._cache:
-            return self._cache[key]
+    def _archive(self, region: int):
         archive = self._archives.get(region)
         if archive is None:
             path = self.client / ('client_cell_%d.dat' % region)
             archive = DatArchive(path).open() if path.is_file() else None
             self._archives[region] = archive
+        return archive
+
+    def heights(self, region: int, block_x: int, block_y: int):
+        key = (region, block_x, block_y)
+        if key not in self._heights:
+            archive = self._archive(region)
+            data = None
+            if archive is not None:
+                data = archive.read(height_map_id(region, block_x, block_y))
+            if data:
+                try:
+                    self._heights[key] = read_height_map(data)
+                except ValueError:
+                    self._heights[key] = None
+            else:
+                self._heights[key] = None
+        return self._heights[key]
+
+    def remember(self, region: int, block_x: int, block_y: int, block) -> None:
+        self._cache[(region, block_x, block_y)] = block
+
+    def info(self, region: int, block_x: int, block_y: int):
+        key = (region, block_x, block_y)
+        if key in self._cache:
+            return self._cache[key]
+        archive = self._archive(region)
         block = None
         if archive is not None:
             data = archive.read(BLOCK_INFO_BASE + region * 0x10000
@@ -287,18 +330,23 @@ class Blocks:
             return area
         if position.cell == 0:
             return area
-        # No cell: a point can lie inside a dungeon under the landscape. The
-        # client compares its height with the block centre; the nearest cell's
-        # floor stands in for it (a dungeon floor lies below the surface).
+        # No cell: a point lies in a dungeon when its height is below the
+        # block centre (Companion's Landblock.getParentData). The dungeon is
+        # then the nearest cell's, else the block's own.
         if block is not None and (block.cells or block.dungeon):
-            nearest = None
-            for index, cell_position in block.cell_positions.items():
-                distance = ((cell_position.x - position.x) ** 2
-                            + (cell_position.y - position.y) ** 2)
-                if nearest is None or distance < nearest[0]:
-                    nearest = (distance, index, cell_position)
-            if nearest is not None and position.z < nearest[2].z:
-                return block.cells.get(nearest[1]) or block.dungeon or area
+            heights = self.heights(position.region, position.block_x,
+                                   position.block_y)
+            if heights is not None and position.z < heights.center_height:
+                nearest = None
+                for index, cell_position in block.cell_positions.items():
+                    distance = ((cell_position.x - position.x) ** 2
+                                + (cell_position.y - position.y) ** 2
+                                + (cell_position.z - position.z) ** 2)
+                    if nearest is None or distance < nearest[0]:
+                        nearest = (distance, index)
+                if nearest is not None:
+                    return block.cells.get(nearest[1]) or block.dungeon or area
+                return block.dungeon or area
         return area
 
 
@@ -328,7 +376,7 @@ def geo_marker_rows(client: Path, records: Records, blocks: Blocks) -> list[tupl
         if result is None:
             return
         category, profession, tier = result
-        longitude, latitude = lon_lat(position)
+        longitude, latitude = map_coordinates(position)
         rows.append((position.region, position.block_x, position.block_y,
                      longitude, latitude, did, category, blocks.zone(position),
                      profession))
@@ -361,7 +409,9 @@ def build(client: Path, areas_path: Path) -> dict:
     position_sets: dict[int, frozenset | None] = {}
 
     def put_marker(row):
-        key = (row[5], round(row[3], 6), round(row[4], 6))
+        # A position belongs to the region whose archives hold it; the same
+        # coordinates in another region are another marker (Gondor repeats).
+        key = (row[0], row[5], round(row[3], 6), round(row[4], 6))
         old = markers.get(key)
         if old is not None:
             # Prefer the more specific zone: a dungeon over the block's area.
@@ -370,6 +420,7 @@ def build(client: Path, areas_path: Path) -> dict:
                 return
         markers[key] = row
 
+    blocks = Blocks(client, source, areas)
     for region in REGIONS:
         archive_path = client / ('client_cell_%d.dat' % region)
         if not archive_path.is_file():
@@ -378,7 +429,6 @@ def build(client: Path, areas_path: Path) -> dict:
         base = BLOCK_INFO_BASE + region * 0x10000
         ids = sorted(ident for ident in archive.index()
                      if base <= ident < base + 0x10000)
-        region_areas = areas.get(str(region)) or {}
         for ident in ids:
             data = archive.read(ident)
             if data is None:
@@ -399,7 +449,7 @@ def build(client: Path, areas_path: Path) -> dict:
                 continue
             block_x = (ident - base) // 0x100
             block_y = (ident - base) % 0x100
-            zone = region_areas.get('%d,%d' % (block_x, block_y)) or 0
+            blocks.remember(region, block_x, block_y, block)
             for point_iid, entity in points.items():
                 for link in links.get(point_iid) or []:
                     weenie = block.weenies.get(link.from_iid)
@@ -441,13 +491,12 @@ def build(client: Path, areas_path: Path) -> dict:
                         x, y, z = entity.position
                         position = Position(region=region, block_x=block_x,
                                             block_y=block_y, x=x, y=y, z=z)
-                        longitude, latitude = lon_lat(position)
+                        longitude, latitude = map_coordinates(position)
                         put_marker((region, block_x, block_y, longitude, latitude,
-                                    did, category, zone))
+                                    did, category, blocks.zone(position)))
         archive.close()
         print('region %d: %d markers so far' % (region, len(markers)),
               file=sys.stderr)
-    blocks = Blocks(client, source, areas)
     for region, block_x, block_y, longitude, latitude, did, category, zone, profession \
             in geo_marker_rows(client, records, blocks):
         if profession:

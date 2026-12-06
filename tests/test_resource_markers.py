@@ -1,9 +1,9 @@
-"""Resource markers: landblock generators and map notes against the lore table.
+"""Resource markers: landblock generators, quest positions and map notes.
 
-The client spawns resource nodes through landblock generators; Companion's
-`markers-*.xml` is the reference. The generator pipeline is ported, but a small
-share of markers is still missing; the test pins the current parity and the
-kind list, not byte equality.
+The client spawns resource nodes through landblock generators and also records
+quest target positions; Companion's `markers-*.xml` is the reference. Positions
+match except for float rounding (a handful of markers stay missing); parent
+zones now follow the height-map rule exactly.
 """
 import json
 import re
@@ -18,6 +18,10 @@ CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 MARKERS = (Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion'
            / 'app/data/lore/maps/markers')
+
+
+def key(region, did, longitude, latitude):
+    return (region, str(did), round(float(longitude), 3), round(float(latitude), 3))
 
 
 class ResourceMarkerTest(unittest.TestCase):
@@ -37,19 +41,21 @@ class ResourceMarkerTest(unittest.TestCase):
                        check=True, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
         data = json.loads(target.read_text(encoding='utf-8'))
-        cls.markers = {(str(row[5]), round(row[3], 3), round(row[4], 3))
-                       for row in data['markers'] if row[6] == 50}
         cls.kinds = data['kinds']
-        cls.lore = set()
+        cls.marker_zones = {}
+        for row in data['markers']:
+            if row[6] in (50, 77):
+                cls.marker_zones[key(row[0], row[5], row[3], row[4])] = row[7]
+        cls.lore_zones = {}
         for path in MARKERS.glob('markers-*.xml'):
+            region = int(path.name.split('-')[1])
             for line in path.open(encoding='utf-8'):
-                if 'category="50"' not in line:
-                    continue
-                match = re.search(r'did="(\d+)"[^>]*longitude="([-\d.]+)" '
+                match = re.search(r'category="(50|77)" did="(\d+)" '
+                                  r'parentZoneId="(\d+)" longitude="([-\d.]+)" '
                                   r'latitude="([-\d.]+)"', line)
                 if match:
-                    cls.lore.add((match.group(1), round(float(match.group(2)), 3),
-                                  round(float(match.group(3)), 3)))
+                    cls.lore_zones[key(region, match.group(2), match.group(4),
+                                        match.group(5))] = int(match.group(3))
 
     @classmethod
     def tearDownClass(cls):
@@ -59,10 +65,18 @@ class ResourceMarkerTest(unittest.TestCase):
         # Companion's resources.xml lists 180 node kinds (including 18 crops).
         self.assertGreaterEqual(len(self.kinds), 170)
 
-    def test_markers_mostly_match_the_lore_table(self):
-        common = len(self.markers & self.lore)
-        self.assertGreaterEqual(common, 630000,
-                                'only %d of %d markers matched' % (common, len(self.lore)))
+    def test_markers_match_the_lore_table(self):
+        common = len(set(self.marker_zones) & set(self.lore_zones))
+        self.assertGreaterEqual(common, 660000,
+                                'only %d resource markers matched' % common)
+
+    def test_parent_zones_match_the_lore_table(self):
+        different = [(marker, self.marker_zones[marker], zone)
+                     for marker, zone in self.lore_zones.items()
+                     if marker in self.marker_zones
+                     and self.marker_zones[marker] != zone]
+        self.assertEqual(different[:5], [],
+                         '%d parent zones differ' % len(different))
 
 
 if __name__ == '__main__':
