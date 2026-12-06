@@ -7,7 +7,7 @@ descriptions and icons are read from the DAT; slot, category, armour/weapon type
 DPS, requirements and the other item metadata come from `items-meta.json`
 (`export_item_meta.py` + `catalogue/item_meta.py`), the stat curves from
 `progressions.json` (`export_progressions.py`) and the percentage flags from
-`stats.json` (`StatsExport.java` + `catalogue/stats.py`). Set membership comes
+`stats.json` (`export_stats.py` + `catalogue/stats.py`). Set membership comes
 from `item-sets.json` (`export_item_sets.py`). No Companion lore file is read.
 
 Read-only. Writes a new directory with `items.json` and `manifest.json`.
@@ -302,7 +302,7 @@ def main():
                         help='neutral progressions (export_progressions.py)')
     parser.add_argument('--stats', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data/stats.json',
-                        help='neutral stats (StatsExport.java + catalogue/stats.py)')
+                        help='neutral stats (export_stats.py + catalogue/stats.py)')
     parser.add_argument('--item-sets', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data/item-sets.json',
                         help='neutral item sets (export_item_sets.py)')

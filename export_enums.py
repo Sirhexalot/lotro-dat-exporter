@@ -1,51 +1,80 @@
-"""Read the client's category enums from the DAT (stage 1 for labels).
+"""Read the client's category enums (labels for the catalogue).
 
-`EnumExport.java` reads the enum tables 587202585 (QuestCategory),
-587202588 (AccomplishmentUITab), 587202775 (MapNoteType), 587203433
-(TraitTreeType), 587203489 (TraitTreeBranchType), 587203310 (TraitGroup),
-587203438 (TraitTreeCell), 587202663 (ItemQuality), 587202600 (DamageType),
-587202810 (ItemSturdiness), 587202614 (ItemClass) and 587202636
-(EquipmentCategory) with every installed language. The names are not item
-properties, so they are not part of `export_sources.py`. Entries without a
-string table (trait cells) keep their literal name.
+The tables are 587202585 (QuestCategory), 587202588 (AccomplishmentUITab),
+587202775 (MapNoteType), 587203433 (TraitTreeType), 587203489
+(TraitTreeBranchType), 587203310 (TraitGroup), 587203438 (TraitTreeCell),
+587202663 (ItemQuality), 587202600 (DamageType), 587202810 (ItemSturdiness),
+587202614 (ItemClass), 587202636 (EquipmentCategory), 587202574 (CharacterClass)
+and 587202586 (SkillCategory). Names come from every installed language; entries
+without a string table keep their literal name.
 
     python3 export_enums.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
-        --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --output ../lotro-data/enums/enum-names.json
 """
 from __future__ import annotations
 
 import argparse
-import os
-import subprocess
-import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+from lotro_dat_exporter.dat.backend import DatSource
+from lotro_dat_exporter.dat.enums import load_enum_entries
+from lotro_dat_exporter.dat.jsonout import json_string
+from lotro_dat_exporter.dat.strings import TextContext
+
+ENUMS = [
+    (587202585, 'QuestCategory'),
+    (587202588, 'AccomplishmentUITab'),
+    (587202775, 'MapNoteType'),
+    (587203433, 'TraitTreeType'),
+    (587203489, 'TraitTreeBranchType'),
+    (587203310, 'TraitGroup'),
+    (587203438, 'TraitTreeCell'),
+    (587202663, 'ItemQuality'),
+    (587202600, 'DamageType'),
+    (587202810, 'ItemSturdiness'),
+    (587202614, 'ItemClass'),
+    (587202636, 'EquipmentCategory'),
+    (587202574, 'CharacterClass'),
+    (587202586, 'SkillCategory'),
+]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
     parser.add_argument('--languages', default='en,de,fr')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    jars = []
-    for stem in ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api'):
-        matches = list(args.libraries.glob(stem + '-[0-9]*.jar'))
-        if len(matches) != 1:
-            raise SystemExit('Need exactly one %s jar in %s' % (stem, args.libraries))
-        jars.append(str(matches[0].resolve()))
-    classpath = os.pathsep.join(jars)
-    with tempfile.TemporaryDirectory(prefix='lotro-enums-') as folder:
-        work = Path(folder)
-        subprocess.run(['javac', '--release', '8', '-cp', classpath, '-d', str(work),
-                        str(HERE / 'EnumExport.java')], check=True)
-        subprocess.run(['java', '-cp', str(work) + os.pathsep + classpath,
-                        'EnumExport', str(args.client), args.languages, str(args.output)],
-                       check=True)
+    languages = args.languages.split(',')
+
+    with DatSource(args.client, languages) as source:
+        # The backend builds formats with the English table, as the Java tool did.
+        default = 'en' if 'en' in source.managers else languages[0]
+        context = TextContext(source.managers, source.context.known, default)
+        archive = source.archive_for(ENUMS[0][0])
+        out = ['{\n']
+        for position, (data_id, name) in enumerate(ENUMS):
+            entries = load_enum_entries(archive, data_id, context)
+            out.append('  %s: {\n' % json_string(name))
+            keys = sorted(entries)
+            for index, key in enumerate(keys):
+                entry = entries[key]
+                fields = []
+                for locale in sorted(languages):
+                    text = entry.text if entry.info is None else context.text_for(entry.info, locale)
+                    fields.append('%s: %s' % (json_string(locale),
+                                              'null' if text is None else json_string(text)))
+                out.append('    %s: {%s}%s\n' % (json_string(str(key)), ', '.join(fields),
+                                                 ',' if index + 1 < len(keys) else ''))
+            out.append('  }%s\n' % (',' if position + 1 < len(ENUMS) else ''))
+        out.append('}\n')
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(''.join(out), encoding='utf-8')
+    print('written %s' % args.output)
     return 0
 
 

@@ -8,13 +8,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 
-# Each of these reads a table that is not ported yet:
-#   EnumExport   category enums
-#   StatsExport  the stats table
-JAVA_USERS = {
-    'export_enums.py',
-    'export_stats.py',
-}
+# No exporter compiles Java any more. Only DatSourceReader (as the reference for
+# the parity test) and DidGeoExport (the NPC position dump) are still Java.
+JAVA_USERS = set()
 
 
 class NoJavaTest(unittest.TestCase):

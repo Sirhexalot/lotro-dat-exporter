@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Inventory the real archive entries of a LOTRO client.
 
-Same job as `DatInventory.java`: walk the directory tree of
-`client_gamelogic.dat` and print every WState candidate with the class index the
-client stored at offset 4. No guessed ID range, only what the archive holds.
+Walks the directory tree of `client_gamelogic.dat` and prints every WState
+candidate with the class index the client stored at offset 4. No guessed ID
+range, only what the archive holds.
 
 Usage:
     python3 tools/dat_inventory.py --client "…/Der Herr der Ringe Online" > inventory.tsv

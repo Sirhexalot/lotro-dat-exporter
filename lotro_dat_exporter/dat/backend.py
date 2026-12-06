@@ -60,7 +60,7 @@ class DatSource:
         self.context = TextContext(self.managers, known, self.default)
         return self
 
-    def _archive_for(self, data_id: int) -> DatArchive:
+    def archive_for(self, data_id: int) -> DatArchive:
         """Gamelogic holds 0x7…, the general archive holds the places table."""
         if 0x07000000 <= data_id <= 0x07FFFFFF:
             return self.archive
@@ -132,7 +132,7 @@ class DatSource:
 
     def places(self, record_id: int) -> str:
         """The client's named places table, as the backend writes it."""
-        archive = self._archive_for(record_id)
+        archive = self.archive_for(record_id)
         data = archive.read(record_id)
         if data is None:
             raise ValueError('Places table missing: %08X' % record_id)

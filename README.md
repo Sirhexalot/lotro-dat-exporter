@@ -59,7 +59,7 @@ be installed; a missing one fails before anything is written.
 | `validate_export.py` | report | accounting, coordinate and reference checks |
 
 `export_sources.py --discover` walks the archive inventory and selects the
-supported classes; it does not brute-force an ID range. `DatInventory.java`
+supported classes; it does not brute-force an ID range. `tools/dat_inventory.py`
 records what the archives actually contain, so a run can be explained.
 
 ## Output
@@ -106,8 +106,8 @@ the directory tree, the block chain and the decompressed entries without a JVM:
 python3 tools/dat_inventory.py --client "/path/to/LOTRO" > inventory.tsv
 ```
 
-This is the same inventory `DatInventory.java` writes. Verified on 06.12.2026
-against the Java output on the same client: 389,492 entries, byte-identical file,
+This is the inventory the Java tool used to write. Verified on 06.12.2026
+against its output on the same client: 389,492 entries, byte-identical file,
 3 seconds for both.
 
 The property layer above it (quests, deeds, items) still runs through the Java
@@ -158,8 +158,8 @@ inventory the tool writes. The other exporters read their records through the
 same backend: classes, effects, item metadata, item sets, items, progressions,
 recipe sources, rewards, traits, travels and vendors.
 
-Two Java front-ends remain, because each reads a table that is not ported yet:
-`EnumExport` (category enums) and `StatsExport` (the stats table).
+No exporter compiles Java any more: the category enums and the stats table are
+read in Python too.
 
 Verified on 06.12.2026: the four sample IDs produce the same `raw.jsonl` as the
 Java backend, byte for byte, and 1,000 records with three languages take about
@@ -175,6 +175,15 @@ and the records themselves; `geo.py` decodes the geo payload.
 Verified on 06.12.2026 against the Java backend on the same client: the geo
 record is byte-identical (72 MB, 202,638 points) and the virtue map matches entry
 for entry (1,217). `locations.json` and `export_traits.py` no longer need Java.
+
+## What is still Java
+
+`DidGeoExport.java` writes `positions.jsonl`, the position of every NPC,
+creature and object. `DatSourceReader.java` stays in the repository as the
+reference the parity test compiles; no exporter calls it any more.
+
+Both are the last Java pieces; everything the export scripts produce is decoded
+in Python.
 
 
 ## Catalogue

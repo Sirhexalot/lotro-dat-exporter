@@ -53,6 +53,9 @@ itself.
 at `0x56000000`, the WState value table and the quest target geo layout
 (`WStateLoader`, `WLibClassesLoader`, `QuestEventTargetLocationLoader`).
 
+`dat/enums.py` ports the enum table loader (`EnumMapperLoader`); the stats table
+is read through the property decoder above.
+
 Item tables from LOTRO Companion
 --------------------------------
 
