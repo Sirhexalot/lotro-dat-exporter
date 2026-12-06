@@ -110,11 +110,15 @@ tier from `Usage_RequiredCraft*`), and a crop when it is an item (129) with the
 crop flags (category 77, outside the Vorkommen layer). The map note record
 (`0x0E000006`, `client_general.dat`) is read as a second source.
 
-- 179 kinds (Companion's `resources.xml` lists 180), 641,422 category-50
-  positions of 670,158 in `markers-*.xml` (95.3 %; extras 2,450).
-- Open: the missing ~4.7 % are single positions inside blocks we do read (not
-  a second source, not map notes); `parentZoneId` still needs the dungeon
-  height rule. The site keeps `markers-*.xml` until the parity is closed.
+- 180 kinds (Companion's `resources.xml` lists 180). Category 50: 667,719
+  exact positions of 670,158 (99.64 %); 2,420 more differ only by float
+  rounding (< 0.001), 19 positions stay missing. Category 77: 766,507 exact of
+  769,434, 2,920 rounding, 7 missing.
+- Sources: landblock generators, the quest target positions (client geo data,
+  world and content layers plus achievable entries) and map notes.
+- Open: `parentZoneId` matches for 664,135 of 667,741 comparable markers
+  (99.46 %); the rest sit on dungeon/area boundaries. The site keeps
+  `markers-*.xml` until that rule is settled.
 
 ## Landblock rooms (`landblock-rooms.json`)
 

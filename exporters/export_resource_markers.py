@@ -30,14 +30,17 @@ from pathlib import Path
 from llb.catalogue.names import clean_name
 from llb.dat.archive import DatArchive
 from llb.dat.backend import source_for
+from llb.dat.geo import GEO_ATTRIBUTE, decode_geo_data
 from llb.dat.jsonout import lon_lat
 from llb.dat.landblock import read_landblock
+from llb.dat.wstate import CLASS_LIBRARY_ID, decode_wstate, load_classes_registry
 from llb.dat.properties import (DBPROPERTIES_OFFSET, PropertiesSet, Position,
                                 Reader, read_position, read_string_info)
 from llb.dat.strings import TextContext
 
 BLOCK_INFO_BASE = 0x80200000
 MAP_NOTES_DID = 0x0E000006
+GEO_RECORD_ID = 0x70019558
 REGIONS = (1, 2, 3, 4, 5, 6, 14)
 LANGUAGES = ('de', 'en', 'fr')
 GENERATOR_POINT = 3
@@ -241,6 +244,110 @@ def map_note_rows(client: Path, records: Records) -> list[tuple]:
     return rows
 
 
+class Blocks:
+    """Landblock info by (region, blockX, blockY), with the area per block."""
+
+    def __init__(self, client: Path, source, areas: dict):
+        self.client = client
+        self.decoder = source.decoder
+        self.areas = areas
+        self._archives: dict[int, DatArchive] = {}
+        self._cache: dict[tuple, object] = {}
+
+    def info(self, region: int, block_x: int, block_y: int):
+        key = (region, block_x, block_y)
+        if key in self._cache:
+            return self._cache[key]
+        archive = self._archives.get(region)
+        if archive is None:
+            path = self.client / ('client_cell_%d.dat' % region)
+            archive = DatArchive(path).open() if path.is_file() else None
+            self._archives[region] = archive
+        block = None
+        if archive is not None:
+            data = archive.read(BLOCK_INFO_BASE + region * 0x10000
+                                + block_x * 0x100 + block_y)
+            if data:
+                try:
+                    block = read_landblock(data, self.decoder)
+                except Exception:
+                    block = None
+        self._cache[key] = block
+        return block
+
+    def area(self, region: int, block_x: int, block_y: int) -> int:
+        return (self.areas.get(str(region)) or {}).get('%d,%d' % (block_x, block_y)) or 0
+
+    def zone(self, position) -> int:
+        area = self.area(position.region, position.block_x, position.block_y)
+        block = self.info(position.region, position.block_x, position.block_y)
+        if position.cell > 0:
+            if block is not None:
+                return block.cells.get(position.cell) or block.dungeon or area
+            return area
+        if position.cell == 0:
+            return area
+        # No cell: a point can lie inside a dungeon under the landscape. The
+        # client compares its height with the block centre; the nearest cell's
+        # floor stands in for it (a dungeon floor lies below the surface).
+        if block is not None and (block.cells or block.dungeon):
+            nearest = None
+            for index, cell_position in block.cell_positions.items():
+                distance = ((cell_position.x - position.x) ** 2
+                            + (cell_position.y - position.y) ** 2)
+                if nearest is None or distance < nearest[0]:
+                    nearest = (distance, index, cell_position)
+            if nearest is not None and position.z < nearest[2].z:
+                return block.cells.get(nearest[1]) or block.dungeon or area
+        return area
+
+
+def geo_marker_rows(client: Path, records: Records, blocks: Blocks) -> list[tuple]:
+    """Resource/crop markers from the quest target positions (client geo data)."""
+    archive = DatArchive(client / 'client_gamelogic.dat').open()
+    registry = load_classes_registry(archive.read(CLASS_LIBRARY_ID))
+    data_set = decode_wstate(archive.read(GEO_RECORD_ID), registry)
+    archive.close()
+    instance = data_set.value_for_orphan()
+    if instance is None:
+        return []
+    geo = instance.get(GEO_ATTRIBUTE)
+    if geo is None:
+        return []
+    rows = []
+    seen = set()
+
+    def add(did: int, position):
+        key = (did, position.region, position.block_x, position.block_y,
+               round(position.x, 3), round(position.y, 3))
+        if key in seen:
+            return
+        seen.add(key)
+        properties = records.get(did)
+        result = classify(properties, did) if properties else None
+        if result is None:
+            return
+        category, profession, tier = result
+        longitude, latitude = lon_lat(position)
+        rows.append((position.region, position.block_x, position.block_y,
+                     longitude, latitude, did, category, blocks.zone(position),
+                     profession))
+
+    for did, positions in geo.world.items():
+        for position in positions:
+            add(did, position)
+    for layer in geo.layers.values():
+        for did, positions in layer.items():
+            for position in positions:
+                add(did, position)
+    for achievable in geo.achievements:
+        for objective in achievable.objectives:
+            for condition in achievable.conditions(objective):
+                for item in achievable.items(objective, condition):
+                    add(item.did, item.position)
+    return rows
+
+
 def build(client: Path, areas_path: Path) -> dict:
     areas = json.loads(areas_path.read_text(encoding='utf-8'))['regions']
     markers = {}
@@ -252,6 +359,17 @@ def build(client: Path, areas_path: Path) -> dict:
     profiles: dict[tuple, set[int]] = {}
     classifications: dict[int, tuple | None] = {}
     position_sets: dict[int, frozenset | None] = {}
+
+    def put_marker(row):
+        key = (row[5], round(row[3], 6), round(row[4], 6))
+        old = markers.get(key)
+        if old is not None:
+            # Prefer the more specific zone: a dungeon over the block's area.
+            area = (areas.get(str(row[0])) or {}).get('%d,%d' % (row[1], row[2])) or 0
+            if old[7] != area or row[7] == area:
+                return
+        markers[key] = row
+
     for region in REGIONS:
         archive_path = client / ('client_cell_%d.dat' % region)
         if not archive_path.is_file():
@@ -324,16 +442,14 @@ def build(client: Path, areas_path: Path) -> dict:
                         position = Position(region=region, block_x=block_x,
                                             block_y=block_y, x=x, y=y, z=z)
                         longitude, latitude = lon_lat(position)
-                        key = (did, round(longitude, 6), round(latitude, 6))
-                        markers.setdefault(key, (region, block_x, block_y,
-                                                 longitude, latitude, did,
-                                                 category, zone))
+                        put_marker((region, block_x, block_y, longitude, latitude,
+                                    did, category, zone))
         archive.close()
         print('region %d: %d markers so far' % (region, len(markers)),
               file=sys.stderr)
-    note_kinds = {}
+    blocks = Blocks(client, source, areas)
     for region, block_x, block_y, longitude, latitude, did, category, zone, profession \
-            in map_note_rows(client, records):
+            in geo_marker_rows(client, records, blocks):
         if profession:
             professions.add(profession)
         if did not in classifications:
@@ -343,9 +459,15 @@ def build(client: Path, areas_path: Path) -> dict:
                 cat, prof, tier = classifications[did]
                 kinds[did] = {'category': cat, 'profession': prof, 'tier': tier,
                               'name': names_of(properties, context)}
-        key = (did, round(longitude, 6), round(latitude, 6))
-        markers.setdefault(key, (region, block_x, block_y, longitude, latitude,
-                                 did, category, zone))
+        put_marker((region, block_x, block_y, longitude, latitude,
+                    did, category, zone))
+    print('geo positions merged: %d markers' % len(markers), file=sys.stderr)
+    for region, block_x, block_y, longitude, latitude, did, category, zone, profession \
+            in map_note_rows(client, records):
+        if profession:
+            professions.add(profession)
+        put_marker((region, block_x, block_y, longitude, latitude,
+                    did, category, zone))
     print('map notes merged: %d markers' % len(markers), file=sys.stderr)
     rows = sorted(markers.values(), key=lambda row: (row[0], row[1], row[2],
                                                     row[5], row[3], row[4]))

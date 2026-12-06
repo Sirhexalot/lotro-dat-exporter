@@ -45,6 +45,7 @@ class Weenie:
 @dataclass
 class Landblock:
     cells: dict[int, int] = field(default_factory=dict)   # cell -> dungeon id
+    cell_positions: dict[int, object] = field(default_factory=dict)  # cell -> Position
     dungeon: int = 0                                     # block dungeon
     entities: list[Entity] = field(default_factory=list)
     links: list[Link] = field(default_factory=list)
@@ -117,7 +118,9 @@ def read_landblock(data: bytes, decoder) -> Landblock:
     if flags & 1:
         for _ in range(reader.tsize()):
             index = reader.u16()
-            read_position(reader)
+            cell_position = read_position(reader)
+            if cell_position is not None:
+                block.cell_positions[index] = cell_position
             cell_flags = reader.u32()
             reader.u32()             # cell mesh
             for _ in range(reader.u32()):
