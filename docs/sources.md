@@ -116,3 +116,51 @@ stale file.
 - `lotro-log-book/tools/gegenstand_luecken.py` – diagnostic report only.
 - `lotro-log-book/tools/build_ratwerte.py` – reads `items-stats.json`, a
   separate stat source (the stat curves belong to the item-stats stage).
+
+## Vendor (`vendors.json`)
+
+Sources: the vendor item export `vendor-items-2026-11-08/vendor-items.json`,
+`did-positions-2026-11-03/positions.jsonl`, `npcs-2026-11-03/raw.jsonl`, the
+Companion's `barters.xml`, the neutral `items.json` of this catalogue, and the
+place resolution `lotro_dat_exporter.catalogue.places` (landblocks, geoAreas,
+dungeons, the game's maps). Read by `lotro_dat_exporter.catalogue.vendors`.
+
+| Catalogue field | Source | Stored / derived |
+|---|---|---|
+| `id` | `vendors` key of the vendor export, the NPC label key, the barterer id | stored (eight-digit hex, `%08X`) |
+| `name` | `vendors[].n` (vendor); `lore/labels/<lang>/npc.xml` (pure barterer) | stored |
+| `type` | `vendor` = has a vendor entry; `both` = also in the barter source; `barter` = only in the barter source and has a localized name | derived |
+| `title` | `raw.jsonl` → NPC `OccupationTitle.texts` | stored (empty where the client names none) |
+| `barters` | member of the barter source (`tausch.json` / `barters.xml`) | derived; absent for a plain vendor |
+| `places[].region`, `.latitude`, `.longitude`, `.block` | `positions.jsonl` (coordinates rounded to 5 decimals, `instance == 0`) | stored (region is dropped for a resolved room, as the game has it) |
+| `places[].map_id` | `game_maps.GameMaps.attribute` per position; `null` when the map list has no landscape (`tier` 1) and for a room | derived |
+| `places[].place` | landblock (area/dungeon per block and cell) + `geoAreas.xml`/`dungeons.xml` labels | derived; absent when the name is a placeholder ("Unexplored Territory") |
+| `places[].chain` | ancestors of the area in `geoAreas.xml`, map id and tier from `maps_path` | derived; empty for a room (the client names no ancestors) |
+| `places[].room_picture`, `.pin` | dungeon `basemapId` → `maps/maps/maps.xml` frame, moved onto the recorded crop (`interiors_path`) | derived; only when the frame holds the position |
+| `stock` | `vendor-items.json` → `items` inverted to vendor → item ids, limited to the item catalogue | derived |
+| `barter.source` | which offer file was read (`tausch.json` / `barters.xml`) | derived |
+| `barter.offers` | `tausch.json` `vendors[].profiles[]` → `profiles[].offers`; `receive` limited to the item catalogue | stored (source order) |
+| `barter.profiles` | `tausch.json` → `profiles[].name` | stored |
+| `barter.names` | `tausch.json` → `names` | stored |
+| `sources` | sha256 of every input file | derived |
+
+Two inputs are map and barter material that is **not** part of the neutral layer
+yet and stay documented parameters, not catalogue fields:
+
+- `--maps` (`lotro-log-book/daten/karten.json`): map list with id, name and tier,
+  used for the place chain and to drop region overviews.
+- `--interiors` (`lotro-log-book/daten/innenkarten.json`): recorded crop boxes of
+  the exported room pictures.
+- `--barter` (`lotro-log-book/daten/tausch.json`): the offers from
+  `barters.xml`. Without the file only the barterer membership survives; a pure
+  barterer needs offers and then has no page.
+
+Places in the client's test areas (Eyes and Guard Tavern, "Test", "Mount Test
+Area") are marked by the place resolution and dropped; the two QA NPCs
+`7003E002`/`7003DFFE` disappear with their only place. Which stored item a site
+can show (a page, an icon, a search row) is the consumer's decision: the
+catalogue stores every item it names.
+
+Migrated: `lotro-log-book/build_haendler.py` (`daten/haendler.json`
+byte-identical). `lotro-log-book/tools/build_tauschwaren.py` still reads the
+website's `daten/items.json` for item names and visibility.

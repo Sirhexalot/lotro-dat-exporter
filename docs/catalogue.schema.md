@@ -86,6 +86,53 @@ profession/tier/category label maps and the item labels the recipes use.
 `recipe-edges.json` adds `result` and `ingredient` edges (41,488). Field table:
 [`sources.md`](sources.md).
 
+## Vendors
+
+`vendors.json` is the neutral vendor object (2,293 entries): 1,199 vendors,
+269 vendors that also barter and 825 pure barterers.
+
+```sh
+python3 -m lotro_dat_exporter.catalogue.vendors --output ~/.cache/llb-catalogue
+```
+
+One record per vendor id with readable fields:
+
+- `id`, `name` (DE/EN/FR), `type` (`vendor` / `both` / `barter`), `title`
+  (DE/EN/FR, empty where the client names no occupation), `barters` (only for a
+  vendor that appears in the barter source).
+- `places`: the recorded positions with the landblock that resolves them.
+  `region`, `latitude`, `longitude`, `block` (`[region, blockX, blockY, cell]`),
+  `map_id`, and where evidenced `place` (DE/EN/FR), `chain` (`id`, `tier`,
+  `name`, `map_id`, `map_tier`) and `room_picture` with `pin` (`x`, `y` in
+  percent). An unnameable place ("Unexplored Territory") stays without `place`;
+  a room has `map_id: null` and no `region`, because the client's landblock says
+  "inside".
+- `stock`: the item ids the vendor sells, as far as the item catalogue names
+  them.
+
+The barter relation is a section of its own, because a barterer can exist
+without a vendor entry and its offers are needed on item pages:
+
+```json
+"barter": {
+  "source": "tausch.json",
+  "offers": {"<vendor id>": [{"profile": "<id>", "give": [[id, qty]],
+                              "receive": [[id, qty]]}]},
+  "profiles": {"<profile id>": {"de": "...", "en": "...", "fr": "..."}},
+  "names": {"<item id>": {"de": "...", "en": "...", "fr": "..."}}
+}
+```
+
+`offers` holds every barter vendor of the source, in source order, including one
+without a page; `receive` is limited to items the catalogue names. A consumer
+filters the offers to the items it can show and sorts them. The full field table
+with its source is [`sources.md`](sources.md).
+
+`places.py` is the place resolution: landblock → area/room, the chain above it
+and the room picture with its pin. It keeps the behaviour of the website's
+`tools/zonen.py`; the catalogue's map list and the interior crop boxes are
+parameters, because that geometry is not part of the neutral layer yet.
+
 ## Area tree
 
 `area_tree` holds the path nodes in use (`region:Eriador`,

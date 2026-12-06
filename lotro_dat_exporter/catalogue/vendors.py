@@ -1,0 +1,441 @@
+"""Stage 2 for vendors: the client's vendors and barterers as neutral entities.
+
+A vendor page needs four things: the localized name, what it sells, the
+occupation the client names, and where it stands. This module joins them from
+
+- ``vendor-items.json``: which vendor sells which item (owner: DidVendor export),
+- ``positions.jsonl``: every recorded position of an NPC (DidGeoExport),
+- ``raw.jsonl`` of the NPC export: the localized occupation title,
+- ``barters.xml`` / ``tausch.json``: who barters and with which offers,
+- the item catalogue (``items.json``, neutral): which sold or bartered item the
+  catalogue names at all,
+- ``places.py``: the room or area a position stands in, from the client's
+  landblocks, with the chain above it and its interior picture.
+
+Two inputs are map and barter material that is **not** part of the neutral layer
+yet and therefore stay documented parameters:
+
+- ``maps``: the catalogue's map list (``daten/karten.json``) with map id, name
+  and tier for the place chain, and the tier to drop region overviews.
+- ``interiors``: the recorded crop boxes of the exported room pictures
+  (``daten/innenkarten.json``), so a pin lands on the cut-out.
+- ``barter``: the barter offers (``daten/tausch.json`` from ``barters.xml``).
+  Without the file the offers are rebuilt from ``barters.xml``.
+
+Nothing is guessed: a place without a landblock stays without a name, a vendor
+in the client's test areas is dropped, and an item the catalogue does not name
+is not stored. Which of the stored items a consumer can show (a page, an icon)
+is the consumer's decision.
+
+    python3 -m lotro_dat_exporter.catalogue.vendors \
+        --output ~/.cache/llb-catalogue
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path
+
+from . import places as place_resolution
+from .game_maps import DEFAULT_LORE, GameMaps
+from .places import DEFAULT_LANDBLOCKS_REPO
+
+SCHEMA = 1
+LANGUAGES = ('de', 'en', 'fr')
+PROJECT = Path.home() / 'Developer' / 'Lotro'
+WORLD = PROJECT / 'lotro-data'
+WEB_DATA = PROJECT / 'lotro-log-book' / 'daten'
+CATALOGUE = Path.home() / '.cache' / 'llb-catalogue'
+
+DEFAULT_VENDOR_ITEMS = WORLD / 'vendor-items-2026-11-08' / 'vendor-items.json'
+DEFAULT_POSITIONS = WORLD / 'did-positions-2026-11-03' / 'positions.jsonl'
+DEFAULT_NPCS = WORLD / 'npcs-2026-11-03' / 'raw.jsonl'
+DEFAULT_BARTERS = (Path.home() / 'Applications' / 'LOTRO-Companion-Test' / 'LotRO Companion'
+                   / 'app' / 'data' / 'lore' / 'barters.xml')
+DEFAULT_BARTER = WEB_DATA / 'tausch.json'
+DEFAULT_MAPS = WEB_DATA / 'karten.json'
+DEFAULT_INTERIORS = WEB_DATA / 'innenkarten.json'
+
+# QA-NPCs of the Bullroarer client. They are no live content and disappear
+# with their only place in the test tavern. Copies of real NPCs stand there
+# too; they keep their page and lose only the place (e.g. Relic of Umbar).
+TEST_VENDORS = {'7003E002', '7003DFFE'}
+
+
+def identifier(raw) -> str:
+    """A game id as the eight-digit identifier used across the catalogue."""
+    try:
+        return '%08X' % (int(raw) & 0xffffffff)
+    except (TypeError, ValueError):
+        return ''
+
+
+def load_json(path):
+    path = Path(path)
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def barterers_from_barters(path) -> set[str]:
+    """Barterer ids from ``barters.xml`` (fallback when no offer file exists).
+
+    Without an offer file the catalogue can name the barterers but not their
+    goods: the goods of the old narrow path came from the website's item
+    namespace, which is no catalogue source. A pure barterer needs goods, so it
+    stays out until an offer file exists.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return set()
+    text = path.read_text(encoding='utf-8', errors='ignore')
+    found = set()
+    for raw in re.findall(r'<barterer\b([^>]*)>', text):
+        attrs = dict(re.findall(r'(\w+)="([^"]*)"', raw))
+        if attrs.get('id'):
+            found.add(identifier(attrs['id']))
+    return found
+
+
+def vendor_stock(vendor_data, catalogue_items: set[str]) -> dict[str, list[str]]:
+    """Vendor id -> sorted item ids it sells, as far as the catalogue names them."""
+    rows: dict[str, list[str]] = {ident: [] for ident in vendor_data['vendors']}
+    for item, vendor_ids in (vendor_data.get('items') or {}).items():
+        item = str(item).upper()
+        if item not in catalogue_items:
+            continue
+        for vendor in vendor_ids:
+            vendor = str(vendor).upper()
+            if vendor in rows:
+                rows[vendor].append(item)
+    return {ident: sorted(set(items)) for ident, items in rows.items()}
+
+
+def barter_stock(tausch, barters_path, catalogue_items: set[str]):
+    """Barter vendors, their offers and the profile names.
+
+    Returns ``(offers_by_vendor, profiles, source)``. ``offers_by_vendor`` has an
+    entry for every barter vendor of the source, in source order - also for one
+    without any offer the catalogue can name and for one that gets no page. A
+    consumer filters the offers to what it can show and sorts them; the source
+    order is the tie-breaker.
+    """
+    offers_by_vendor: dict[str, list] = defaultdict(list)
+    if tausch:
+        profiles = tausch.get('profiles') or {}
+        for ident in (tausch.get('vendors') or {}):
+            offers_by_vendor[ident] = []
+        for ident, entry in (tausch.get('vendors') or {}).items():
+            for profile_id in entry.get('profiles') or []:
+                data = profiles.get(profile_id) or {}
+                for offer in data.get('offers') or []:
+                    allowed = [[item, quantity] for item, quantity in offer.get('receive') or []
+                               if item in catalogue_items]
+                    if not allowed:
+                        continue
+                    offers_by_vendor[ident].append({'profile': profile_id,
+                                                    'give': offer.get('give') or [],
+                                                    'receive': allowed})
+        names = {profile_id: (profiles.get(profile_id) or {}).get('name') or {}
+                 for entry in offers_by_vendor.values() for offer in entry
+                 for profile_id in [offer['profile']]}
+        return offers_by_vendor, names, 'tausch.json'
+    if barters_path is not None and Path(barters_path).is_file():
+        return ({ident: [] for ident in sorted(barterers_from_barters(barters_path))},
+                {}, 'barters.xml')
+    return {}, {}, None
+
+
+def barterer_names(barterers: set[str], lore: Path) -> dict[str, dict[str, str]]:
+    """Localized NPC labels of the barterers, keyed in decimal in the client."""
+    names = {language: {} for language in LANGUAGES}
+    if not barterers:
+        return names
+    for language in LANGUAGES:
+        path = Path(lore) / 'labels' / language / 'npc.xml'
+        if not path.is_file():
+            continue
+        for _, row in ET.iterparse(path, events=('end',)):
+            if row.tag == 'label' and row.get('value'):
+                ident = identifier(row.get('key'))
+                if ident in barterers:
+                    names[language][ident] = row.get('value').strip()
+            row.clear()
+    return names
+
+
+def positions_of(ids: set[str], positions_path, maps: GameMaps) -> dict[str, list[dict]]:
+    """Every recorded position of an NPC, with its landblock.
+
+    The block (region, block X, block Y) and the cell are what resolve the place
+    later: ``places.enrich()`` reads the area and the room from them.
+    """
+    result: dict[str, set[tuple]] = defaultdict(set)
+    if positions_path is not None and Path(positions_path).is_file():
+        with Path(positions_path).open(encoding='utf-8') as handle:
+            for line in handle:
+                row = json.loads(line)
+                if row.get('did') in ids and row.get('instance') == 0:
+                    if row.get('latitude') is not None and row.get('longitude') is not None:
+                        lat, lon = float(row['latitude']), float(row['longitude'])
+                        cell = int(str(row.get('cell') or '0'), 16)
+                        result[row['did']].add((int(row.get('region') or 0), lat, lon,
+                                                int(row.get('block_x') or 0),
+                                                int(row.get('block_y') or 0), cell))
+    out = {}
+    for ident in ids:
+        rows = []
+        for region, lat, lon, bx, by, cell in sorted(result.get(ident, ())):
+            rows.append({'region': region, 'lat': round(lat, 5), 'lon': round(lon, 5),
+                         'block': [region, bx, by, cell],
+                         'map': maps.attribute(lat, lon, region)})
+        out[ident] = rows
+    return out
+
+
+def place_to_catalogue(spot: dict) -> dict:
+    """A resolved place in readable field names."""
+    out = {}
+    if 'region' in spot:
+        out['region'] = spot['region']
+    out['latitude'] = spot['lat']
+    out['longitude'] = spot['lon']
+    out['block'] = spot['block']
+    out['map_id'] = spot.get('map')
+    if 'ort' in spot:
+        out['place'] = spot['ort']
+    if 'kette' in spot:
+        out['chain'] = [{'id': part['id'], 'tier': part['tier'], 'name': part['name'],
+                         'map_id': part.get('map'), 'map_tier': part.get('maptier')}
+                        for part in spot['kette']]
+    if 'bild' in spot:
+        out['room_picture'] = spot['bild']
+    if 'pin_x' in spot:
+        out['pin'] = {'x': spot['pin_x'], 'y': spot['pin_y']}
+    return out
+
+
+def place_to_source(place: dict) -> dict:
+    """Reverse for round-trip checks and tools that still read the old shape."""
+    out = {}
+    if 'region' in place:
+        out['region'] = place['region']
+    out['lat'] = place['latitude']
+    out['lon'] = place['longitude']
+    out['block'] = place['block']
+    out['map'] = place.get('map_id')
+    if 'place' in place:
+        out['ort'] = place['place']
+    if 'chain' in place:
+        out['kette'] = [{'id': part['id'], 'tier': part['tier'], 'name': part['name'],
+                         'map': part.get('map_id'), 'maptier': part.get('map_tier')}
+                        for part in place['chain']]
+    if 'room_picture' in place:
+        out['bild'] = place['room_picture']
+    if 'pin' in place:
+        out['pin_x'] = place['pin']['x']
+        out['pin_y'] = place['pin']['y']
+    return out
+
+
+def without_test_places(vendors: dict) -> dict:
+    """Leave out places in the client's test areas.
+
+    The Eyes and Guard Tavern (and the two test areas next to it) is shipped in
+    every client but only the Bullroarer server opens it. ``places.enrich()``
+    marks such places after resolving their landblock. A copy of a real NPC
+    stays as a page without a place; only a QA NPC disappears with its tavern
+    place.
+    """
+    result = {}
+    for ident, row in vendors.items():
+        spots = row.get('places') or []
+        clean = [place for place in spots if not place.get('testort')]
+        if spots and not clean and ident in TEST_VENDORS:
+            continue
+        row['places'] = clean
+        result[ident] = row
+    return result
+
+
+def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS,
+          npcs=DEFAULT_NPCS, barters=DEFAULT_BARTERS, items=None, barter=DEFAULT_BARTER,
+          maps=DEFAULT_MAPS, interiors=DEFAULT_INTERIORS, lore=DEFAULT_LORE,
+          landblocks_repo=DEFAULT_LANDBLOCKS_REPO) -> dict:
+    output = Path(output)
+    items_path = Path(items) if items is not None else output / 'items.json'
+    vendor_data = load_json(vendor_items)
+    if vendor_data is None:
+        raise FileNotFoundError('vendor export missing: %s' % vendor_items)
+    item_data = load_json(items_path)
+    if item_data is None:
+        raise FileNotFoundError('neutral item catalogue missing: %s' % items_path)
+    catalogue_items = set(item_data.get('items') or {})
+    vendors = vendor_data['vendors']
+    tausch = load_json(barter) or {}
+
+    stock = vendor_stock(vendor_data, catalogue_items)
+    offer_rows, profile_names, source = barter_stock(tausch, barters, catalogue_items)
+    barterers = set(offer_rows)
+    goods = {ident: {item for offer in rows for item, _ in offer['receive']}
+             for ident, rows in offer_rows.items()}
+    pure = {ident for ident in set(offer_rows) - set(vendors) if goods.get(ident)}
+    names = barterer_names(pure, lore)
+
+    raw = {}
+    if npcs is not None and Path(npcs).is_file():
+        for line in Path(npcs).read_text(encoding='utf-8').splitlines():
+            row = json.loads(line)
+            if row.get('id') in vendors:
+                raw[row['id']] = row
+
+    game = GameMaps(lore)
+    # Pure barterers stand in the position export too.
+    spots = positions_of(set(vendors) | pure, positions, game)
+    map_list = load_json(maps) or []
+    # A region overview (tier 1, e.g. Eriador) is no landscape: the map app does
+    # not open it, and its wide frame catches interior coordinates that really
+    # belong to a room (Thorin's Hall, unfinished client content). A pin on it
+    # would be invented.
+    known = {str(row['idx']) for row in map_list if (row.get('tier') or 0) != 1}
+    resolved = []
+
+    def place_rows(ident):
+        rows = [{**spot, 'map': spot['map'] if spot['map'] is not None
+                 and str(spot['map']) in known else None}
+                for spot in spots.get(ident, [])]
+        # The position export keys its records in decimal; the catalogue uses hex.
+        resolved.extend((int(ident, 16), row) for row in rows)
+        return rows
+
+    result = {}
+    for ident, vendor in vendors.items():
+        properties = (raw.get(ident) or {}).get('properties') or {}
+        occupation = properties.get('OccupationTitle') or {}
+        texts = occupation.get('texts') if isinstance(occupation, dict) else {}
+        row = {
+            'id': ident,
+            'name': vendor.get('n') or {},
+            'type': 'both' if ident in barterers else 'vendor',
+            'title': {language: (texts or {}).get(language, '') for language in LANGUAGES},
+            'places': place_rows(ident),
+            'stock': stock.get(ident) or [],
+        }
+        if ident in barterers:
+            row['barters'] = True
+        result[ident] = row
+    for ident in sorted(pure):
+        localized = {language: names[language].get(ident, '') for language in LANGUAGES}
+        if not any(localized.values()):
+            continue
+        result[ident] = {
+            'id': ident,
+            'name': localized,
+            'type': 'barter',
+            # No localized occupation in the client; empty instead of English.
+            'title': {language: '' for language in LANGUAGES},
+            'places': place_rows(ident),
+            'stock': [],
+        }
+
+    place_resolution.enrich(resolved, lore,
+                            maps_path=maps, interiors_path=interiors,
+                            landblocks_repo=landblocks_repo)
+    del resolved
+    result = without_test_places(result)
+    for row in result.values():
+        row['places'] = [place_to_catalogue(place) for place in row['places']]
+
+    return {
+        'schema': SCHEMA,
+        'kind': 'vendors',
+        'count': len(result),
+        'sources': _sources(vendor_items, positions, npcs, barters, items_path,
+                            barter, maps, interiors),
+        'vendors': result,
+        # The barter relation is its own entity: every barter vendor of the
+        # source with its offers in source order, including a barterer that has
+        # no page. A consumer filters the offers to the items it can show.
+        'barter': {
+            'source': source,
+            'offers': dict(offer_rows),
+            'profiles': dict(profile_names),
+            'names': (tausch.get('names') or {}) if tausch else {},
+        },
+    }
+
+
+def _sources(*paths) -> dict:
+    """sha256 per input file, so a catalogue names the state it was built from."""
+    out = {}
+    for path in paths:
+        if path is None:
+            continue
+        path = Path(path)
+        if path.is_file():
+            out[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return out
+
+
+def write(catalogue: dict, output) -> Path:
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / 'vendors.json'
+    temp = target.with_name(target.name + '.new')
+    with temp.open('w', encoding='utf-8') as handle:
+        json.dump(catalogue, handle, ensure_ascii=False, separators=(',', ':'))
+        handle.write('\n')
+    temp.replace(target)
+    return target
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--output', type=Path, default=CATALOGUE,
+                        help='catalogue directory (vendors.json is written here)')
+    parser.add_argument('--vendor-items', type=Path, default=DEFAULT_VENDOR_ITEMS)
+    parser.add_argument('--positions', type=Path, default=DEFAULT_POSITIONS)
+    parser.add_argument('--npcs', type=Path, default=DEFAULT_NPCS,
+                        help='raw.jsonl of the NPC export (occupation titles)')
+    parser.add_argument('--barters', type=Path, default=DEFAULT_BARTERS,
+                        help="Companion's barters.xml")
+    parser.add_argument('--items', type=Path, default=None,
+                        help='neutral item catalogue (default: <output>/items.json)')
+    parser.add_argument('--barter', type=Path, default=DEFAULT_BARTER,
+                        help='barter offers from barters.xml (daten/tausch.json)')
+    parser.add_argument('--maps', type=Path, default=DEFAULT_MAPS,
+                        help='map list for place chains (daten/karten.json)')
+    parser.add_argument('--interiors', type=Path, default=DEFAULT_INTERIORS,
+                        help='crop boxes of room pictures (daten/innenkarten.json)')
+    parser.add_argument('--lore', type=Path, default=DEFAULT_LORE)
+    parser.add_argument('--landblocks', type=Path, default=DEFAULT_LANDBLOCKS_REPO,
+                        help='landblocks.xml of the Companion checkout '
+                             '(default: the newest of checkout and lore folder)')
+    parser.add_argument('--still', action='store_true')
+    args = parser.parse_args()
+    catalogue = build(args.output, args.vendor_items, args.positions, args.npcs, args.barters,
+                      args.items, args.barter, args.maps, args.interiors, args.lore,
+                      args.landblocks)
+    target = write(catalogue, args.output)
+    if not args.still:
+        vendors = catalogue['vendors']
+        print('vendors: %d -> %s' % (catalogue['count'], target))
+        print('  with a place:', sum(bool(row['places']) for row in vendors.values()),
+              ' with a map:', sum(any(place['map_id'] is not None for place in row['places'])
+                                  for row in vendors.values()),
+              ' with a room:', sum(any(place.get('place') for place in row['places'])
+                                   for row in vendors.values()),
+              ' with a chain:', sum(any(place.get('chain') for place in row['places'])
+                                    for row in vendors.values()))
+        print('  with stock:', sum(bool(row['stock']) for row in vendors.values()),
+              ' barter vendors:', len(catalogue['barter']['offers']),
+              ' with offers:', sum(bool(rows) for rows in catalogue['barter']['offers'].values()))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
