@@ -3,16 +3,20 @@
 
 The item ids come from the client inventory (`inventory.tsv`): the classes that
 carry items are derived from the item ids themselves, never guessed. Names,
-descriptions and icons are read from the DAT; slot, category, armour/weapon type
-and recipe-like metadata are taken from the same item ids in Companion's item
-catalogue, which is itself extracted from the client. The script then resolves
-the stat curves and set membership.
+descriptions and icons are read from the DAT; slot, category, armour/weapon type,
+DPS, requirements and the other item metadata come from `items-meta.json`
+(`export_item_meta.py` + `catalogue/item_meta.py`), the stat curves from
+`progressions.json` (`export_progressions.py`) and the percentage flags from
+`stats.json` (`StatsExport.java` + `catalogue/stats.py`). Only set membership
+(`sets.xml`) and the localised stat labels still come from Companion's lore
+directory (`--lore`).
 
 Read-only. Writes a new directory with `items.json` and `manifest.json`.
 
 Usage:
     python3 export_items.py --client "<LOTRO>" --libraries "<jars>" \
-        --inventory ./full-dat-en-de-fr-2026-11-03/inventory.tsv \
+        --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
+        --item-meta ../lotro-data/items-meta.json \
         --lore "<Companion>/app/data/lore" --languages de en fr \
         --output ./items-2026-11-08
 """
@@ -49,16 +53,34 @@ def text_map(value):
     return {'en': single} if isinstance(single, str) and single.strip() else {}
 
 
-def parse_items_xml(path):
-    """id -> opening-tag attributes, from Companion's extracted item catalogue."""
-    text = path.read_text(encoding='utf-8')
-    rows = {}
-    for raw in re.findall(r'<item\b([^>]*)>', text):
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', raw))
-        key = attrs.get('key')
-        if key:
-            rows['%08X' % (int(key) & 0xffffffff)] = attrs
-    return rows
+def load_item_meta(path):
+    """id -> the same attribute view that items.xml offered."""
+    data = json.loads(Path(path).read_text(encoding='utf-8'))
+    out = {}
+    for entry in data['items']:
+        meta = {
+            'level': entry.get('item_level'),
+            'minLevel': str(entry['min_level']) if entry.get('min_level') else None,
+            'maxLevel': str(entry['max_level']) if entry.get('max_level') else None,
+            'icon': entry.get('icon'),
+            'category': entry.get('category'),
+            'slot': entry.get('slot'),
+            'armourType': entry.get('armour_type'),
+            'weaponType': entry.get('weapon_type'),
+            'damageType': entry.get('damage_type'),
+            'requiredClass': entry.get('required_class'),
+            'requiredProfession': entry.get('required_profession'),
+            'slots': entry.get('essence_slots'),
+            'quality': entry.get('quality'),
+            'scaling': 1 if entry.get('scaling') else None,
+        }
+        if entry.get('dps_text') is not None:
+            meta['dps'] = entry['dps_text']
+        if entry.get('max_damage') is not None:
+            meta['maxDamage'] = str(entry['max_damage'])
+        out['%08X' % entry['id']] = {key: value for key, value in meta.items()
+                                     if value is not None}
+    return out
 
 
 def parse_sets(path, labels_dir, languages):
@@ -99,14 +121,11 @@ def parse_sets(path, labels_dir, languages):
     return sets
 
 
-def parse_progressions(path):
-    text = path.read_text(encoding='utf-8')
-    out = {}
-    for ident, body in re.findall(r'<linearInterpolationProgression identifier="(\d+)"[^>]*>(.*?)</linearInterpolationProgression>', text, re.S):
-        points = [(int(x), float(y)) for x, y in re.findall(r'<point x="(\d+)" y="([^"]+)"/>', body)]
-        if points:
-            out[ident] = points
-    return out
+def load_progressions(path):
+    """decimal id -> [(level, value)], from the neutral progressions file."""
+    data = json.loads(Path(path).read_text(encoding='utf-8'))['progressions']
+    return {str(int(ident, 16)): [(int(x), float(y)) for x, y in points]
+            for ident, points in data.items()}
 
 
 def progression_value(points, level):
@@ -136,19 +155,12 @@ def parse_stat_labels(lore, languages):
     return labels
 
 
-def parse_stats(lore):
-    text = (lore / 'stats.xml').read_text(encoding='utf-8')
-    out = {}
-    for raw in re.findall(r'<stat\b([^>]*)/>', text):
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', raw))
-        ident = attrs.get('id')
-        if ident is None:
-            continue
-        out[ident] = {
-            'key': attrs.get('key') or attrs.get('legacyKey') or attrs.get('name') or ident,
-            'percent': attrs.get('isPercentage') == 'true',
-        }
-    return out
+def load_stats(path):
+    """stat id -> percent flag, from the neutral stats file."""
+    data = json.loads(Path(path).read_text(encoding='utf-8'))['stats']
+    return {str(entry['id']): {'key': entry.get('legacy_key') or entry['key'],
+                               'percent': bool(entry.get('percentage'))}
+            for entry in data}
 
 
 def reader_classpath(libraries):
@@ -288,6 +300,15 @@ def main():
     parser.add_argument('--libraries', type=Path, required=True)
     parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--lore', type=Path, required=True)
+    parser.add_argument('--item-meta', type=Path,
+                        default=Path.home() / 'Developer/Lotro/lotro-data/items-meta.json',
+                        help='neutral item metadata (export_item_meta.py)')
+    parser.add_argument('--progressions', type=Path,
+                        default=Path.home() / 'Developer/Lotro/lotro-data/progressions.json',
+                        help='neutral progressions (export_progressions.py)')
+    parser.add_argument('--stats', type=Path,
+                        default=Path.home() / 'Developer/Lotro/lotro-data/stats.json',
+                        help='neutral stats (StatsExport.java + catalogue/stats.py)')
     parser.add_argument('--languages', nargs='+', default=['de', 'en', 'fr'])
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--limit', type=int, help='only the first N ids (development test)')
@@ -295,7 +316,7 @@ def main():
     if args.output.exists():
         raise ValueError('Output directory already exists')
 
-    items_meta = parse_items_xml(args.lore / 'items.xml')
+    items_meta = load_item_meta(args.item_meta)
     inventory = {}
     with args.inventory.open(encoding='utf-8') as handle:
         for row in csv.reader(handle, delimiter='\t'):
@@ -313,8 +334,8 @@ def main():
     for set_id, entry in sets.items():
         for item in entry['i']:
             sets_by_item[item] = set_id
-    progressions = parse_progressions(args.lore / 'progressions.xml')
-    stats = parse_stats(args.lore)
+    progressions = load_progressions(args.progressions)
+    stats = load_stats(args.stats)
     labels = parse_stat_labels(args.lore, args.languages)
 
     args.output.mkdir(parents=True)

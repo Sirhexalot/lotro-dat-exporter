@@ -43,7 +43,7 @@ class ItemSetsTest(unittest.TestCase):
                 labels['%08X' % int(key)] = text
             differences = [ident for ident, text in labels.items()
                            if ident in by_id
-                           and text != (by_id[ident]['name'].get(lang) or '').split('\\n')[0]]
+                           and text != (by_id[ident]['name'].get(lang) or '').split('\n')[0]]
             self.assertEqual(differences, [], '%s names differ: %s' % (lang, differences[:3]))
 
 

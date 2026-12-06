@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 from pathlib import Path
 
 SCHEMA = 1
@@ -140,6 +141,16 @@ def category(props, tables, weapon_type, armour_type):
     return 'ITEM'
 
 
+def tier_of(props, tables):
+    overlay = props.get('Icon_Layer_OverlayDID')
+    if overlay is None:
+        return None
+    try:
+        return tables['tier_overlays'].index(overlay) + 1
+    except ValueError:
+        return None
+
+
 def essence_slots(props, tables, kind):
     """Essence slot setup as LOTRO Companion serialises it.
 
@@ -157,6 +168,62 @@ def essence_slots(props, tables, kind):
         return str(len(types))
     keys = tables['socket_type_keys']
     return ''.join(keys.get(str(value), '?') for value in types)
+
+
+def f32(value):
+    """Round to the 32-bit float arithmetic of the client."""
+    return struct.unpack('f', struct.pack('f', float(value)))[0]
+
+
+def java_round(value):
+    """Math.round(float): floor(x + 0.5) for positive values."""
+    return int(value + 0.5) if value >= 0 else -int(-value + 0.5)
+
+
+def java_float(value):
+    """The shortest decimal that round-trips, formatted like Float.toString."""
+    target = f32(value)
+    if target == 0:
+        return '0.0'
+    sign = '-' if target < 0 else ''
+    target = abs(target)
+    digits = exponent = None
+    for precision in range(0, 9):
+        text = '%.*e' % (precision, target)
+        if f32(float(text)) == target:
+            mantissa, exponent_text = text.split('e')
+            digits = mantissa.replace('.', '')
+            exponent = int(exponent_text)
+            break
+    position = exponent + 1
+    if -3 < exponent < 7:
+        if position <= 0:
+            text = '0.' + '0' * (-position) + digits
+        elif position >= len(digits):
+            text = digits + '0' * (position - len(digits)) + '.0'
+        else:
+            text = digits[:position] + '.' + digits[position:]
+        return sign + text
+    fraction = digits[1:] or '0'
+    return '%s%s.%sE%d' % (sign, digits[0], fraction, exponent)
+
+
+def weapon_dps(props, level, tables, dps_tables):
+    """Combat_DPS_LUT value at the quality/level, else the stored base DPS."""
+    table_id = props.get('Combat_DPS_LUT')
+    table = dps_tables.get('%08X' % int(table_id)) if table_id else None
+    if table is not None:
+        table_props = table.get('properties') or {}
+        level_for_dps = props.get('ItemAdvancement_CombatDPSLevel') or level
+        base = table_props.get('Combat_BaseDPSArray') or []
+        quality = props.get('Item_Quality')
+        factor = next((entry.get('Combat_DPSMod')
+                       for entry in table_props.get('Combat_QualityModArray') or []
+                       if entry.get('Combat_Quality') == quality), None)
+        if level_for_dps and 1 <= level_for_dps <= len(base) and factor is not None:
+            return f32(f32(base[level_for_dps - 1]) * f32(factor))
+    base_dps = props.get('Combat_BaseDPS')
+    return f32(base_dps) if base_dps else None
 
 
 def binding(props):
@@ -214,8 +281,16 @@ def item_level(props, tables, progressions, legendary):
     return min_scaled
 
 
-def build(source, progressions_path, output, tables_path=TABLES):
+def build(source, progressions_path, output, tables_path=TABLES, dps_tables_path=None,
+          field_icons_path=None):
     tables = json.loads(Path(tables_path).read_text(encoding='utf-8'))
+    dps_tables = {}
+    if dps_tables_path and Path(dps_tables_path).is_file():
+        dps_tables = json.loads(Path(dps_tables_path).read_text(encoding='utf-8'))['tables']
+    field_icons = {}
+    if field_icons_path and Path(field_icons_path).is_file():
+        field_icons = json.loads(
+            Path(field_icons_path).read_text(encoding='utf-8'))['icons']
     progressions = {}
     if progressions_path and Path(progressions_path).is_file():
         data = json.loads(Path(progressions_path).read_text(encoding='utf-8'))
@@ -242,6 +317,11 @@ def build(source, progressions_path, output, tables_path=TABLES):
         legendary = kind in ('LEGENDARY_WEAPON', 'LEGENDARY_WEAPON2',
                              'LEGENDARY_ITEM', 'LEGENDARY_ITEM2')
         level = item_level(props, tables, progressions, legendary)
+        if kind == 'ESSENCE':
+            # Essences may have a fixed minimum item level.
+            min_gem_level = props.get('Item_Socket_GemMinLevel')
+            if min_gem_level and (level is None or min_gem_level > level):
+                level = min_gem_level
         entry = {
             'id': ident,
             'name': {lang: remove_marks(text) or ''
@@ -260,25 +340,54 @@ def build(source, progressions_path, output, tables_path=TABLES):
             'unique': props.get('Inventory_Unique') == 1,
             'durability': props.get('Item_MaxStructurePoints'),
             'sturdiness': tables['sturdiness'].get(str(props.get('Item_DurabilityEnum'))),
-            'icon': icon_name(props),
+            'icon': icon_name(props) or (
+                str(field_icons['%08X' % ident]) if '%08X' % ident in field_icons else None),
             'armour_value': props.get('Item_Armor_Value'),
             'essence_slots': essence_slots(props, tables, kind),
+            'tier': tier_of(props, tables),
         }
         if weapon_type:
             entry['damage_type'] = tables['damage_type'].get(
                 str(props.get('Combat_DamageType')))
             variance = props.get('Combat_DamageVariance') or 0.0
             speed = props.get('Combat_WeaponSpeed') or 1
-            dps = props.get('Combat_BaseDPS') or 0.0
-            maximum = 2 * dps / (2 - variance) * speed if (2 - variance) else 0
-            entry['dps'] = dps
-            entry['max_damage'] = round(maximum) if dps else None
-            entry['min_damage'] = round(maximum * (1 - variance)) if dps else None
+            dps = weapon_dps(props, level, tables, dps_tables)
+            if dps:
+                maximum = f32(f32(f32(2 * dps) / f32(2 - variance)) * f32(speed))
+                minimum = f32(maximum * f32(1 - variance))
+                entry['dps'] = dps
+                entry['dps_text'] = java_float(dps)
+                entry['max_damage'] = java_round(maximum)
+                entry['min_damage'] = java_round(minimum)
         classes = props.get('Usage_RequiredClassList') or []
         keys = [tables['class_keys'].get(str(code)) for code in classes]
         keys = [key for key in keys if key]
         if keys:
             entry['required_class'] = ';'.join(keys)
+        elif props.get('Item_Class') == tables['essence_class']:
+            key = tables['tracery_class_by_socket'].get(
+                str(essence_socket_type(props)))
+            if key:
+                entry['required_class'] = key
+        races = props.get('Usage_RequiredRaces') or []
+        race_keys = [tables['race_keys'].get(str(code)) for code in races]
+        race_keys = [key for key in race_keys if key]
+        if race_keys:
+            entry['required_race'] = ';'.join(race_keys)
+        faction = props.get('Usage_RequiredFaction') or {}
+        faction_id = faction.get('Usage_RequiredFaction_DataID')
+        faction_tier = faction.get('Usage_RequiredFaction_Tier')
+        if faction_id and faction_tier:
+            entry['required_faction'] = '%d;%d' % (faction_id, faction_tier)
+        glory = props.get('Usage_MinGloryRank')
+        if glory and glory > 0:
+            entry['required_glory_rank'] = glory
+        effect = props.get('Usage_RequiredEffect')
+        if effect and effect > 0:
+            entry['required_effect'] = effect
+        trait = props.get('Usage_RequiredTrait')
+        if trait and trait > 0:
+            entry['required_trait'] = trait
         profession = props.get('Usage_RequiredCraftProfession')
         tier = props.get('Usage_RequiredCraftTier') or props.get('Usage_RequiredCraftProficiency')
         if profession:
@@ -312,8 +421,11 @@ def main():
     parser.add_argument('--source', type=Path, default=data / 'items-raw.jsonl')
     parser.add_argument('--progressions', type=Path, default=data / 'progressions.json')
     parser.add_argument('--output', type=Path, default=data / 'items-meta.json')
+    parser.add_argument('--dps-tables', type=Path, default=data / 'dps-tables.json')
+    parser.add_argument('--field-icons', type=Path, default=data / 'field-icons.json')
     args = parser.parse_args()
-    result = build(args.source, args.progressions, args.output)
+    result = build(args.source, args.progressions, args.output,
+                   dps_tables_path=args.dps_tables, field_icons_path=args.field_icons)
     print('items: %d -> %s' % (result['count'], args.output))
     return 0
 

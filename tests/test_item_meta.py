@@ -2,17 +2,10 @@
 
 Exact for every flat field (name, quality, slot, weapon/armour/damage type,
 binding, durability, sturdiness, unique, level range, profession, scaling).
-Four derived groups are still open and only bounded here; they belong to later
-stages:
-
-- requiredClass for traceries/essences (client class 235): the class comes from
-  the tracery entity, not the item record.
-- dps/minDamage/maxDamage of imbued legendary items: the value comes from the
-  quality/level DPS tables.
-- icon of resource fields: the client record carries no icon layers.
-- 41 bindings, 82 essence-recipe classes (300 -> 302 in the client), 11
-  legendary socket configurations and 6 level values differ between the lore
-  file and the current client.
+Everything is exact except a small set where the current client differs from
+the lore file (11 bindings, 82 essence-recipe classes 300 -> 302, 87 icons, 11
+legendary socket configurations, 6 tiers). The DPS/damage values, the tracery
+class requirements, the field icons and the item levels are exact.
 """
 import json
 import subprocess
@@ -31,11 +24,9 @@ LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
 
-# Upper bounds for the open groups, see the module docstring.
+# Upper bounds for client drift against the shipped lore file.
 OPEN_BOUNDS = {'class': 100, 'binding': 60, 'category': 20, 'slots': 20,
-               'minLevel': 10, 'level': 10, 'icon': 300,
-               'dps': 700, 'maxDamage': 700, 'minDamage': 700,
-               'requiredClass': 12500}
+               'minLevel': 10, 'tier': 10, 'icon': 100}
 
 
 class ItemMetaTest(unittest.TestCase):
@@ -53,7 +44,9 @@ class ItemMetaTest(unittest.TestCase):
                             '--inventory', str(INVENTORY), '--output', str(raw)],
                            check=True, stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL)
-            item_meta.build(raw, DATA / 'progressions.json', work / 'items-meta.json')
+            item_meta.build(raw, DATA / 'progressions.json', work / 'items-meta.json',
+                            dps_tables_path=DATA / 'dps-tables.json',
+                            field_icons_path=DATA / 'field-icons.json')
             cls.items = json.loads(
                 (work / 'items-meta.json').read_text(encoding='utf-8'))['items']
         cls.reference = {int(entry.get('key')): entry.attrib for entry in
@@ -97,9 +90,10 @@ class ItemMetaTest(unittest.TestCase):
                              str(item['min_level']) if item['min_level'] else None),
                 'level': (reference.get('level'),
                           str(item['item_level']) if item['item_level'] is not None else None),
+                'tier': (reference.get('tier'),
+                         str(item['tier']) if item.get('tier') else None),
                 'icon': (reference.get('icon'), item['icon']),
-                'dps': (reference.get('dps'),
-                        str(item['dps']) if item.get('dps') else None),
+                'dps': (reference.get('dps'), item.get('dps_text')),
                 'maxDamage': (reference.get('maxDamage'),
                               str(item['max_damage']) if item.get('max_damage') is not None else None),
                 'minDamage': (reference.get('minDamage'),

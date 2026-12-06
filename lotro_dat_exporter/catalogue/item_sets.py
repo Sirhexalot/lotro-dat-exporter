@@ -23,7 +23,8 @@ PVP_CLASS = 213
 def texts(value):
     if isinstance(value, dict) and 'texts' in value:
         raw = value.get('texts') or {}
-        return {lang: raw.get(lang) or raw.get('en') for lang in LANGUAGES}
+        return {lang: (raw.get(lang) or raw.get('en') or '').replace('\\n', '\n') or None
+                for lang in LANGUAGES}
     return {lang: None for lang in LANGUAGES}
 
 

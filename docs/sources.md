@@ -27,21 +27,33 @@ provenance.
 | `icon` | image-background-shadow-underlay, duplicate shadow/underlay dropped |
 | `dps`, `min_damage`, `max_damage` | `Combat_BaseDPS` and `Combat_Damage * (1 - variance)` |
 | `required_class`, `required_profession` | `Usage_RequiredClassList`, `Usage_RequiredCraft*` |
-| `essence_slots`, `scaling` | essence slot setup string, munging presence |
+| `essence_slots`, `scaling`, `tier` | essence slot setup string, munging presence, overlay tier |
+| `dps`, `dps_text` | quality/level DPS table (`Combat_DPS_LUT`), the text is the client's float |
+| `icon` (fallback) | `CraftRecipe_Field_*Icon` of the producing recipes (166 items) |
 
-All 152,100 ids match `items.xml`. Names, quality, slot, equipment category,
-weapon/armour/damage type, binding presence, durability, sturdiness, unique,
-level range, profession and scaling match exactly. Still open, all with the
-item count bounded in `tests/test_item_meta.py`:
+`export_item_meta.py` also writes the six DPS tables (`dps-tables.json`) and the
+field icon map (`field-icons.json`). `catalogue/item_meta.py` reproduces the
+client's 32-bit float arithmetic, so DPS and damage values equal the lore file
+digit for digit (`java_float`).
 
-- class requirement of traceries and essences (11,416): comes from the tracery
-  entity, not the item record;
-- DPS and damage of imbued legendary items (574): the value comes from the
-  quality/level DPS tables;
-- icon of 252 resource fields: the client record has no icon layers;
-- 151 items where the current client differs from the lore file (41 bindings,
-  82 essence-recipe classes 300 -> 302, 11 legendary socket setups, 6 levels,
-  11 categories/slots).
+All 152,100 ids match `items.xml`, and every field is equal except 197 items
+where the current client differs from the shipped lore file (87 icons, 82
+essence-recipe classes 300 -> 302, 11 legendary socket configurations, 11
+bindings, 6 tiers). `tests/test_item_meta.py` bounds those.
+
+`export_items.py` now takes `items-meta.json`, `progressions.json` and
+`stats.json` by default; `items.xml`, `progressions.xml` and `stats.xml` are no
+longer read. Two lore inputs remain for this script: `sets.xml` (set
+membership) and `labels/<lang>/stats.xml` (stat names).
+
+Against the lore-driven run the output changes only where the client is newer
+or the lore file was incomplete:
+
+- 11 items change category (`LEGENDARY_ITEM2` -> `ITEM`);
+- 1,607 items gain stat rows: their curves exist in the client (158 linear
+  curves and 4,369 array progressions the lore `progressions.xml` did not
+  carry);
+- everything else, including sets and the stat percentages, is byte-identical.
 
 ## Traits and trait trees (`traits.json`, `trait-trees.json`)
 
