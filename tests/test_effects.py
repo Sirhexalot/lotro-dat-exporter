@@ -38,7 +38,7 @@ class EffectsTest(unittest.TestCase):
                            json.loads((work / 'effects.json').read_text(encoding='utf-8'))['effects']}
 
     def test_names_match_the_lore_files(self):
-        self.assertEqual(len(self.effects), 1226)
+        self.assertEqual(len(self.effects), 1230)
         for name in ('sets.xml', 'traits.xml'):
             path = LORE / name
             if not path.is_file():

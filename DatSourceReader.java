@@ -62,7 +62,13 @@ public final class DatSourceReader {
             }
             List<String> fields = new ArrayList<>();
             for (Map.Entry<String,String> e : texts.entrySet()) fields.add(json(e.getKey())+":"+e.getValue());
-            return "{\"value\":" + value(p.getValue()) + ",\"texts\":{" + String.join(",",fields) + "}}";
+            String key = null;
+            if (info instanceof TableEntryStringInfo) {
+                TableEntryStringInfo tableInfo = (TableEntryStringInfo) info;
+                key = "key:" + tableInfo.getTableId() + ":" + tableInfo.getTokenId();
+            }
+            String keyField = (key == null) ? "" : ",\"key\":" + json(key);
+            return "{\"value\":" + value(p.getValue()) + ",\"texts\":{" + String.join(",",fields) + "}" + keyField + "}";
         }
         return value(p.getValue());
     }

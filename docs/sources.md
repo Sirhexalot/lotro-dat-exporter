@@ -114,7 +114,7 @@ Skill, effect and stat details of a trait (and the `specialEffect` entries of
 its stat provider) stay for the trait entity: the names need the skill and
 effect catalogues.
 
-## Item set names (`item-sets.json`)
+## Item sets (`item-sets.json`)
 
 Sources: the set directory properties at `0x79009869` (read as `70009869`,
 because the reader adds the properties offset) and the class 1824 set records;
@@ -122,21 +122,25 @@ because the reader adds the properties offset) and the class 1824 set records;
 LOTRO Companion: names containing `TBD` and PVP sets (`Set_TraitSet_Class`
 213) are dropped (2,226 records -> 2,223).
 
-| Field | Source | Stored / derived |
-|---|---|---|
-| `id` | set id | stored |
-| `name` | `Set_Name` per language | stored |
-| `level` / `required_level` / `max_level` | `Set_Level`, `Set_LevelRequired`, `Set_MaxPlayerLevel` | stored |
-| `description` | `Set_Description` | stored |
-| `icon` | `Set_Icon` | stored |
-| `members` | `Set_MemberList` | stored |
-| `bonuses` | `Set_ActiveCountDataList` -> count, mods, scripts | stored; stat key resolved through `stats.json` |
+| Field | Source |
+|---|---|
+| `id`, `name`, `level`, `required_level`, `max_level` | set id, `Set_Name` per language, `Set_Level*` |
+| `description`, `icon` | `Set_Description`, `Set_Icon` |
+| `members` | `Set_MemberList`, plus tracerys through `Item_PropertySet` (`SocketablesManager`) |
+| `bonuses` | `Set_ActiveCountDataList`: stats, special effects, effects, scripts |
 
-The base name (before the `\n(Max Level: …)` line) matches
-`labels/<lang>/itemsSets.xml` for all 2,223 sets in DE/EN/FR
-(`tests/test_item_sets.py`). Still open for the set entity itself: effect/skill
-mods are filtered out by the stat registry, 22 sets take their members from
-tracerys, and some descriptions are writer placeholders.
+The bonus entries reproduce the client's stat-provider rules
+(`DatStatUtils`, `StatUtils.fixStatValue`): operator codes 5/6/7/8 become
+SET/SUBSTRACT/ADD/MULTIPLY, constant values are scaled by 100 for percentage
+stats and by 60 for ICMR/ICPR/OCMR/OCPR, bit-field stats keep the
+`ValueWriter` form `(bit)`, a zero ADD value without modifiers leaves only its
+description override (`specialEffect`), and `Mod_DescriptionOverride` keeps
+both its label key and the localized texts. The `Set_EffectDataList` entries
+reference `effects.json`.
+
+All 2,223 sets match `sets.xml` in names, members, levels and bonuses; six sets
+differ only in a description-override marker (client `-` versus an empty key),
+where the display text is empty either way (`tests/test_item_sets.py`).
 
 ## Stats (`stats.json`)
 

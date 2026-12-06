@@ -33,8 +33,6 @@ def build(source, output):
     for ident, row in data['effects'].items():
         props = row.get('properties') or {}
         name = localized(props.get('Effect_Name'))
-        if not any(name.values()):
-            continue
         entry = {
             'id': int(ident, 16),
             'name': name,
