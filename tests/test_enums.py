@@ -21,7 +21,7 @@ class EnumExportTest(unittest.TestCase):
             self.skipTest('delta jars or reference not present')
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / 'enum-names.json'
-            subprocess.run([sys.executable, str(HERE / 'export_enums.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_enums.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--output', str(target)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

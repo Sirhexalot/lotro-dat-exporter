@@ -27,6 +27,15 @@ class GeoItem:
 
 
 @dataclass
+class GeoData:
+    """World positions, content layers and the per-quest entries."""
+
+    world: dict[int, list[Position]] = field(default_factory=dict)
+    layers: dict[int, dict[int, list[Position]]] = field(default_factory=dict)
+    achievements: list['AchievableGeoData'] = field(default_factory=list)
+
+
+@dataclass
 class AchievableGeoData:
     achievable_id: int
     data: dict[int, dict[int, list[GeoItem]]] = field(default_factory=dict)
@@ -45,23 +54,28 @@ class AchievableGeoData:
         return self.data.get(objective, {}).get(condition, [])
 
 
-def decode_geo_data(reader: Reader) -> list[AchievableGeoData]:
-    _read_position_map(reader)
+def decode_geo_data(reader: Reader) -> GeoData:
+    data = GeoData()
+    _read_position_map(reader, data)
     _read_genus_map(reader)
-    _read_content_layers(reader)
-    return _read_quest_entries(reader)
+    _read_content_layers(reader, data)
+    data.achievements = _read_quest_entries(reader)
+    return data
 
 
-def _read_position_map(reader: Reader):
+def _read_position_map(reader: Reader, data: GeoData):
     for _ in range(reader.tsize()):
-        reader.u32()
+        did = reader.u32()
         count = reader.u32()
         if count <= 0:
             continue
+        positions = data.world.setdefault(did, [])
         for _ in range(count):
-            read_position(reader)
+            position = read_position(reader)
             reader.u32()
             reader.u8()
+            if position is not None:
+                positions.append(position)
 
 
 def _read_genus_map(reader: Reader):
@@ -73,17 +87,19 @@ def _read_genus_map(reader: Reader):
             _read_u32_array(reader)
 
 
-def _read_content_layers(reader: Reader):
+def _read_content_layers(reader: Reader, data: GeoData):
     for _ in range(reader.tsize()):
-        reader.u32()
+        did = reader.u32()
         count = reader.u32()
         if count <= 0:
             continue
         for _ in range(count):
-            read_position(reader)
+            position = read_position(reader)
             reader.u32()
             reader.u8()
-            _read_u32_array(reader)
+            for layer in _read_u32_array(reader):
+                if position is not None:
+                    data.layers.setdefault(layer, {}).setdefault(did, []).append(position)
 
 
 def _read_u32_array(reader: Reader) -> list[int]:
@@ -159,3 +175,43 @@ def _position(position: Position) -> str:
                java_float32(position.x), java_float32(position.y),
                java_float32(position.z), java_float32(longitude),
                java_float32(latitude)))
+
+
+def positions_jsonl(data: GeoData) -> str:
+    """One line per position, world layer first, as `DidGeoExport` writes it."""
+    lines = _positions(data.world, 0)
+    for layer in sorted(data.layers):
+        lines.extend(_positions(data.layers[layer], layer))
+    return ''.join(line + '\n' for line in lines)
+
+
+def _positions(by_did: dict[int, list[Position]], layer: int) -> list[str]:
+    lines = []
+    for did in java_hash_map_order(list(by_did)):
+        for position in by_did[did]:
+            longitude, latitude = lon_lat(position)
+            lines.append('{"did":"%08X","layer":%d,"region":%d,"instance":%d,'
+                         '"cell":"%08X","block_x":%d,"block_y":%d,'
+                         '"longitude":%s,"latitude":%s}'
+                         % (did & 0xFFFFFFFF, layer, position.region,
+                            position.instance, position.cell & 0xFFFFFFFF,
+                            position.block_x, position.block_y,
+                            java_float32(longitude), java_float32(latitude)))
+    return lines
+
+
+def java_hash_map_order(keys: list[int]) -> list[int]:
+    """The order a Java HashMap iterates its keys in.
+
+    `ContentLayerGeoData.getDids()` returns `keySet()` unsorted, so the output
+    order is bucket order, not insertion or id order.
+    """
+    capacity = 16
+    while len(keys) > capacity * 3 // 4:
+        capacity *= 2
+    buckets: list[list[int]] = [[] for _ in range(capacity)]
+    for key in keys:
+        hashed = key & 0xFFFFFFFF
+        hashed ^= hashed >> 16
+        buckets[hashed & (capacity - 1)].append(key)
+    return [key for bucket in buckets for key in bucket]

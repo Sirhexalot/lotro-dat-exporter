@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+
+import _path  # noqa: F401  (repository root on sys.path)
 """Export crafting recipes with their results and ingredients from the DAT.
 
 Reads every class-1024 recipe from our own inventory, then resolves the item
@@ -9,7 +11,7 @@ already uses for map names.
 Read-only. Writes a new directory with `recipes.json` and a manifest.
 
 Usage:
-    python3 export_recipes.py --client "/path/to/LOTRO" --libraries "/path/to/jars" \
+    python3 exporters/export_recipes.py --client "/path/to/LOTRO" --libraries "/path/to/jars" \
         --export ./full-dat-en-de-fr-2026-11-03 \
         --lore "/path/to/lore" --languages de en fr --output ../rezeptexport-2026-11-06
 """

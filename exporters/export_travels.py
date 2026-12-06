@@ -10,13 +10,15 @@ the existing `DatSourceReader` to dump properties. Three passes:
 Writes one `travel-raw.json`; stage 2 (`lotro_dat_exporter.catalogue.travel`)
 turns it into the neutral travel entity.
 
-    python3 export_travels.py \
+    python3 exporters/export_travels.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --output ~/.cache/llb-travel-raw
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 import hashlib
@@ -28,7 +30,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 TRAVEL_NODE_CLASS = 1508
 NPC_CLASS = 1724
 PLACES_DID = '0E000004'

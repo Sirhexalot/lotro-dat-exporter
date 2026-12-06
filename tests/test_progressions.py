@@ -24,7 +24,7 @@ class ProgressionExportTest(unittest.TestCase):
             self.skipTest('jars, inventory or reference not present')
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / 'progressions.json'
-            subprocess.run([sys.executable, str(HERE / 'export_progressions.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_progressions.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--inventory', str(INVENTORY), '--output', str(target)],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

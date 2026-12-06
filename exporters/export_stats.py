@@ -4,11 +4,13 @@ The list lives at 1879048724; each entry names a property id, its key, its type
 and whether it is shown as a percentage. Names come from every installed
 language.
 
-    python3 export_stats.py \
+    python3 exporters/export_stats.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --output ../lotro-data/stats-raw.jsonl
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 from pathlib import Path

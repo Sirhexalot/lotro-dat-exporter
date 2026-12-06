@@ -1,3 +1,5 @@
+
+import _path  # noqa: F401  (repository root on sys.path)
 """Read-only consistency check; does not certify in-game availability or map accuracy."""
 import argparse
 import json

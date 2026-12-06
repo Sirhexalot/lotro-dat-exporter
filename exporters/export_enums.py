@@ -8,11 +8,13 @@ The tables are 587202585 (QuestCategory), 587202588 (AccomplishmentUITab),
 and 587202586 (SkillCategory). Names come from every installed language; entries
 without a string table keep their literal name.
 
-    python3 export_enums.py \
+    python3 exporters/export_enums.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --output ../lotro-data/enums/enum-names.json
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 from pathlib import Path

@@ -35,7 +35,7 @@ class TraitsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             raw = work / 'traits-raw.json'
-            subprocess.run([sys.executable, str(HERE / 'export_traits.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_traits.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--inventory', str(DATA / 'full-dat-en-de-fr-2026-11-03' / 'inventory.tsv'),
                             '--output', str(raw)], check=True,

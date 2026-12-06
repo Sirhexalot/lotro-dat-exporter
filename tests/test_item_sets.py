@@ -89,7 +89,7 @@ class ItemSetsTest(unittest.TestCase):
             self.skipTest('jars or stats not present')
         with tempfile.TemporaryDirectory() as folder:
             raw = Path(folder) / 'sets-raw.jsonl'
-            subprocess.run([sys.executable, str(HERE / 'export_item_sets.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_item_sets.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--output', str(raw)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

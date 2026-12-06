@@ -3,12 +3,14 @@
 The directory is properties at 0x7900020E (read as 7000020E, the reader adds
 the properties offset); `AdvTable_LevelTableList` holds the 12 class ids.
 
-    python3 export_classes.py \
+    python3 exporters/export_classes.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --output ../lotro-data/classes-raw.json
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 import json
@@ -17,7 +19,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 DIRECTORY_ID = '7000020E'
 
 

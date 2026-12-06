@@ -11,7 +11,7 @@ vendor sell lists and the published reward source index. Writes one JSON:
     daten/gegenstand-details.json
 
 Usage:
-    python3 export_item_details.py --output ../../lotro-log-book/daten/gegenstand-details.json
+    python3 exporters/export_item_details.py --output ../../lotro-log-book/daten/gegenstand-details.json
 """
 import argparse
 import html
@@ -20,7 +20,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 JEWELLERY = {'EAR', 'NECK', 'WRIST', 'FINGER', 'POCKET', 'LEFT_EAR', 'RIGHT_EAR',
              'LEFT_WRIST', 'RIGHT_WRIST', 'LEFT_FINGER', 'RIGHT_FINGER'}
 
@@ -47,7 +47,7 @@ def main():
     parser.add_argument('--items', type=Path, required=True, help='items.json of an export_items.py run')
     parser.add_argument('--recipes', type=Path, required=True, help='recipes.json of an export_recipes.py run')
     parser.add_argument('--vendors', type=Path, required=True, help='vendor-items.json of an export_vendor_items.py run')
-    parser.add_argument('--rewards', type=Path, default=HERE.parent.parent / 'lotro-log-book/web/belohnungen-de.js')
+    parser.add_argument('--rewards', type=Path, default=HERE.parent / 'lotro-log-book/web/belohnungen-de.js')
     parser.add_argument('--ids', type=Path, help='only these item IDs, one per line (e.g. the central G index)')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()

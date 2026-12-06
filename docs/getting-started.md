@@ -65,10 +65,10 @@ The export then runs. When it finishes, the target folder opens in Explorer.
 
 ## 5. Where is the export?
 
-In the same folder as `start.bat`, in a subfolder named after today's date:
+In the `out` folder next to `start.bat`, named after today's date:
 
 ```
-C:\LOTRO-Export\export-2026-12-06\
+C:\LOTRO-Export\out\export-2026-12-06\
 ```
 
 It contains:
@@ -131,12 +131,12 @@ sh start.sh
 ```
 
 `start.sh` looks for the client in the usual places, remembers the path in
-`client.txt` and exports to `export-YYYY-MM-DD`.
+`client.txt` and exports to `out/export-YYYY-MM-DD`.
 
 By hand, without the script:
 
 ```sh
-python3 export_sources.py \
+python3 exporters/export_sources.py \
   --client "/Applications/The Lord of the Rings Online" \
   --discover \
   --languages de en fr \

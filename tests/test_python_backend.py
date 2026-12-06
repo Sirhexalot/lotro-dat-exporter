@@ -15,7 +15,7 @@ JAVA_USERS = set()
 
 class NoJavaTest(unittest.TestCase):
     def test_only_documented_scripts_compile_java(self):
-        users = {path.name for path in HERE.glob('export_*.py')
+        users = {path.name for path in (HERE / 'exporters').glob('export_*.py')
                  if 'javac' in path.read_text(encoding='utf-8')}
         self.assertEqual(users, JAVA_USERS)
 
@@ -25,7 +25,7 @@ class NoJavaTest(unittest.TestCase):
                      'export_recipe_sources.py', 'export_rewards.py',
                      'export_travels.py', 'export_vendor_items.py']
         for name in converted:
-            text = (HERE / name).read_text(encoding='utf-8')
+            text = (HERE / 'exporters' / name).read_text(encoding='utf-8')
             self.assertIn('lotro_dat_exporter.dat.backend', text, name)
             self.assertNotIn('javac', text, name)
 

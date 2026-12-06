@@ -6,13 +6,15 @@ of key/value points) and 1389 (array progression, a dense
 tool reads both classes from the client inventory and writes one JSON with
 id -> [x, y] points.
 
-    python3 export_progressions.py \
+    python3 exporters/export_progressions.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --output ../lotro-data/progressions.json
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 import json
@@ -21,7 +23,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 PROGRESSION_CLASSES = (3918, 1389)
 
 

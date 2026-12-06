@@ -46,7 +46,7 @@ class WStateTest(unittest.TestCase):
         data_set = decode_wstate(self.archive.read(0x70019558), self.registry)
         instance = data_set.value_for_orphan()
         self.assertIsNotNone(instance)
-        achievements = instance.get(GEO_ATTRIBUTE)
+        achievements = instance.get(GEO_ATTRIBUTE).achievements
         self.assertGreater(len(achievements), 10000)
         self.assertIsInstance(achievements[0], AchievableGeoData)
         self.assertIn(0x70000003, [item.achievable_id for item in achievements])

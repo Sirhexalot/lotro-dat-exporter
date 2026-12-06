@@ -4,12 +4,14 @@ The directory record is properties at 0x79009869 (the record id itself, passed
 as 0x70009869 because DatSourceReader adds the properties offset); the set
 definitions are class 1824 records.
 
-    python3 export_item_sets.py \
+    python3 exporters/export_item_sets.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --output ../lotro-data/sets-raw.jsonl
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 import json
@@ -18,7 +20,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 DIRECTORY_ID = '70009869'
 SET_CLASS = 1824
 

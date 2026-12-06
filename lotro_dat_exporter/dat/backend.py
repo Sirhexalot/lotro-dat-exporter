@@ -128,7 +128,7 @@ class DatSource:
         if geo is None:
             raise ValueError('No geo data in record %08X' % record_id)
         return '{"id":%s,"class_index":2461,"properties":%s}' % (
-            json_string('%08X' % record_id), locations_json(geo))
+            json_string('%08X' % record_id), locations_json(geo.achievements))
 
     def places(self, record_id: int) -> str:
         """The client's named places table, as the backend writes it."""

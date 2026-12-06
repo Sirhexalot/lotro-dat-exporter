@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+
+import _path  # noqa: F401  (repository root on sys.path)
 """Export quest and deed rewards from our own DAT archives.
 
 Reads the reward tables every quest and deed points at
@@ -11,7 +13,7 @@ one `rewards.json` plus a manifest; it is written to a new directory and never
 merged into an existing export.
 
 Usage:
-    python3 export_rewards.py --client "/path/to/LOTRO" --libraries "/path/to/jars" \
+    python3 exporters/export_rewards.py --client "/path/to/LOTRO" --libraries "/path/to/jars" \
         --export ../full-dat-en-de-fr-2026-11-03 --labels "/path/to/lore/labels" \
         --languages de en fr --output ../rewards-2026-11-06
 
@@ -28,7 +30,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 ITEM_CLASSES = {795, 796, 797, 798, 799, 800, 801, 802, 803, 804, 805, 2814}
 TITLE_CLASS = 1470
 TRAIT_CLASSES = {1477, 1483}

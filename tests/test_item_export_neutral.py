@@ -21,7 +21,7 @@ INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
 
 class NeutralItemExportTest(unittest.TestCase):
     def test_the_script_reads_no_lore_file(self):
-        source = (HERE / 'export_items.py').read_text(encoding='utf-8')
+        source = (HERE / 'exporters' / 'export_items.py').read_text(encoding='utf-8')
         code = '\n'.join(line for line in source.splitlines()
                          if not line.lstrip().startswith('#'))
         self.assertNotIn('--lore', code)
@@ -40,7 +40,7 @@ class NeutralItemExportTest(unittest.TestCase):
             self.skipTest('jars or neutral inputs not present')
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / 'items'
-            subprocess.run([sys.executable, str(HERE / 'export_items.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_items.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--inventory', str(INVENTORY), '--limit', '40',
                             '--output', str(target)], check=True,

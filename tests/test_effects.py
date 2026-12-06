@@ -27,7 +27,7 @@ class EffectsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             raw = work / 'effects-raw.json'
-            subprocess.run([sys.executable, str(HERE / 'export_effects.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_effects.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--sets', str(DATA / 'sets-raw.jsonl'),
                             '--traits', str(DATA / 'traits-raw.json'),

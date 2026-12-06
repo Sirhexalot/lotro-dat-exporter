@@ -19,7 +19,7 @@ travel planner already use) and writes one JSON per run:
 Read-only. Nothing is written into the client.
 
 Usage:
-    python3 export_item_stats.py --lore "/path/to/lore" --output ../items-stats-2026-11-08
+    python3 exporters/export_item_stats.py --lore "/path/to/lore" --output ../items-stats-2026-11-08
 """
 import argparse
 import os

@@ -39,7 +39,7 @@ class ItemMetaTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             raw = work / 'items-raw.jsonl'
-            subprocess.run([sys.executable, str(HERE / 'export_item_meta.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_item_meta.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--inventory', str(INVENTORY), '--output', str(raw)],
                            check=True, stdout=subprocess.DEVNULL,

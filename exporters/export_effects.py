@@ -3,7 +3,7 @@
 Collects every effect id that sets and traits reference in their raw dumps and
 dumps the client records. More sources (items, skills) join here later.
 
-    python3 export_effects.py \
+    python3 exporters/export_effects.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --sets ../lotro-data/sets-raw.jsonl \
@@ -12,6 +12,8 @@ dumps the client records. More sources (items, skills) join here later.
 """
 from __future__ import annotations
 
+import _path  # noqa: F401  (repository root on sys.path)
+
 import argparse
 import json
 import tempfile
@@ -19,7 +21,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 
 
 def set_effect_ids(path):

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+
+import _path  # noqa: F401  (repository root on sys.path)
 """Where a recipe comes from: which vendor sells it, which barterer trades it.
 
 The game links a recipe to its recipe scroll: the scroll is an item with the
@@ -7,7 +9,7 @@ class 1619), barterers have profiles (`Barter_ItemListArray`, class 1943). This
 export walks those tables and writes one JSON with the sources per recipe.
 Read-only; nothing is written into the client.
 
-    python3 export_recipe_sources.py --client "<LOTRO>" --libraries "<jars>" \
+    python3 exporters/export_recipe_sources.py --client "<LOTRO>" --libraries "<jars>" \
         --recipes rezepte-2026-11-06 --output recipe-sources-2026-11-06
 
 Not covered: the LOTRO Store, guild recipes and quests that grant a recipe
@@ -23,7 +25,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 # Companion lore folder; override with --lore or LOTRO_LORE.
 LORE = Path(os.environ['LOTRO_LORE']) if os.environ.get('LOTRO_LORE') else None
 CHUNK = 5000

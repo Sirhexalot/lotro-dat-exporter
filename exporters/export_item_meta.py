@@ -4,13 +4,15 @@ The ids come from the client inventory, restricted to the classes the item
 loader handles (see `TRAIT`/`ITEM_CLASSES`). One JSON record per item, full
 property set, so later stages can add fields without another DAT run.
 
-    python3 export_item_meta.py \
+    python3 exporters/export_item_meta.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --output ../lotro-data/items-raw.jsonl
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 import json
@@ -19,7 +21,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import write_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 ITEM_CLASSES = (794, 795, 796, 797, 798, 799, 802, 803, 804, 805, 815, 1722,
                 2097, 2814, 3663, 3924, 4178)
 RECIPE_CLASS = 1024

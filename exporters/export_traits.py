@@ -4,13 +4,15 @@ Trait ids come from the client inventory (classes 1477, 1478, 1483, 1494, 2525,
 3438, 3509). The trait control record 0x7000025B lists the point-based trait
 trees per class nature; each tree is a class 3486 record.
 
-    python3 export_traits.py \
+    python3 exporters/export_traits.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --libraries "$HOME/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --output ../lotro-data/traits-raw.json
 """
 from __future__ import annotations
+
+import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 import json
@@ -19,7 +21,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records, source_for, virtue_map
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 TRAIT_CLASSES = (1477, 1478, 1483, 1494, 2525, 3438, 3509)
 CONTROL_ID = '7000025B'
 

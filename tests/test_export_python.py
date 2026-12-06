@@ -18,7 +18,7 @@ class PythonExportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / 'out'
             result = subprocess.run(
-                [sys.executable, str(HERE / 'export_sources.py'),
+                [sys.executable, str(HERE / 'exporters' / 'export_sources.py'),
                  '--client', str(CLIENT),
                  '--ids', str(SAMPLE),
                  '--languages', 'de',

@@ -74,13 +74,13 @@ if not defined LANGS set "LANGS=de en fr"
 
 rem --- target folder -------------------------------------------------
 for /f "delims=" %%d in ('%PY% -c "import datetime;print(datetime.date.today())"') do set "TODAY=%%d"
-set "OUT=export-!TODAY!"
-if exist "!OUT!" set "OUT=export-!TODAY!-!RANDOM!"
+set "OUT=out\export-!TODAY!"
+if exist "!OUT!" set "OUT=out\export-!TODAY!-!RANDOM!"
 
 echo.
 echo This takes one to three minutes and about 3 GB of disk space.
 echo.
-%PY% export_sources.py --client "!CLIENT!" --discover --languages !LANGS! --output "!OUT!"
+%PY% exporters\export_sources.py --client "!CLIENT!" --discover --languages !LANGS! --output "!OUT!"
 if errorlevel 1 (
     echo.
     echo The export failed. The reason is above.

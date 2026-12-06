@@ -1,7 +1,11 @@
 import json
+import sys
 from pathlib import Path
 import tempfile
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'exporters'))
+
 from export_sources import export, normalize
 
 

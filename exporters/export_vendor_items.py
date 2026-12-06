@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+
+import _path  # noqa: F401  (repository root on sys.path)
 """Which vendor sells which item: vendor sell lists from the client DAT.
 
 Companion's `vendors.xml` names the vendors and their sell-list ids; the lists
@@ -17,7 +19,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 CHUNK = 400
 
 

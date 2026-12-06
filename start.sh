@@ -29,7 +29,7 @@ fi
 printf '%s\n' "$CLIENT" > client.txt
 
 LANGS="${LOTRO_LANGUAGES:-de en fr}"
-OUT="export-$(date +%Y-%m-%d)"
+OUT="out/export-$(date +%Y-%m-%d)"
 if [ -e "$OUT" ]; then
     OUT="$OUT-$(date +%H%M%S)"
 fi
@@ -40,7 +40,7 @@ echo "Target:    $PWD/$OUT"
 echo
 
 # shellcheck disable=SC2086
-python3 export_sources.py --client "$CLIENT" --discover --languages $LANGS --output "$OUT"
+python3 exporters/export_sources.py --client "$CLIENT" --discover --languages $LANGS --output "$OUT"
 
 echo
 echo "Done. The export is in $PWD/$OUT"

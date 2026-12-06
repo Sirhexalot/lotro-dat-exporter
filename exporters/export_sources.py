@@ -1,9 +1,10 @@
 """Plugin-independent LOTRO source export, read straight from the client.
 
 Records, properties and texts are decoded in Python; normalization operates on
-raw JSONL, so a different backend could replace it. Only the class-2461 geo
-record still needs the Java decoder (`--libraries`).
+raw JSONL, so a different backend could replace it.
 """
+
+import _path  # noqa: F401  (repository root on sys.path)
 import argparse
 import datetime
 import hashlib
@@ -12,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 
 from lotro_dat_exporter.dat import DatArchive
@@ -88,6 +90,17 @@ def export(raw_path, output):
 
 
 
+def default_output() -> Path:
+    """`out/export-<date>`, with a counter when today's already exists."""
+    base = Path('out') / ('export-%s' % datetime.date.today().isoformat())
+    candidate = base
+    counter = 1
+    while candidate.exists():
+        counter += 1
+        candidate = base.with_name('%s-%d' % (base.name, counter))
+    return candidate
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client', type=Path, required=True)
@@ -97,10 +110,13 @@ def main():
     mode.add_argument('--ids', type=Path, help='One hexadecimal source ID per line; # comments allowed')
     mode.add_argument('--discover', action='store_true', help='Inventory client_gamelogic.dat and select quest/geography classes')
     parser.add_argument('--languages', nargs='+', choices=['de', 'en', 'fr'], default=['de'])
-    parser.add_argument('--output', type=Path, required=True, help='Must not exist')
+    parser.add_argument('--output', type=Path, default=None,
+                        help='Default: out/export-<date>, with a free name')
     args = parser.parse_args()
     try:
-        if args.output.exists():
+        if args.output is None:
+            args.output = default_output()
+        elif args.output.exists():
             raise ValueError('Output directory already exists')
         def source_stamp():
             paths = [args.client / 'client_gamelogic.dat', args.client / 'client_general.dat']
@@ -190,6 +206,7 @@ def main():
                 shutil.rmtree(publishing, ignore_errors=True)
                 raise
             print(json.dumps(report, ensure_ascii=False, indent=2))
+            print('Export written to %s' % args.output, file=sys.stderr)
     except (ValueError, OSError, json.JSONDecodeError) as error:
         parser.exit(1, 'Error: ' + str(error) + '\n')
 

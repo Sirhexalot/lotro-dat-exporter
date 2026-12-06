@@ -31,7 +31,7 @@ Nothing else: no Java, no Maven, no Companion installation, no database.
 python3 tools/dat_inventory.py --client "/path/to/LOTRO" > inventory.tsv
 
 # 2. export the supported catalogue for three languages
-python3 export_sources.py \
+python3 exporters/export_sources.py \
   --client "/path/to/LOTRO" \
   --discover \
   --languages en de fr \
@@ -45,20 +45,20 @@ be installed; a missing one fails before anything is written.
 
 | Script | Writes | Content |
 |---|---|---|
-| `export_sources.py` | `quests.json`, `deeds.json`, `areas.json`, `landmarks.json`, `locations.json`, `raw.jsonl`, `texts_<lang>.json`, `errors.json`, `manifest.json` | quests and deeds with objectives, prerequisites and text; geography; landmarks; every target position |
-| `export_rewards.py` | `rewards.json` | what quests and deeds grant: items, titles, virtues, traits, emotes |
-| `export_items.py` | `items.json` | items with names, categories, slots, requirements |
-| `export_item_details.py` | `item-details.json` | values, sources, vendors per item |
-| `export_item_sets.py` | `gegenstand-sets.json` | set membership and resolved bonuses |
-| `export_item_stats.py` | `items-stats.json` | stat values per item and item level |
-| `export_recipes.py` | `recipes.json` | recipes with ingredients, results and profession |
-| `export_recipe_sources.py` | `recipe-sources.json` | where a recipe can be obtained |
-| `export_vendor_items.py` | `vendor-items.json` | vendor stock |
-| `DidGeoExport.java` | `positions.jsonl` | where every NPC, creature and object stands |
-| `travel_export.py` | `reise-<lang>.json` | stable masters, routes and travel skills |
-| `validate_export.py` | report | accounting, coordinate and reference checks |
+| `exporters/export_sources.py` | `quests.json`, `deeds.json`, `areas.json`, `landmarks.json`, `locations.json`, `raw.jsonl`, `texts_<lang>.json`, `errors.json`, `manifest.json` | quests and deeds with objectives, prerequisites and text; geography; landmarks; every target position |
+| `exporters/export_rewards.py` | `rewards.json` | what quests and deeds grant: items, titles, virtues, traits, emotes |
+| `exporters/export_items.py` | `items.json` | items with names, categories, slots, requirements |
+| `exporters/export_item_details.py` | `item-details.json` | values, sources, vendors per item |
+| `exporters/export_item_sets.py` | `gegenstand-sets.json` | set membership and resolved bonuses |
+| `exporters/export_item_stats.py` | `items-stats.json` | stat values per item and item level |
+| `exporters/export_recipes.py` | `recipes.json` | recipes with ingredients, results and profession |
+| `exporters/export_recipe_sources.py` | `recipe-sources.json` | where a recipe can be obtained |
+| `exporters/export_vendor_items.py` | `vendor-items.json` | vendor stock |
+| `exporters/export_positions.py` | `positions.jsonl` | where every NPC, creature and object stands |
+| `exporters/travel_export.py` | `reise-<lang>.json` | stable masters, routes and travel skills |
+| `exporters/validate_export.py` | report | accounting, coordinate and reference checks |
 
-`export_sources.py --discover` walks the archive inventory and selects the
+`exporters/export_sources.py --discover` walks the archive inventory and selects the
 supported classes; it does not brute-force an ID range. `tools/dat_inventory.py`
 records what the archives actually contain, so a run can be explained.
 
@@ -85,7 +85,7 @@ python3 -m unittest -v test_export_sources
 A smoke test against an installed client, four sample IDs, a few seconds:
 
 ```sh
-python3 export_sources.py \
+python3 exporters/export_sources.py \
   --client "/path/to/LOTRO" \
   --ids sample-ids.txt \
   --languages de \
@@ -152,7 +152,7 @@ included. `raw.jsonl` is fully reproducible in Python; only `DidGeoExport`
 
 ## Python source backend (stage 4)
 
-`export_sources.py` no longer compiles or runs Java: records, properties and
+`exporters/export_sources.py` no longer compiles or runs Java: records, properties and
 texts come from `lotro_dat_exporter.dat`, and `--discover` uses the same Python
 inventory the tool writes. The other exporters read their records through the
 same backend: classes, effects, item metadata, item sets, items, progressions,
@@ -174,12 +174,12 @@ and the records themselves; `geo.py` decodes the geo payload.
 
 Verified on 06.12.2026 against the Java backend on the same client: the geo
 record is byte-identical (72 MB, 202,638 points) and the virtue map matches entry
-for entry (1,217). `locations.json` and `export_traits.py` no longer need Java.
+for entry (1,217). `locations.json` and `exporters/export_traits.py` no longer need Java.
 
 ## What is still Java
 
-`DidGeoExport.java` writes `positions.jsonl`, the position of every NPC,
-creature and object. `DatSourceReader.java` stays in the repository as the
+`exporters/export_positions.py` writes `positions.jsonl`, the position of every
+NPC, creature and object. `DatSourceReader.java` stays in the repository as the
 reference the parity test compiles; no exporter calls it any more.
 
 Both are the last Java pieces; everything the export scripts produce is decoded

@@ -34,7 +34,7 @@ class ClassesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             raw = work / 'classes-raw.json'
-            subprocess.run([sys.executable, str(HERE / 'export_classes.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_classes.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--output', str(raw)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

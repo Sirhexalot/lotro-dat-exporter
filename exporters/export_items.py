@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+
+import _path  # noqa: F401  (repository root on sys.path)
 """Export every item from the client DAT, one compact record per item.
 
 The item ids come from the client inventory (`inventory.tsv`): the classes that
@@ -13,7 +15,7 @@ from `item-sets.json` (`export_item_sets.py`). No Companion lore file is read.
 Read-only. Writes a new directory with `items.json` and `manifest.json`.
 
 Usage:
-    python3 export_items.py --client "<LOTRO>" --libraries "<jars>" \
+    python3 exporters/export_items.py --client "<LOTRO>" --libraries "<jars>" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
         --item-meta ../lotro-data/items-meta.json --languages de en fr \
         --output ./items-2026-11-08
@@ -30,7 +32,7 @@ from pathlib import Path
 
 from lotro_dat_exporter.dat.backend import read_records
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # repository root
 JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
 CHUNK = 1500
 
@@ -144,9 +146,8 @@ def load_stat_labels(path, languages):
     property (2881) was appended late there; here it stays in id order.
     """
     data = json.loads(Path(path).read_text(encoding='utf-8'))['stats']
-    tables = json.loads(Path(__file__).with_name('lotro_dat_exporter')
-                        .joinpath('catalogue', 'stats_tables.json')
-                        .read_text(encoding='utf-8'))
+    tables = json.loads((HERE / 'lotro_dat_exporter' / 'catalogue'
+                         / 'stats_tables.json').read_text(encoding='utf-8'))
     custom = [entry['id'] for entry in tables['custom']]
     by_id = {entry['id']: entry for entry in data}
     order = [ident for ident in custom if ident in by_id]

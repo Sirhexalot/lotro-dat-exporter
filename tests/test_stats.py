@@ -27,7 +27,7 @@ class StatsTest(unittest.TestCase):
             self.skipTest('jars or lore not present')
         with tempfile.TemporaryDirectory() as folder:
             raw = Path(folder) / 'stats-raw.jsonl'
-            subprocess.run([sys.executable, str(HERE / 'export_stats.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_stats.py'),
                             '--client', str(CLIENT), '--libraries', str(LIBRARIES),
                             '--output', str(raw)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

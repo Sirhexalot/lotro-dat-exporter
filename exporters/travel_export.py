@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+
+import _path  # noqa: F401  (repository root on sys.path)
 """Travel network from the client's lore data: stables, routes, travel skills.
 
 Source: the DAT-derived lore files shipped with LOTRO Companion
@@ -9,7 +11,7 @@ label files of the same build.
 
 Output: one compact JSON per language in the website's `daten/` folder.
 
-    python3 travel_export.py --lore "…/app/data/lore" --ziel ../../../lotro-log-book/daten
+    python3 exporters/travel_export.py --lore "…/app/data/lore" --ziel ../../../lotro-log-book/daten
 """
 import argparse
 import json
