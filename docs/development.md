@@ -50,7 +50,8 @@ be installed; a missing one fails before anything is written.
 | `exporters/export_items.py` | `items.json` | items with names, categories, slots, requirements |
 | `exporters/export_item_details.py` | `item-details.json` | values, sources, vendors per item |
 | `exporters/export_item_sets.py` | `gegenstand-sets.json` | set membership and resolved bonuses |
-| `exporters/export_item_stats.py` | `items-stats.json` | stat values per item and item level |
+| `exporters/export_item_stats.py` | `item-stats.json` | stat values and their curves per item |
+| `exporters/export_class_stats.py` | `class-stats.json` | class stat contributions (main stat) |
 | `exporters/export_recipes.py` | `recipes.json` | recipes with ingredients, results and profession |
 | `exporters/export_recipe_sources.py` | `recipe-sources.json` | where a recipe can be obtained |
 | `exporters/export_vendor_items.py` | `vendor-items.json` | vendor stock |

@@ -5,7 +5,7 @@ The exporter's `items-stats.json` already uses the import's symbolic stat keys
 two compact keys and keeps labels and manifest.
 
     python3 -m llb.catalogue.item_stats \
-        --source ~/Developer/Lotro/lotro-data/items-stats-2026-11-08/items-stats.json \
+        --source ~/Developer/Lotro/lotro-data/item-stats.json \
         --output ~/.cache/llb-catalogue
 """
 from __future__ import annotations
@@ -18,11 +18,19 @@ SCHEMA = 1
 
 
 def item_to_catalogue(record):
+    """Accepts the neutral export (`item_level`/`stats`/`curves`) and the old
+    compact one (`l`/`s`)."""
     out = {}
     if 'l' in record:
         out['item_level'] = record['l']
+    elif 'item_level' in record:
+        out['item_level'] = record['item_level']
     if 's' in record:
         out['stats'] = record['s']
+    elif 'stats' in record:
+        out['stats'] = record['stats']
+    if 'curves' in record:
+        out['curves'] = record['curves']
     return out
 
 
@@ -32,6 +40,8 @@ def item_to_source(record):
         out['l'] = record['item_level']
     if 'stats' in record:
         out['s'] = record['stats']
+    if 'curves' in record:
+        out['curves'] = record['curves']
     return out
 
 
@@ -61,7 +71,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data'
-                        / 'items-stats-2026-11-08/items-stats.json')
+                        / 'item-stats.json')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / '.cache/llb-catalogue')
     args = parser.parse_args()

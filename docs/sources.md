@@ -551,18 +551,44 @@ The MCP recipe index reads the finished `web/rezepte-<lang>.js`.
 
 ## Item stats (`item-stats.json`)
 
-Source: `items-stats-2026-11-08/items-stats.json`, read by
-`llb.catalogue.item_stats`.
+`export_item_stats.py` reads the item records' `Mod_Array` and writes every
+plain bonus with the curve behind it; `llb.catalogue.item_stats` passes the
+fields through as the catalogue copy.
 
 | Catalogue field | Source | Stored / derived |
 |---|---|---|
-| `item_level` | `l` | stored |
-| `stats` | `s` (`[stat key, value]`) | stored (exporter derives the values) |
-| `labels` | `labels` (per language) | stored |
+| item id | only items of `items-meta.json` | filtered |
+| `item_level` | root item level from `items-meta.json` | stored |
+| `stats` | `Mod_Array` entry with operator 7, no level range, no description override; value = linear curve at the item level, rounded | derived |
+| `curves` | the same entries with their progression id (`[key, progression id]`); armour appended last | derived |
+| `labels` | `stats.json` names per language for every stat key | stored |
+
+Armour comes from `Item_Armor_Value_Lookup_Table`. 92,224 items carry bonuses.
+Two limits of the old lore export are kept on purpose so the site data does not
+change: ranged bonuses (per-level curve ranges), overridden descriptions and
+non-linear curves stay out, as the old `items.xml` parser dropped them too.
+Against `items-stats-2026-11-08/items-stats.json` the result is field-identical
+except 17 high-level items whose client records point at other stat curves than
+the lore file (e.g. `70076EA3`: vitality 2851 today, 2500 in the lore file).
 
 Migrated: `build_ratwerte.py` (advisor values, equality ignoring the build
-timestamp) and `build_php_data.py`/`php_viewmodel.py` (`phpdata` identical in
-DE/EN/FR).
+timestamp; the 17 items show the client's newer values) and
+`build_php_data.py`/`php_viewmodel.py` (`phpdata` identical in DE/EN/FR).
+
+## Class stat contributions (`class-stats.json`)
+
+`export_class_stats.py` reads each class record's
+`AdvTable_DerivedStat_Configuration` and writes
+`classes[key].contributions` as `[source key, target key, factor]`. Source and
+target are the stat-type codes of the client's `DerivedStatType` enum, named
+the way Companion names them (`MIGHT`, `PHYSICAL_MASTERY`, `EVADE`, …); codes
+without a name and war-steed sources are dropped, as Companion drops them.
+Companion's implicit pairs (armour → mitigation, tactical mastery → outgoing
+healing) are its own knowledge and stay out.
+
+The pairs behind a class's main stat equal `statContribs.xml` for all 12
+classes; the advisor's derived main stat is identical
+(`tests/test_class_stats.py`).
 
 ### Item edges (`item-edges.json`)
 
