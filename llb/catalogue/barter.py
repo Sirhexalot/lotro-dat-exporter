@@ -143,6 +143,34 @@ def profile_names(profiles: dict, lore: Path = DEFAULT_LORE) -> None:
                            for language in LANGUAGES}
 
 
+def build_from_export(raw_path: Path, items_path: Path | None = None) -> dict:
+    """The barter stock from the client export (``exporters/export_barter.py``).
+
+    Prices that scale with a level keep their curve instead of a guessed number:
+    ``[item, None, table_id]``. Everything else is ``[item, quantity]``.
+    """
+    raw = json.loads(Path(raw_path).read_text(encoding='utf-8'))
+    # The client ships a "Test Bestower" barterer that Companion leaves out of
+    # its file; the same rule keeps the neutral data clean.
+    vendors = {ident: row for ident, row in raw['vendors'].items()
+               if not any(str(text).lower().startswith('test ')
+                          for text in (row.get('name') or {}).values())}
+    referenced = {profile for row in vendors.values() for profile in row['profiles']}
+    profiles = {ident: row for ident, row in raw['profiles'].items() if ident in referenced}
+    names = {}
+    if items_path is not None and Path(items_path).is_file():
+        catalogue = json.loads(Path(items_path).read_text(encoding='utf-8'))
+        items = catalogue.get('items') or {}
+        prices = {part[0] for profile in profiles.values()
+                  for offer in profile['offers'] for part in offer['give']}
+        for ident in prices:
+            row = items.get(ident) if isinstance(items, dict) else None
+            if row and isinstance(row.get('name'), dict):
+                names[ident] = row['name']
+    return {'schema': SCHEMA, 'source': 'client', 'vendors': vendors,
+            'profiles': profiles, 'names': names}
+
+
 def build(source: Path = DEFAULT_SOURCE, lore: Path = DEFAULT_LORE) -> dict:
     """The barter stock as one record: vendors, profiles and price names."""
     vendors, profiles = read(Path(source))

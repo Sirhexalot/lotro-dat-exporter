@@ -95,10 +95,12 @@ def vendor_stock(vendor_data, catalogue_items: set[str]) -> dict[str, list[str]]
     return {ident: sorted(set(items)) for ident, items in rows.items()}
 
 
-def barter_stock(source, lore: Path):
+def barter_stock(source, lore: Path, export: Path | None = None,
+                 items: Path | None = None):
     """The barter source: who barters, their profiles and the profile offers.
 
-    `barter.build()` reads the client's ``barters.xml``. Returns
+    `barter.build_from_export()` reads the client export when one is given,
+    `barter.build()` the client's ``barters.xml`` otherwise. Returns
     ``(vendors, profiles, item_names, source_name)``. ``vendors`` maps a vendor
     id to its profile ids in file order - with a repeated reference when the
     file has one, because that is what the file says. ``profiles`` maps a
@@ -106,9 +108,12 @@ def barter_stock(source, lore: Path):
     the goods exactly as stated (an item the catalogue does not name stays in
     the offer; a consumer drops what it cannot show).
     """
-    if source is None or not Path(source).is_file():
+    if export is not None and Path(export).is_file():
+        data = barter_source.build_from_export(Path(export), items)
+    elif source is not None and Path(source).is_file():
+        data = barter_source.build(Path(source), lore)
+    else:
         return {}, {}, {}, None
-    data = barter_source.build(Path(source), lore)
     vendors = {ident: list(entry.get('profiles') or []) for ident, entry in data['vendors'].items()}
     profiles = {ident: {'name': profile['name'], 'offers': profile['offers']}
                 for ident, profile in data['profiles'].items()}
@@ -230,7 +235,7 @@ def without_test_places(vendors: dict) -> dict:
 def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS,
           npcs=DEFAULT_NPCS, barters=DEFAULT_BARTERS, items=None,
           maps=DEFAULT_MAPS, interiors=DEFAULT_INTERIORS, lore=DEFAULT_LORE,
-          landblocks_repo=DEFAULT_LANDBLOCKS_REPO) -> dict:
+          landblocks_repo=DEFAULT_LANDBLOCKS_REPO, barter_export=None) -> dict:
     output = Path(output)
     items_path = Path(items) if items is not None else output / 'items.json'
     vendor_data = load_json(vendor_items)
@@ -243,7 +248,8 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
     vendors = vendor_data['vendors']
 
     stock = vendor_stock(vendor_data, catalogue_items)
-    barter_vendors, barter_profiles, price_names, source = barter_stock(barters, lore)
+    barter_vendors, barter_profiles, price_names, source = barter_stock(
+        barters, lore, barter_export, items)
     barterers = set(barter_vendors)
     goods = {ident: {item for profile_id in profile_ids
                      for offer in (barter_profiles.get(profile_id) or {}).get('offers') or []
@@ -369,7 +375,10 @@ def main() -> int:
     parser.add_argument('--npcs', type=Path, default=DEFAULT_NPCS,
                         help='raw.jsonl of the NPC export (occupation titles)')
     parser.add_argument('--barters', type=Path, default=DEFAULT_BARTERS,
-                        help="Companion's barters.xml")
+                        help="Companion's barters.xml (fallback)")
+    parser.add_argument('--barter-export', type=Path, default=None,
+                        help='barter-raw.json from exporters/export_barter.py; '
+                             'wins over --barters')
     parser.add_argument('--items', type=Path, default=None,
                         help='neutral item catalogue (default: <output>/items.json)')
     parser.add_argument('--maps', type=Path, default=DEFAULT_MAPS,
@@ -383,7 +392,8 @@ def main() -> int:
     parser.add_argument('--still', action='store_true')
     args = parser.parse_args()
     catalogue = build(args.output, args.vendor_items, args.positions, args.npcs, args.barters,
-                      args.items, args.maps, args.interiors, args.lore, args.landblocks)
+                      args.items, args.maps, args.interiors, args.lore, args.landblocks,
+                      args.barter_export)
     target = write(catalogue, args.output)
     if not args.still:
         vendors = catalogue['vendors']

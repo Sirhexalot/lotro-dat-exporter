@@ -54,8 +54,17 @@ def offer(entry: list) -> dict | None:
     parts = [part for part in entry if isinstance(part, dict)]
     if not parts:
         return None
-    prices = [[identifier(part.get('Barter_Item')), int(part.get('Barter_ItemQuantity') or 1)]
-              for part in parts[:-1] if part.get('Barter_Item')]
+    prices = []
+    for part in parts[:-1]:
+        item = part.get('Barter_Item')
+        if not item:
+            continue
+        table = part.get('Barter_ItemQuantity_LookupTable')
+        if table:
+            # The price grows with a level; the curve is kept, not a guessed number.
+            prices.append([identifier(item), None, identifier(table)])
+        else:
+            prices.append([identifier(item), int(part.get('Barter_ItemQuantity') or 1)])
     reward = parts[-1]
     if reward.get('Barter_ReputationFaction'):
         return {'give': prices,
