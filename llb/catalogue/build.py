@@ -837,8 +837,26 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                 narrative.append({'de': 'In den Spieldaten verzeichnete Gegnerstandorte.',
                                   'en': 'Enemy locations recorded in the game data.',
                                   'fr': 'Positions des ennemis indiquées dans les données du jeu.'}[locale])
-            if narrative or goals:
-                steps.append({'i': str(objective.get('Quest_ObjectiveIndex', '')), 'n': narrative, 'g': goals})
+            detections = []
+            for position, condition in enumerate(conditions):
+                landmarks = []
+                walk_events(condition, lambda event: landmarks.append(event)
+                            if event.get('QuestEvent_ID') == 21 and
+                            event.get('QuestEvent_LandmarkDID') else None)
+                for event in landmarks:
+                    detections.append([position, '%08X' % (int(event[
+                        'QuestEvent_LandmarkDID']) & 0xffffffff)])
+            if narrative or goals or detections:
+                step = {'i': str(objective.get('Quest_ObjectiveIndex', '')), 'n': narrative, 'g': goals}
+                if detections:
+                    required = next((value.get('Quest_CompletionConditionCount')
+                                     for value in conditions
+                                     if isinstance(value, dict) and
+                                     value.get('Quest_CompletionConditionCount')), 0)
+                    step['d'] = detections
+                    step['a'] = len(conditions)
+                    step['v'] = int(required or 0)
+                steps.append(step)
 
         indexes = {step['i'] for step in steps}
         targets, seen = [], set()

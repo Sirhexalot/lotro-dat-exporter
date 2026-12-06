@@ -113,6 +113,21 @@ A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in
   are not where the format predicts), so `cells` stays empty. This is the
   remaining piece before `zonen.bloecke()` can leave `landblocks.xml`.
 
+## Landmark detections (`catalogue-details-<language>.json`)
+
+A quest or deed objective can require a landmark detection (client event 21,
+`QuestEvent_LandmarkDID`). `llb/catalogue/build.py` keeps them per objective
+step as `detections` (`[condition position, landmark id]`) with `conditions`
+and `required`; `format.steps_to_json` passes them to the detail file, and the
+site's `write_landmark_map_shards` builds its progress shards from them instead
+of reading `quests.xml`/`deeds.xml`.
+
+- 893 objectives carry detections, 2,443 in total over 1,793 landmarks — the
+  same count as the lore files. Eight landmarks differ in the condition
+  position (the client's condition order shifts one step there); the goal
+  position used for character progress comes from the same catalogue, so page
+  and shard agree.
+
 ## Geo areas (`geo-areas.json`)
 
 The client's area records carry the whole hierarchy: regions (class 180,

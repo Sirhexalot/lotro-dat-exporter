@@ -70,7 +70,15 @@ def steps_to_json(steps):
             if 'c' in goal:
                 goal_out['count'] = goal['c']
             goals.append(goal_out)
-        out.append({'index': step['i'], 'text': list(step['n']), 'goals': goals})
+        entry = {'index': step['i'], 'text': list(step['n']), 'goals': goals}
+        if step.get('d'):
+            # Landmark detections of this objective: [condition position,
+            # landmark id]; `conditions`/`required` decide whether the goal
+            # needs every condition.
+            entry['detections'] = step['d']
+            entry['conditions'] = step.get('a')
+            entry['required'] = step.get('v')
+        out.append(entry)
     return out
 
 
