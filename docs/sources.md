@@ -98,6 +98,21 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Landblock rooms (`landblock-rooms.json`)
+
+A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in
+`client_cell_<region>.dat`) names the room of the block in its trailing
+`Dungeon_DID` property. The record mixes cells, entities and weenies, so
+`exporters/export_landblock_rooms.py` finds that property by its signature
+(`property id 1573, echo, value`) behind the cell section and keeps its value.
+
+- 1,302 blocks carry a room; the block count matches the room blocks of
+  `landblocks.xml` (1,255 with a block room plus the cell-only cases).
+- The per-cell rooms are **not** exported yet: in some blocks the cell list sits
+  behind a section the parser does not skip (the cell floats of block 1/96/116
+  are not where the format predicts), so `cells` stays empty. This is the
+  remaining piece before `zonen.bloecke()` can leave `landblocks.xml`.
+
 ## Geo areas (`geo-areas.json`)
 
 The client's area records carry the whole hierarchy: regions (class 180,
