@@ -4,6 +4,21 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Progressions (`progressions.json`)
+
+Source: the client's class 3918 records with a
+`LinearInterpolatingProgression_Array`; `export_progressions.py` selects the
+class from the inventory and writes id -> points.
+
+| Field | Source | Stored / derived |
+|---|---|---|
+| progression id | record id | stored |
+| point | `LinearInterpolatingProgression_Key`, `..._Value` | stored |
+
+1,748 curves, of which all 1,590 of the old `progressions.xml` match field by
+field (the other 158 are additional client curves). `tests/test_progressions.py`
+repeats the comparison when client, jars and reference are present.
+
 ## Enum labels (`enums/enum-names.json`)
 
 Source: the client's enum tables 587202585 (`QuestCategory`), 587202588
