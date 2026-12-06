@@ -33,6 +33,9 @@ import unicodedata
 from pathlib import Path
 
 from .game_maps import DEFAULT_LORE
+
+# The neutral area hierarchy, written by `llb.catalogue.geo_areas`.
+AREAS_FILE = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'geo-areas.json')
 from .names import clean_name
 
 LANGUAGES = ('de', 'en', 'fr')
@@ -142,7 +145,7 @@ def fold(text: str) -> str:
     return re.sub(r'[^a-z0-9]+', '', text.lower())
 
 
-def zones(lore: Path = DEFAULT_LORE, maps_path=None) -> dict[int, dict]:
+def zones(lore: Path = DEFAULT_LORE, maps_path=None, areas_path=None) -> dict[int, dict]:
     """Zone id -> ``{"kind": ..., "name": {...}, "chain": [{...}]}``.
 
     Only zones with a usable name are kept. The name is the one the client
@@ -154,48 +157,23 @@ def zones(lore: Path = DEFAULT_LORE, maps_path=None) -> dict[int, dict]:
     chain stays empty and the page falls back to the recorded region.
     """
     lore = Path(lore)
+    daten = json.loads((Path(areas_path) if areas_path else AREAS_FILE).read_text(
+        encoding='utf-8'))
     arten: dict[int, str] = {}
-    roh: dict[int, str] = {}
-    eltern: dict[int, int | None] = {}
-    art_je_id: dict[int, str] = {}
-    for treffer in re.finditer(r'<(region|territory|area)\b([^>]*)>',
-                               (lore / 'geoAreas.xml').read_text(encoding='utf-8')):
-        felder = dict(re.findall(r'(\w+)="([^"]*)"', treffer.group(2)))
-        if 'id' not in felder:
-            continue
-        ident = int(felder['id'])
-        art_je_id[ident] = treffer.group(1)
-        eltern[ident] = int(felder['parentId']) if felder.get('parentId') else None
-        roh.setdefault(ident, felder.get('name', ''))
-        if treffer.group(1) != 'area':
-            continue
-        arten[ident] = 'area'
-        roh[ident] = felder.get('name', '')
-    for treffer in re.finditer(
-            r'<dungeon id="(\d+)" name="([^"]*)"',
-            (lore / 'dungeons.xml').read_text(encoding='utf-8')):
-        ident = int(treffer.group(1))
-        arten.setdefault(ident, 'dungeon')
-        roh.setdefault(ident, treffer.group(2))
-
-    # All names, so the ancestors of an area can be named as well.
     alle: dict[int, dict[str, str]] = {}
-    for sprache in LANGUAGES:
-        for datei in ('geoAreas', 'dungeons'):
-            pfad = lore / 'labels' / sprache / (datei + '.xml')
-            if not pfad.is_file():
-                continue
-            for treffer in re.finditer(r'<label key="(\d+)" value="([^"]*)"',
-                                       pfad.read_text(encoding='utf-8')):
-                ident = int(treffer.group(1))
-                if ident in art_je_id or ident in arten:
-                    alle.setdefault(ident, {})[sprache] = treffer.group(2)
-    namen: dict[int, dict[str, str]] = {}
-    for ident in arten:
-        eintrag = namen.setdefault(ident, {})
-        quellen = (alle.get(ident) or {},)
-        for sprache in LANGUAGES:
-            eintrag[sprache] = (quellen[0].get(sprache) or roh.get(ident, ''))
+    eltern: dict[int, int | None] = {}
+    for bucket, art in (('regions', None), ('territories', None),
+                        ('areas', 'area'), ('dungeons', 'dungeon')):
+        for ident, eintrag in daten[bucket].items():
+            if art:
+                arten[int(ident)] = art
+            alle[int(ident)] = eintrag['name']
+    for ident, eintrag in daten['areas'].items():
+        eltern[int(ident)] = int(eintrag['territory']) if eintrag.get('territory') else None
+    for ident, eintrag in daten['territories'].items():
+        eltern[int(ident)] = int(eintrag['region']) if eintrag.get('region') else None
+    namen: dict[int, dict[str, str]] = {ident: dict(texte)
+                                        for ident, texte in alle.items()}
 
     karten = map_infos(maps_path)
     ergebnis: dict[int, dict] = {}
@@ -211,8 +189,8 @@ def zones(lore: Path = DEFAULT_LORE, maps_path=None) -> dict[int, dict]:
                            for sprache in LANGUAGES}
             if any(vater_texte.values()):
                 stufe = 2 if tiefe == 0 else 1
-                zuordnung = karten.get((stufe, fold(alle.get(vater, {}).get('en')
-                                                    or roh.get(vater, ''))))
+                zuordnung = karten.get((stufe, fold(
+                    (alle.get(vater) or {}).get('en') or '')))
                 kette.insert(0, {'id': vater, 'tier': stufe,
                                  'name': vater_texte,
                                  'map': zuordnung[0] if zuordnung else None,

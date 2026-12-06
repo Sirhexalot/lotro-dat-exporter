@@ -98,6 +98,21 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Geo areas (`geo-areas.json`)
+
+The client's area records carry the whole hierarchy: regions (class 180,
+`Area_RegionID`), territories (692, `Area_Region`), areas (690,
+`Area_Territory`) and rooms (691, `Dungeon_Name`, `Dungeon_MapData`).
+`llb.catalogue.geo_areas` writes them with their DE/EN/FR names; the client
+escapes line breaks in room names (`Name\nSubtitle`), stored as a real line.
+
+- 5 regions, 86 territories, 679 areas and 1,324 rooms.
+- Territories and areas match `geoAreas.xml` in id, parent and name; the rooms
+  match `dungeons.xml` in name (test). Two regions of the lore file (3 and 14)
+  have no record in this client build.
+- The room's basemap is one indirection deeper (`Dungeon_MapData` ->
+  `UI_Map_GameMap` -> `UI_Map_MapImage`) and stays with the interior maps.
+
 ## Disenchanting (`disenchantments.json`)
 
 Every item record can carry `Item_Disenchant_Component_Result` with
@@ -537,8 +552,9 @@ stale file.
 
 Sources: the vendor item export `vendor-items-2026-11-08/vendor-items.json`,
 `did-positions-2026-11-03/positions.jsonl`, `npcs-2026-11-03/raw.jsonl`, the
-Companion's `barters.xml`, the neutral `items.json` of this catalogue, and the
-place resolution `llb.catalogue.places` (landblocks, geoAreas,
+client barter export (`barter-raw.json`; `barters.xml` as fallback), the neutral
+`items.json` of this catalogue, and the place resolution `llb.catalogue.places`
+(landblocks, geoAreas,
 dungeons, the game's maps). Read by `llb.catalogue.vendors`.
 
 | Catalogue field | Source | Stored / derived |
@@ -554,11 +570,11 @@ dungeons, the game's maps). Read by `llb.catalogue.vendors`.
 | `places[].chain` | ancestors of the area in `geoAreas.xml`, map id and tier from `maps_path` | derived; empty for a room (the client names no ancestors) |
 | `places[].room_picture`, `.pin` | dungeon `basemapId` → `maps/maps/maps.xml` frame, moved onto the recorded crop (`interiors_path`) | derived; only when the frame holds the position |
 | `stock` | `vendor-items.json` → `items` inverted to vendor → item ids, limited to the item catalogue | derived |
-| `barter.source` | name of the offer file read | derived |
-| `barter.vendors` | `barters.xml` `<barterer>` → profile references, in file order | stored |
-| `barter.profiles[].name` | `barters.xml` profile name, translated through `lore/labels/<lang>/barterers.xml` (English falls back to the file's name) | stored |
-| `barter.profiles[].offers` | `barters.xml` `<barterProfile>` → `<barterEntry>` (`give`, `receive`; a rare `<receiveReputation>` stays out of the neutral offers) | stored (definition order) |
-| `barter.names` | `lore/labels/<lang>/items.xml` for every price item a profile asks for | stored |
+| `barter.source` | `client` for the export, `barters.xml` for the fallback | derived |
+| `barter.vendors` | client export NPC `Barter_ProfileArray` → profile ids, in file order (`barters.xml` `<barterer>` in the fallback) | stored |
+| `barter.profiles[].name` | client `Barter_Profile_Name` (DE/EN/FR); `barters.xml` name + `lore/labels/<lang>/barterers.xml` in the fallback | stored |
+| `barter.profiles[].offers` | client `Barter_ItemListArray` (prices first, the reward last; a curve price keeps `[item, null, table]`); `barters.xml` `<barterProfile>` → `<barterEntry>` in the fallback | stored (definition order) |
+| `barter.names` | neutral `items.json` for every price item a profile asks for; `lore/labels/<lang>/items.xml` in the fallback | stored |
 | `sources` | sha256 of every input file | derived |
 
 Two inputs are map material that is **not** part of the neutral layer yet and
@@ -569,9 +585,9 @@ stay documented parameters, not catalogue fields:
 - `--interiors` (`lotro-log-book/daten/innenkarten.json`): recorded crop boxes of
   the exported room pictures.
 
-The barter offers are built inside the package from the client's `barters.xml`
-(`llb.catalogue.barter`, the moved `tools/tausch.py`), with the
-Companion repository checkout as default (`--barters` overrides it). No website
+The barter offers are built inside the package from the client export
+(`llb.catalogue.barter`, `build_from_export`) or, as a fallback, from the
+Companion's `barters.xml` (`--barters` overrides the default). No website
 file is read. A barterer without offers keeps its membership; a pure barterer
 needs goods, so it only exists with an offer file.
 
