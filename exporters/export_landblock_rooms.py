@@ -22,127 +22,15 @@ from pathlib import Path
 
 from llb.dat.archive import DatArchive
 from llb.dat.backend import source_for
-from llb.dat.properties import PropertiesSet, Reader, read_position
+from llb.dat.landblock import read_landblock
 
 BLOCK_INFO_BASE = 0x80200000
 
 
-def read_array(reader):
-    count = reader.u32()
-    return [reader.u16() for _ in range(count)]
-
-
-def read_array(reader):
-    count = reader.u32()
-    return [reader.u16() for _ in range(count)]
-
-
-def read_properties(reader, decoder):
-    return decoder._read_set(reader)
-
-
-def read_entity(reader, decoder):
-    """One static entity: flags decide which fields follow (EntityDescLoader)."""
-    flags = reader.u32()
-    if flags & 1:
-        reader.u32()                 # did
-    if flags & 2:
-        reader.u32()                 # type (enum)
-    if flags & 4:
-        reader.u64()                 # iid
-    if flags & 8:
-        reader.u32()                 # physics object
-    if flags & 16:
-        for _ in range(7):           # position and rotation
-            reader.f32()
-    if flags & 32:
-        for _ in range(3):           # other vector
-            reader.f32()
-    if flags & 128:
-        read_properties(reader, decoder)
-    if flags & 64:
-        reader.u32()                 # unknown
-    if flags & 256:
-        reader.pascal()              # name
-    if flags & 512:
-        for _ in range(reader.vle()):
-            reader.u32()             # referenced dids
-
-
-def read_link(reader, decoder):
-    reader.pascal()                  # world builder name
-    reader.u64()                     # iid
-    reader.u64()                     # to
-    reader.u64()                     # from
-    reader.u32()                     # link type
-    read_properties(reader, decoder)
-    if reader.u8():                  # cross-landblock link
-        for _ in range(4):
-            reader.u32()
-
-
 def parse_rooms(data, decoder):
-    """(block dungeon, {cell index: dungeon}) of one landblock info.
-
-    The record follows Companion's `LandblockInfoLoader`: cross links, header
-    indices, cells (a cell may name its own dungeon in its properties), static
-    entities, entity links, block properties (the block's `Dungeon_DID`) and
-    weenies. Parsing the whole record keeps every offset in step, so cells are
-    read for every block, not only for those without links.
-    """
-    reader = Reader(data)
-    reader.u32()                     # record id
-    flags = reader.u32()
-    reader.u32()                     # size hint
-    if flags & 2:                    # cross links: six 32-bit fields each
-        for _ in range(reader.tsize()):
-            for _ in range(6):
-                reader.u32()
-    if flags & 4:                    # header indices
-        for _ in range(reader.tsize()):
-            reader.u16()
-            read_array(reader)
-    cells = {}
-    if flags & 1:
-        for _ in range(reader.tsize()):
-            index = reader.u16()
-            read_position(reader)
-            cell_flags = reader.u32()
-            reader.u32()             # cell mesh
-            for _ in range(reader.u32()):
-                reader.u32()         # neighbour index
-                reader.u16()         # cell index
-                reader.u16()         # reverse neighbour index
-                reader.u16()
-                reader.u16()
-                reader.u16()
-                reader.u8()
-            if cell_flags & 0x20:
-                reader.u16()
-                read_array(reader)
-                read_array(reader)
-                reader.u16()
-            else:
-                read_array(reader)
-                read_array(reader)
-            if cell_flags & 4:
-                properties = read_properties(reader, decoder)
-                dungeon = properties.get('Dungeon_DID')
-                if dungeon is not None and dungeon.value:
-                    cells[index] = int(dungeon.value)
-    reader.u32()                     # trailing zero
-    for _ in range(reader.u32()):    # static entities
-        read_entity(reader, decoder)
-    for _ in range(reader.u32()):    # entity links
-        read_link(reader, decoder)
-    properties = read_properties(reader, decoder)
-    dungeon = properties.get('Dungeon_DID')
-    block_dungeon = int(dungeon.value) if dungeon is not None and dungeon.value else 0
-    reader.u32()                     # trailing zero
-    for _ in range(reader.tsize()):  # weenies
-        reader.u64()
-        read_properties(reader, decoder)
-    return block_dungeon, cells
+    """(block dungeon, {cell index: dungeon}) of one landblock info."""
+    block = read_landblock(data, decoder)
+    return block.dungeon, block.cells
 
 
 def main():

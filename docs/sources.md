@@ -98,6 +98,24 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Resource markers (`resource-markers.json`)
+
+`export_resource_markers.py` reads the landblock generators: a `GeneratorPoint`
+entity (type 3) is linked (`Generator_PositionSet`, type 7) to a weenie whose
+`Generator_ProfileDID` resolves — recursively through entry, profile-definition
+and one-of lists with weights and the position-set limit — to the DIDs that can
+spawn there. A DID is a node when its record is a gameplay container
+(`WeenieType` 259) with `Craft_Resource_Type` other than 0/1/4 (profession and
+tier from `Usage_RequiredCraft*`), and a crop when it is an item (129) with the
+crop flags (category 77, outside the Vorkommen layer). The map note record
+(`0x0E000006`, `client_general.dat`) is read as a second source.
+
+- 179 kinds (Companion's `resources.xml` lists 180), 641,422 category-50
+  positions of 670,158 in `markers-*.xml` (95.3 %; extras 2,450).
+- Open: the missing ~4.7 % are single positions inside blocks we do read (not
+  a second source, not map notes); `parentZoneId` still needs the dungeon
+  height rule. The site keeps `markers-*.xml` until the parity is closed.
+
 ## Landblock rooms (`landblock-rooms.json`)
 
 A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in
