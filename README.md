@@ -10,7 +10,9 @@ sample: the complete lists, together with the links between them.
 - **Quests** — what you have to do, what the text says, and who hands it out.
 - **Items** — what they do, where they come from, and which vendor sells them.
 - **Recipes** — what they need, and where the recipe itself can be found.
-- **Places** — areas, landmarks, and where every NPC, creature and object stands.
+- **Places** — areas and landmarks, each with its map position.
+- **Coordinates** — where every quest target, NPC, creature and object stands, as
+  longitude and latitude. The maps are drawn from exactly these numbers.
 
 It only reads: nothing in the game changes, and the client can stay closed. The
 files are meant for programs — the [LOTRO Log Book](https://llb.sirhexalot.de)
@@ -91,7 +93,7 @@ It contains:
 | `deeds.json` | deeds |
 | `areas.json` | areas |
 | `landmarks.json` | landmarks |
-| `locations.json` | positions of quest targets |
+| `locations.json` | positions of quest targets, with coordinates |
 | `texts_de.json` (and so on) | all texts per language |
 | `raw.jsonl` | the raw records, one per line |
 | `manifest.json` | what ran, with counts and checksums |
