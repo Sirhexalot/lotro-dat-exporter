@@ -101,17 +101,22 @@ keeps `Effect_Name` in DE/EN/FR.
 ## Landblock rooms (`landblock-rooms.json`)
 
 A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in
-`client_cell_<region>.dat`) names the room of the block in its trailing
-`Dungeon_DID` property. The record mixes cells, entities and weenies, so
-`exporters/export_landblock_rooms.py` finds that property by its signature
-(`property id 1573, echo, value`) behind the cell section and keeps its value.
+`client_cell_<region>.dat`) is parsed from start to end as Companion's
+`LandblockInfoLoader` does: cross links, header indices, cells (a cell may name
+its own dungeon in its properties), static entities, entity links, block
+properties (the block's `Dungeon_DID`) and weenies. The whole record must be
+read to stay in step; an earlier parser skipped the cross-link block with the
+wrong size, which is why cells stayed empty for blocks with links.
 
-- 1,302 blocks carry a room; the block count matches the room blocks of
-  `landblocks.xml` (1,255 with a block room plus the cell-only cases).
-- The per-cell rooms are **not** exported yet: in some blocks the cell list sits
-  behind a section the parser does not skip (the cell floats of block 1/96/116
-  are not where the format predicts), so `cells` stays empty. This is the
-  remaining piece before `zonen.bloecke()` can leave `landblocks.xml`.
+- 1,302 blocks carry a room or cell dungeon.
+- All **1,255 block dungeons** and all **15,781 cell dungeons** equal
+  `landblocks.xml` (test). The old signature search had invented a room for five
+  blocks and named the wrong one for four (e.g. 1/247/152).
+- The static entities carry their positions and the entity links their names;
+  they are parsed but not exported yet. Weenies are read to reach the end of the
+  record. This is the base for the map markers (landblock generators), the
+  remaining piece before `build_vorkommen.py` and `tools/build_kartenebenen.py`
+  can leave Companion's marker files.
 
 ## Landmark detections (`catalogue-details-<language>.json`)
 

@@ -88,6 +88,9 @@ class Reader:
     def u32(self) -> int:
         return struct.unpack('<I', self.take(4))[0]
 
+    def u64(self) -> int:
+        return struct.unpack('<Q', self.take(8))[0]
+
     def i64(self) -> int:
         return struct.unpack('<q', self.take(8))[0]
 

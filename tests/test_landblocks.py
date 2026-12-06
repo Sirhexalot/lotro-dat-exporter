@@ -57,5 +57,56 @@ class LandblockTest(unittest.TestCase):
         self.assertEqual(self.data['regions']['1']['1,204'], 1879487486)
 
 
+class LandblockRoomsTest(unittest.TestCase):
+    """Block dungeon and cell dungeons against Companion's landblocks.xml."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not (CLIENT / 'client_cell_1.dat').is_file():
+            raise unittest.SkipTest('LOTRO client not installed')
+        if not LANDLORDS.is_file():
+            raise unittest.SkipTest('landblocks.xml not present')
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / 'landblock-rooms.json'
+            subprocess.run([sys.executable,
+                            str(HERE / 'exporters' / 'export_landblock_rooms.py'),
+                            '--client', str(CLIENT), '--output', str(target)],
+                           check=True, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+            cls.data = json.loads(target.read_text(encoding='utf-8'))['regions']
+        cls.blocks = {}
+        cls.cells = {}
+        text = LANDLORDS.read_text(encoding='utf-8')
+        for match in re.finditer(
+                r'<landblock region="(\d+)" blockX="(\d+)" blockY="(\d+)"([^>]*?)'
+                r'(/>|>(.*?)</landblock>)', text, re.S):
+            region, block_x, block_y = match.group(1), match.group(2), match.group(3)
+            key = (int(region), int(block_x), int(block_y))
+            dungeon = re.search(r'dungeonId="(\d+)"', match.group(4))
+            if dungeon and dungeon.group(1) != '0':
+                cls.blocks[key] = int(dungeon.group(1))
+            body = match.group(6) or ''
+            cells = {}
+            for cell in re.finditer(r'<cell ([^>]*)/>', body):
+                fields = dict(re.findall(r'(\w+)="([^"]*)"', cell.group(1)))
+                if int(fields.get('dungeonId') or 0):
+                    cells[fields['index']] = int(fields['dungeonId'])
+            if cells:
+                cls.cells[key] = cells
+
+    def test_block_dungeons_match(self):
+        self.assertEqual(len(self.blocks), 1255)
+        for (region, block_x, block_y), dungeon in self.blocks.items():
+            ours = self.data.get(str(region), {}).get('%d,%d' % (block_x, block_y)) or {}
+            self.assertEqual(ours.get('dungeon'), dungeon, (region, block_x, block_y))
+
+    def test_cell_dungeons_match(self):
+        self.assertEqual(sum(len(cells) for cells in self.cells.values()), 15781)
+        for (region, block_x, block_y), cells in self.cells.items():
+            ours = self.data.get(str(region), {}).get('%d,%d' % (block_x, block_y)) or {}
+            mine = {key: int(value) for key, value in (ours.get('cells') or {}).items()}
+            self.assertEqual(mine, cells, (region, block_x, block_y))
+
+
 if __name__ == '__main__':
     unittest.main()

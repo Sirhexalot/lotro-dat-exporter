@@ -5,9 +5,10 @@ A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in
 in its properties, and the block names one at the end of the record
 (`Dungeon_DID`). This is what Companion's `landblocks.xml` keeps as `dungeonId`.
 
-The record mixes cells, entities and weenies, so the cells are parsed from the
-front and the block's dungeon is searched for by its property signature
-(`property id, echo, value`) behind the cell section.
+The record is parsed from start to end (cross links, indices, cells, entities,
+links, block properties, weenies); the block's dungeon is its `Dungeon_DID`
+property. Cell dungeons now match Companion's `landblocks.xml` for all 1,456
+blocks with cells (15,781 dungeon ids).
 
     python3 exporters/export_landblock_rooms.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
@@ -17,7 +18,6 @@ import _path  # noqa: F401  (repository root on sys.path)
 
 import argparse
 import json
-import struct
 from pathlib import Path
 
 from llb.dat.archive import DatArchive
@@ -25,8 +25,6 @@ from llb.dat.backend import source_for
 from llb.dat.properties import PropertiesSet, Reader, read_position
 
 BLOCK_INFO_BASE = 0x80200000
-DUNGEON_DID = 1573
-DUNGEON_PATTERN = struct.pack('<II', DUNGEON_DID, DUNGEON_DID)
 
 
 def read_array(reader):
@@ -34,17 +32,73 @@ def read_array(reader):
     return [reader.u16() for _ in range(count)]
 
 
-def parse_rooms(data, decoder):
-    """(block dungeon, {cell index: dungeon}) of one landblock info."""
-    reader = Reader(data)
-    reader.u32()                 # record id
+def read_array(reader):
+    count = reader.u32()
+    return [reader.u16() for _ in range(count)]
+
+
+def read_properties(reader, decoder):
+    return decoder._read_set(reader)
+
+
+def read_entity(reader, decoder):
+    """One static entity: flags decide which fields follow (EntityDescLoader)."""
     flags = reader.u32()
-    reader.u32()                 # size hint
+    if flags & 1:
+        reader.u32()                 # did
     if flags & 2:
+        reader.u32()                 # type (enum)
+    if flags & 4:
+        reader.u64()                 # iid
+    if flags & 8:
+        reader.u32()                 # physics object
+    if flags & 16:
+        for _ in range(7):           # position and rotation
+            reader.f32()
+    if flags & 32:
+        for _ in range(3):           # other vector
+            reader.f32()
+    if flags & 128:
+        read_properties(reader, decoder)
+    if flags & 64:
+        reader.u32()                 # unknown
+    if flags & 256:
+        reader.pascal()              # name
+    if flags & 512:
+        for _ in range(reader.vle()):
+            reader.u32()             # referenced dids
+
+
+def read_link(reader, decoder):
+    reader.pascal()                  # world builder name
+    reader.u64()                     # iid
+    reader.u64()                     # to
+    reader.u64()                     # from
+    reader.u32()                     # link type
+    read_properties(reader, decoder)
+    if reader.u8():                  # cross-landblock link
+        for _ in range(4):
+            reader.u32()
+
+
+def parse_rooms(data, decoder):
+    """(block dungeon, {cell index: dungeon}) of one landblock info.
+
+    The record follows Companion's `LandblockInfoLoader`: cross links, header
+    indices, cells (a cell may name its own dungeon in its properties), static
+    entities, entity links, block properties (the block's `Dungeon_DID`) and
+    weenies. Parsing the whole record keeps every offset in step, so cells are
+    read for every block, not only for those without links.
+    """
+    reader = Reader(data)
+    reader.u32()                     # record id
+    flags = reader.u32()
+    reader.u32()                     # size hint
+    if flags & 2:                    # cross links: six 32-bit fields each
         for _ in range(reader.tsize()):
             for _ in range(6):
                 reader.u32()
-    if flags & 4:
+    if flags & 4:                    # header indices
         for _ in range(reader.tsize()):
             reader.u16()
             read_array(reader)
@@ -54,11 +108,11 @@ def parse_rooms(data, decoder):
             index = reader.u16()
             read_position(reader)
             cell_flags = reader.u32()
-            reader.u32()         # cell mesh
+            reader.u32()             # cell mesh
             for _ in range(reader.u32()):
-                reader.u32()
-                reader.u16()
-                reader.u16()
+                reader.u32()         # neighbour index
+                reader.u16()         # cell index
+                reader.u16()         # reverse neighbour index
                 reader.u16()
                 reader.u16()
                 reader.u16()
@@ -72,18 +126,22 @@ def parse_rooms(data, decoder):
                 read_array(reader)
                 read_array(reader)
             if cell_flags & 4:
-                properties = PropertiesSet()
-                for _ in range(reader.tsize()):
-                    properties.add(decoder._read_property(reader, True))
+                properties = read_properties(reader, decoder)
                 dungeon = properties.get('Dungeon_DID')
                 if dungeon is not None and dungeon.value:
                     cells[index] = int(dungeon.value)
-    block_dungeon = 0
-    position = data.find(DUNGEON_PATTERN, reader.pos)
-    if position >= 0 and position + 12 <= len(data):
-        block_dungeon = struct.unpack_from('<I', data, position + 8)[0]
-        if not (block_dungeon == 0 or 0x70000000 <= block_dungeon <= 0x77FFFFFF):
-            block_dungeon = 0
+    reader.u32()                     # trailing zero
+    for _ in range(reader.u32()):    # static entities
+        read_entity(reader, decoder)
+    for _ in range(reader.u32()):    # entity links
+        read_link(reader, decoder)
+    properties = read_properties(reader, decoder)
+    dungeon = properties.get('Dungeon_DID')
+    block_dungeon = int(dungeon.value) if dungeon is not None and dungeon.value else 0
+    reader.u32()                     # trailing zero
+    for _ in range(reader.tsize()):  # weenies
+        reader.u64()
+        read_properties(reader, decoder)
     return block_dungeon, cells
 
 
