@@ -190,7 +190,7 @@ def build(source, stats_path, output, items_path=None):
             'name': name,
             'level': props.get('Set_Level') if (props.get('Set_Level') or 0) >= 0 else None,
             'required_level': props.get('Set_LevelRequired'),
-            'max_level': props.get('Set_MaxPlayerLevel'),
+            'max_level': props.get('Set_MaxPlayerLevel') if (props.get('Set_MaxPlayerLevel') or 0) > 0 else None,
             'use_average_item_level': props.get('ItemGameSet_UseAverageItemLevelForSetLevel') == 1,
             'description': texts(props.get('Set_Description')),
             'icon': props.get('Set_Icon'),
