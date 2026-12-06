@@ -2,22 +2,35 @@
 
 ## What is this for?
 
-The game's data files contain everything the client shows you: every quest, every
-deed, every item, every recipe, every vendor, every place — in German, English
-and French. This tool reads them and writes the content out as data. Not a
-sample: the complete lists, together with the links between them.
+The game knows a lot about itself: which quests exist, who hands them out, what
+they give you, which vendor sells which item, which recipe needs what. All of
+that is inside the client's data files, in German, English and French.
 
-- **Quests** — what you have to do, what the text says, and who hands it out.
-- **Items** — what they do, where they come from, and which vendor sells them.
-- **Recipes** — what they need, and where the recipe itself can be found.
-- **Places** — areas and landmarks, each with its map position.
-- **Coordinates** — where every quest target, NPC, creature and object stands, as
-  longitude and latitude. The maps are drawn from exactly these numbers.
+This tool takes that knowledge out and writes it down as one complete dataset.
+Not a sample: every quest, every deed, every item, every recipe, every vendor,
+every place — and all the connections between them.
 
-It only reads: nothing in the game changes, and the client can stay closed. The
-files are meant for programs — the [LOTRO Log Book](https://llb.sirhexalot.de)
-builds its pages and maps from them, and the Magic Quest Log plugin shows them in
-game. LOTRO Companion is not needed.
+So it can answer questions like these:
+
+- Who gives this quest, where does that person stand, and what do I get for
+  finishing it?
+- Which quests does this NPC hand out?
+- Where does this item come from: a drop, a vendor, a barter, a quest reward?
+- Which vendor sells it, and what does he want for it?
+- Which ingredients does this recipe need, and where does the recipe itself come
+  from?
+- What does this deed ask for, and what does it reward?
+- Where exactly is this quest target, this NPC, this creature, this object? Every
+  position comes with map coordinates.
+
+The point is the connections, not the lists: a quest without its giver is just a
+text, an item without its source is just a name.
+
+Nothing in the game is changed, and the client can stay closed. The result is a
+folder of files that other programs read: the
+[LOTRO Log Book](https://llb.sirhexalot.de) builds its pages, lists and maps from
+it, and the Magic Quest Log plugin shows it in game. LOTRO Companion is not
+needed.
 
 You need **Python 3.9 or newer**, about **3 GB of free disk space** and **one to
 three minutes**.
