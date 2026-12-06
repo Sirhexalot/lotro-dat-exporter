@@ -41,7 +41,35 @@ stage), read by `lotro_dat_exporter.catalogue.items`.
 The script renames keys and keeps every value; `tests/test_items.py` proves a
 lossless round trip over all 152,088 items.
 
-### Item stats (`item-stats.json`)
+### Recipe (`recipes.json`)
+
+Source: `rezepte-2026-11-06/recipes.json`, read by
+`lotro_dat_exporter.catalogue.recipes`.
+
+| Catalogue field | Source | Stored / derived |
+|---|---|---|
+| `id` | `id` | stored |
+| `result` | `r` (`[item id, quantity]`) | stored |
+| `critical_result` | `cr` | stored |
+| `profession` | `p` | stored |
+| `tier` | `t` | stored |
+| `category` | `c` | stored |
+| `critical_chance` | `ch` | stored |
+| `duration` | `ti` | stored |
+| `ingredients` | `i` (`[item id, quantity]`) | stored |
+| `optional_ingredients` | `o` (`[item id, quantity, chance]`) | stored |
+| item `name` | `items[].n` | stored |
+| item `quality` / `item_level` | `items[].q` / `.l` | stored |
+| `professions` / `tiers` / `categories` | same keys | stored (labels per language) |
+
+Migrated: `build_rezepte.py` (`web/rezepte-<lang>.js` identical in DE/EN/FR) and
+`build_items.py` (`daten/items.json` identical).
+
+Recipe edges (`recipe-edges.json`): `result` (normal and critical, `r`/`cr`) and
+`ingredient` (required `i`, optional `o` with `optional: true`) — 41,488 edges.
+The MCP recipe index reads the finished `web/rezepte-<lang>.js`.
+
+## Item stats (`item-stats.json`)
 
 Source: `items-stats-2026-11-08/items-stats.json`, read by
 `lotro_dat_exporter.catalogue.item_stats`.

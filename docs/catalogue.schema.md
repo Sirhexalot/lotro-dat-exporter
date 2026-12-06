@@ -77,6 +77,15 @@ its source is [`sources.md`](sources.md); the round trip is lossless
 `bartered_for`, `dropped_in`) and `grants` follow with the vendor, barter,
 chest and title stages. `same_as` has no evidence in the export yet.
 
+## Recipes
+
+`recipes.json` is the neutral recipe file (7,924 recipes): `id`, `result` and
+`critical_result` (`[item id, quantity]`), `profession`, `tier`, `category`,
+`critical_chance`, `duration`, `ingredients`, `optional_ingredients`, plus the
+profession/tier/category label maps and the item labels the recipes use.
+`recipe-edges.json` adds `result` and `ingredient` edges (41,488). Field table:
+[`sources.md`](sources.md).
+
 ## Area tree
 
 `area_tree` holds the path nodes in use (`region:Eriador`,

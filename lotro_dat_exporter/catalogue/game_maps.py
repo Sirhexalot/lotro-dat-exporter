@@ -77,7 +77,7 @@ class GameMaps:
         # bounds and image, but not in parchmentMaps.xml. They stay out of the world
         # maps above: attribute() must never pick one, or it would swallow every
         # point that happens to lie inside a cave. They are used only where a
-        # position fits no world map at all (see build_catalog_from_export.py).
+        # position fits no world map at all (see lotro-dat-exporter/lotro_dat_exporter/catalogue/build.py).
         self.interior = {}
         for ident, entry in geometry.items():
             if ident in self.maps:
