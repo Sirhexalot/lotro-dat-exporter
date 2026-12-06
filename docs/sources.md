@@ -151,11 +151,12 @@ index.
 
 - 455,175 blocks in 7 regions (1–6, 14) in about 9 s.
 - 50,467 of the 51,020 blocks of Companion's `landblocks.xml` carry the same
-  area; 553 differ. **Those are not client drift:** the block map's `Area_DID`
-  is stale for them (block 1/1/204 says "Hobbiton-Bywater" where the lore file
-  and the game show "Ephel Angren"), so the site keeps `landblocks.xml` for the
-  block areas. The table also has 404,155 blocks the lore file lacks — it only
-  lists blocks with cell data.
+  area; 553 differ. The cause is open: the block map names descriptor indices
+  0…20, while the differing lore areas sit at indices 256/262 of the same
+  descriptor (block 1/1/204: map says "Hobbiton-Bywater", lore says
+  "Ephel Angren"). Until the index semantics are clear the site keeps
+  `landblocks.xml` for the block areas. The table also has 404,155 blocks the
+  lore file lacks — it only lists blocks with cell data.
 - The one conspicuous case: block 1/148/243 names "Hobbiton-Bywater" in the
   client's map archive (surrounded by unexplored blocks) where the lore table
   says "Ephel Angren" (`tests/test_landblocks.py`).
