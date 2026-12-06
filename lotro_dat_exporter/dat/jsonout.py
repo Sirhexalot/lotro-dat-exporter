@@ -49,13 +49,13 @@ def _narrow(value: float) -> float:
     return struct.unpack('<f', struct.pack('<f', value))[0]
 
 
-def value_text(value) -> str:
+def value_text(value, context=None) -> str:
     if value is None:
         return 'null'
     if isinstance(value, PropertiesSet):
-        return properties_text(value)
+        return properties_text(value, context)
     if isinstance(value, (list, tuple)):
-        return '[' + ','.join(value_text(item) for item in value) + ']'
+        return '[' + ','.join(value_text(item, context) for item in value) + ']'
     if isinstance(value, (int, float, bool)):
         return number_text(value)
     if isinstance(value, str):
@@ -77,27 +77,38 @@ def value_text(value) -> str:
             % (json_string(type(value).__name__), json_string(str(value))))
 
 
-def property_text(item: PropertyValue) -> str:
+def property_text(item: PropertyValue, context=None) -> str:
     if isinstance(item, ArrayPropertyValue):
-        return '[' + ','.join(property_text(child) for child in item.items) + ']'
+        return '[' + ','.join(property_text(child, context) for child in item.items) + ']'
     if isinstance(item.complement, StringInfo):
-        # Rendering the texts is the string layer's job; the structure is kept.
-        return ('{"value":%s,"texts":{}}'
-                % value_text(item.value))
-    return value_text(item.value)
+        if context is None:
+            # Without the string layer the structure is kept and the texts stay empty.
+            return '{"value":null,"texts":{}}'
+        info = item.complement
+        value, texts = context.value_and_texts(info)
+        fields = ','.join(json_string(locale) + ':' +
+                          ('null' if text is None else json_string(text))
+                          for locale, text in texts.items())
+        key = ''
+        if info.literal is None:
+            key = ',"key":' + json_string('key:%d:%d' % (info.data_id, info.token))
+        return ('{"value":%s,"texts":{%s}%s}'
+                % ('null' if value is None else json_string(value), fields, key))
+    return value_text(item.value, context)
 
 
-def properties_text(props: PropertiesSet) -> str:
-    fields = [json_string(name) + ':' + property_text(item)
+def properties_text(props: PropertiesSet, context=None) -> str:
+    fields = [json_string(name) + ':' + property_text(item, context)
               for name, item in sorted(props.values.items())]
     return '{' + ','.join(fields) + '}'
 
 
-def record_text(record_id: int, class_index: int | None, props: PropertiesSet) -> str:
+def record_text(record_id: int, class_index: int | None, props: PropertiesSet,
+                context=None) -> str:
     head = '"id":%s' % json_string('%08X' % record_id)
     if class_index is not None:
         head += ',"class_index":%d' % class_index
-    return '{%s,"properties":%s}' % (head, properties_text(props))
+    return '{%s,"properties":%s}' % (head, properties_text(props, context))
 
 
 def position_text(position: Position) -> str:

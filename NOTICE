@@ -37,6 +37,18 @@ block, the directory tree, the block chain and the entry decompression. It was
 written against the decompiled classes of the jar named above. The decompiled
 source itself is not part of this repository.
 
+Property and string layer
+-------------------------
+
+The same applies to the layers above it: `dat/properties.py` ports the master
+property registry and the property decoder, `dat/strings.py` the string tables,
+the format builder and the `${…}` renderer, and `dat/javafmt.py` the number
+formatting of `Float.toString`/`Double.toString`.
+
+`lotro_dat_exporter/dat/known_variables.json` is the variable name list of that
+library (`KnownVariables.txt`), together with the five runtime ids it registers
+itself.
+
 Item tables from LOTRO Companion
 --------------------------------
 

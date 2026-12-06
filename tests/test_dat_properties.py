@@ -7,7 +7,9 @@ else: property names, nesting, numbers, bit fields and positions.
 import importlib.util
 import json
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -129,6 +131,60 @@ class DecodeTest(unittest.TestCase):
                 if checked >= 200:
                     break
         self.assertEqual(checked, 200)
+
+    def test_matches_a_fresh_java_run(self):
+        """Byte for byte, texts included, against the Java backend itself."""
+        libraries = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/lib'
+        if not libraries.is_dir():
+            self.skipTest('decoder jars not installed')
+        jars = [next(libraries.glob(stem + '-[0-9]*.jar'), None) for stem in
+                ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')]
+        if None in jars:
+            self.skipTest('decoder jars not installed')
+
+        from lotro_dat_exporter.dat.strings import (KnownVariables, StringsManager,
+                                                    TextContext)
+        known = KnownVariables.load()
+        managers = {}
+        for locale, name in (('en', 'client_local_English.dat'),
+                             ('de', 'client_local_DE.dat'),
+                             ('fr', 'client_local_FR.dat')):
+            path = CLIENT / name
+            if path.is_file():
+                managers[locale] = StringsManager(DatArchive(path).open(), known)
+        if len(managers) != 3:
+            self.skipTest('client locale archives not installed')
+        context = TextContext(managers, known, 'en')
+
+        ids = ['70000001', '70000003', '70000007', '7000000A', '70000057',
+               '70000101', '7001819C', '700715A5', '70075AAB', '70075DF1']
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                work = Path(folder)
+                classpath = ':'.join(str(jar) for jar in jars)
+                subprocess.run(['javac', '--release', '8', '-cp', classpath,
+                                '-d', str(work), str(HERE / 'DatSourceReader.java')],
+                               check=True, capture_output=True)
+                (work / 'ids.txt').write_text('\n'.join(ids), encoding='utf-8')
+                output = subprocess.run(
+                    ['java', '-cp', str(work) + ':' + classpath, 'DatSourceReader',
+                     str(CLIENT), 'en,de,fr', str(work / 'ids.txt')],
+                    check=True, capture_output=True, text=True).stdout
+            reference = [line for line in output.splitlines() if line.strip()]
+            self.assertEqual(len(reference), len(ids))
+            for line in reference:
+                record_id = int(line.split('"id":"', 1)[1][:8], 16)
+                entry = self.archive.entry(record_id)
+                head = self.archive.read_prefix(entry, 8)
+                class_index = struct.unpack_from('<I', head, 4)[0]
+                text = record_text(record_id, class_index,
+                                   self.decoder.decode(
+                                       self.archive.read(record_id + DBPROPERTIES_OFFSET)),
+                                   context)
+                self.assertEqual(text, line, '%08X differs' % record_id)
+        finally:
+            for manager in managers.values():
+                manager.archive.close()
 
 
 if __name__ == '__main__':

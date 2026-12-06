@@ -24,12 +24,15 @@ from lotro_dat_exporter.dat.jsonout import record_text
 from lotro_dat_exporter.dat.properties import (DBPROPERTIES_OFFSET,
                                                PROPERTY_REGISTRY_ID,
                                                PropertyDecoder, load_registry)
+from lotro_dat_exporter.dat.strings import (LOCALE_FILES, KnownVariables,
+                                            StringsManager, TextContext)
 
 SKIP_IDS = {0x0E000004}
 SKIP_CLASSES = {2461}
 
 
-def decode_record(archive: DatArchive, decoder: PropertyDecoder, record_id: int):
+def decode_record(archive: DatArchive, decoder: PropertyDecoder, record_id: int,
+                  context=None):
     entry = archive.entry(record_id)
     if entry is None:
         return None, 'record missing'
@@ -46,7 +49,21 @@ def decode_record(archive: DatArchive, decoder: PropertyDecoder, record_id: int)
         properties = decoder.decode(data)
     except ValueError as error:
         return None, str(error)
-    return (class_index, record_text(record_id, class_index, properties)), None
+    return (class_index, record_text(record_id, class_index, properties, context)), None
+
+
+def open_strings(client: Path, languages, known: KnownVariables):
+    """One strings manager per requested locale, read from the locale archives."""
+    managers = {}
+    for locale in languages:
+        for name in LOCALE_FILES.get(locale, ()):
+            path = client / name
+            if path.is_file():
+                managers[locale] = StringsManager(DatArchive(path).open(), known)
+                break
+        else:
+            raise SystemExit('Locale archive not found for "%s" in %s' % (locale, client))
+    return managers
 
 
 def first_difference(want: str, got: str) -> str:
@@ -61,9 +78,10 @@ def first_difference(want: str, got: str) -> str:
 
 
 def without_strings(node):
-    """Replace rendered string info by a marker: the string layer is not ported."""
+    """Replace rendered string info by a marker, keeping only the structure."""
     if isinstance(node, dict):
-        if set(node) == {'value', 'texts'}:
+        keys = set(node)
+        if 'value' in keys and 'texts' in keys and keys <= {'value', 'texts', 'key'}:
             return '<string-info>'
         return {key: without_strings(value) for key, value in node.items()}
     if isinstance(node, list):
@@ -85,7 +103,9 @@ def main() -> int:
     parser.add_argument('--show', type=int, default=5,
                         help='How many differences to print')
     parser.add_argument('--structure-only', action='store_true',
-                        help='Ignore rendered strings; the string layer is not ported yet')
+                        help='Ignore rendered strings and compare the structure only')
+    parser.add_argument('--languages', nargs='+', default=['en', 'de', 'fr'],
+                        help='Locales to render (the first one is the display locale)')
     args = parser.parse_args()
 
     archive_path = args.client / 'client_gamelogic.dat'
@@ -94,32 +114,41 @@ def main() -> int:
     if not args.raw.is_file():
         parser.exit(1, 'Recorded export not found: %s\n' % args.raw)
 
+    known = KnownVariables.load()
+    managers = {} if args.structure_only else open_strings(args.client, args.languages, known)
+    context = None if args.structure_only else TextContext(managers, known, args.languages[0])
+
     compared = matched = skipped = 0
     differences = []
-    with DatArchive(archive_path) as archive:
-        registry = load_registry(archive.read(PROPERTY_REGISTRY_ID))
-        decoder = PropertyDecoder(registry)
-        print('Registry: %d definitions' % len(registry), file=sys.stderr)
-        with args.raw.open(encoding='utf-8') as source:
-            for line in source:
-                line = line.rstrip('\n')
-                if not line.strip():
-                    continue
-                record_id = int(line.split('"id":"', 1)[1][:8], 16)
-                result, reason = decode_record(archive, decoder, record_id)
-                if result is None:
-                    skipped += 1
-                    if args.show and reason not in ('record missing',):
-                        print('skip %08X: %s' % (record_id, reason), file=sys.stderr)
-                    continue
-                _, text = result
-                compared += 1
-                if text == line or (args.structure_only and same_structure(line, text)):
-                    matched += 1
-                elif len(differences) < args.show:
-                    differences.append((record_id, line, text))
-                if args.limit and compared >= args.limit:
-                    break
+    try:
+        with DatArchive(archive_path) as archive:
+            registry = load_registry(archive.read(PROPERTY_REGISTRY_ID))
+            decoder = PropertyDecoder(registry)
+            print('Registry: %d definitions, %d locales'
+                  % (len(registry), len(managers)), file=sys.stderr)
+            with args.raw.open(encoding='utf-8') as source:
+                for line in source:
+                    line = line.rstrip('\n')
+                    if not line.strip():
+                        continue
+                    record_id = int(line.split('"id":"', 1)[1][:8], 16)
+                    result, reason = decode_record(archive, decoder, record_id, context)
+                    if result is None:
+                        skipped += 1
+                        if args.show and reason not in ('record missing',):
+                            print('skip %08X: %s' % (record_id, reason), file=sys.stderr)
+                        continue
+                    _, text = result
+                    compared += 1
+                    if text == line or (args.structure_only and same_structure(line, text)):
+                        matched += 1
+                    elif len(differences) < args.show:
+                        differences.append((record_id, line, text))
+                    if args.limit and compared >= args.limit:
+                        break
+    finally:
+        for manager in managers.values():
+            manager.archive.close()
 
     print('compared=%d matched=%d skipped=%d' % (compared, matched, skipped),
           file=sys.stderr)

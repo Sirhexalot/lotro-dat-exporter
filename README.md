@@ -139,15 +139,23 @@ quest objective, edited word counts), confirmed against a fresh Java run on the
 same client.
 
 Numbers are printed the way Java prints them: `Float.toString` rules, the
-client's float32 map arithmetic, `BitSet` and `DatPosition` text. Rendering the
-localised texts is not ported yet; that is the string layer (stage 3).
+client's float32 map arithmetic, `BitSet` and `DatPosition` text.
 
-Numbers are printed the way Java prints them: `Float.toString` rules, the
-client's float32 map arithmetic, `BitSet` and `DatPosition` text. Rendering the
-localised texts is not ported yet; that is the string layer (stage 3).
+## Python string layer (stage 3)
+
+A string property carries no text. It points into a per-locale string table; the
+format builder turns the reference into `${…}` markers and the renderer fills
+them in. Both run in Python now, including the option tags (`${NAME:a[m]|b[f]}`)
+and the variable names the client resolves by hash.
+
+Verified on 06.12.2026 against a fresh Java run on the same client: 26,476 of
+26,476 records **byte-identical**, every German, English and French text
+included. `raw.jsonl` is fully reproducible in Python; only the class-2461
+position records, the places table and `DidGeoExport` still need the Java
+backend.
 
 
-## Catalogue (stage 2)
+## Catalogue
 
 The export feeds a neutral catalogue that the Magic Quest Log plugin and the
 LOTRO Log Book website both consume:
