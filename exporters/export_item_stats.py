@@ -124,12 +124,14 @@ def build(raw_path: Path, meta_path: Path, progressions_path: Path,
                             if definition.get('legacy_key')}
         labels[language] = {key: text for key, text in labels[language].items() if text}
 
+    created = datetime.now(timezone.utc).isoformat(timespec='seconds')
     return {
         'schema': SCHEMA,
         'kind': 'item-stats',
-        'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+        'created_utc': created,
         'count': len(items),
         'manifest': {
+            'created_utc': created,
             'source': 'DAT item records (Mod_Array), root item levels, linear curves',
             'items_with_stats': len(items),
             'stat_keys': len({row[0] for item in items.values() for row in item['stats']}),
