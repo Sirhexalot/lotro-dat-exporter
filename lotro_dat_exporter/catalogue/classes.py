@@ -92,7 +92,8 @@ def build_class(ident, row, traits, tables, trees, enums, nature_by_key):
     info = props.get('AdvTable_ClassInfo') or {}
     code = props.get('AdvTable_Class')
     key = class_key(code, tables)
-    name = localized(info.get('AdvTable_ClassName'))
+    name = {lang: remove_marks(text)
+            for lang, text in localized(info.get('AdvTable_ClassName')).items()}
     tag = None
     label = ((enums.get('CharacterClass') or {}).get(str(code)) or {}).get('en')
     if label and '[' in label and label.rstrip().endswith(']'):
@@ -140,13 +141,15 @@ def build_class(ident, row, traits, tables, trees, enums, nature_by_key):
         'key': key,
         'name': name,
         'tag': tag,
-        'abbreviation': localized(info.get('AdvTable_AbbreviatedClassName')),
+        'abbreviation': {lang: remove_marks(text) for lang, text in
+                         localized(info.get('AdvTable_AbbreviatedClassName')).items()},
         'description': description,
         'description_key': (description_value or {}).get('key')
         if isinstance(description_value, dict) else None,
         'icon': info.get('AdvTable_ClassIcon'),
         'small_icon': info.get('AdvTable_ClassSmallIcon'),
-        'tactical_dps_stat_name': localized(props.get('AdvTable_TacticalDPSName')),
+        'tactical_dps_stat_name': {lang: remove_marks(text) for lang, text in
+                                   localized(props.get('AdvTable_TacticalDPSName')).items()},
         'trait_tree_id': int(tree_ids[0], 16) if tree_ids else None,
         'armour_type_for_mitigations': mitigation,
         'min_level_for_dual_wield': min_dual,
@@ -192,9 +195,9 @@ def build(source, output, enums_path, traits_path, trees_path, tables_path=TABLE
     trait_tables = json.loads(Path(trait_tables_path).read_text(encoding='utf-8'))
     nature_by_key = {key: int(nature) for key, nature
                      in (trait_tables.get('class_nature_by_key') or {}).items()}
+    # Keep the client's directory order, the order classes.xml has.
     classes = [build_class(ident, row, traits, tables, trees, enums, nature_by_key)
                for ident, row in sorted(raw['classes'].items())]
-    classes.sort(key=lambda entry: entry['code'])
     result = {'schema': SCHEMA, 'kind': 'classes', 'count': len(classes),
               'classes': classes}
     output = Path(output)

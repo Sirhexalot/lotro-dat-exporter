@@ -27,6 +27,18 @@ def localized(value):
             for lang in LANGUAGES}
 
 
+def remove_marks(text):
+    if text is None or '[' not in text:
+        return text
+    while True:
+        start = text.find('[')
+        if start == -1:
+            return text
+        end = text.find(']', start + 1)
+        text = text[:start] if end == -1 else text[:start] + text[end + 1:]
+        text = text.strip()
+
+
 def build(source, output):
     data = json.loads(Path(source).read_text(encoding='utf-8'))
     effects = []
@@ -35,7 +47,7 @@ def build(source, output):
         name = localized(props.get('Effect_Name'))
         entry = {
             'id': int(ident, 16),
-            'name': name,
+            'name': {lang: remove_marks(name[lang]) for lang in LANGUAGES},
             'icon': props.get('Effect_Icon') or None,
         }
         description = localized(props.get('Effect_Description_Override'))

@@ -38,7 +38,7 @@ def localized(value):
 
 def enum_names(enums, name, code):
     entry = (enums.get(name) or {}).get(str(code)) or {}
-    return {lang: entry.get(lang) for lang in LANGUAGES}
+    return {lang: remove_marks(entry.get(lang)) for lang in LANGUAGES}
 
 
 def prerequisites(value):
