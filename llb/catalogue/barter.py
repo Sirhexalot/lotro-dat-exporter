@@ -167,7 +167,12 @@ def build_from_export(raw_path: Path, items_path: Path | None = None) -> dict:
             if row and isinstance(row.get('name'), dict):
                 names[ident] = row['name']
     return {'schema': SCHEMA, 'source': 'client', 'vendors': vendors,
-            'profiles': profiles, 'names': names}
+            'profiles': profiles, 'names': names,
+            # Names and titles of every barterer, so a consumer can label a
+            # barter row whose vendor has no catalogue page.
+            'vendor_texts': {ident: {'name': row.get('name') or {},
+                                     'title': row.get('title') or {}}
+                             for ident, row in vendors.items()}}
 
 
 def build(source: Path = DEFAULT_SOURCE, lore: Path = DEFAULT_LORE) -> dict:

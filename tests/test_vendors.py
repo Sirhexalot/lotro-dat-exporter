@@ -74,6 +74,22 @@ class VendorCatalogueTest(unittest.TestCase):
         self.assertTrue(offers)
         self.assertTrue(any(goods for _, goods in offers[0]['receive']))
 
+    def test_export_source_keeps_barterer_texts(self):
+        export = Path.home() / '.cache/llb-catalogue/barter-raw.json'
+        if not export.is_file():
+            self.skipTest('client barter export not present')
+        with tempfile.TemporaryDirectory() as folder:
+            data = vendors.build(Path(folder), items=ITEMS, barter_export=export)
+        barter = data['barter']
+        self.assertEqual(barter['source'], 'barter-raw.json')
+        # A barter-only vendor without a catalogue page keeps its label.
+        texts = barter['vendor_texts']['7000D5BC']
+        self.assertEqual(texts['name']['en'], 'Alwuld')
+        self.assertEqual(texts['title']['en'], 'Class Items and Sundries')
+        # The occupation title from the barter record fills a vendor the NPC
+        # export does not list.
+        self.assertEqual(data['vendors']['700215DA']['title']['en'], 'Classic')
+
     def test_places_round_trip(self):
         for ident, vendor in self.vendors.items():
             for place in vendor['places']:

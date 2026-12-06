@@ -641,7 +641,7 @@ dungeons, the game's maps). Read by `llb.catalogue.vendors`.
 | `id` | `vendors` key of the vendor export, the NPC label key, the barterer id | stored (eight-digit hex, `%08X`) |
 | `name` | `vendors[].n` (vendor); `lore/labels/<lang>/npc.xml` (pure barterer) | stored |
 | `type` | `vendor` = has a vendor entry; `both` = also in the barter source; `barter` = only in the barter source and has a localized name | derived |
-| `title` | `raw.jsonl` → NPC `OccupationTitle.texts` | stored (empty where the client names none) |
+| `title` | `raw.jsonl` → NPC `OccupationTitle.texts`; barter export `OccupationTitle` for a barterer the NPC export does not list | stored (empty where the client names none) |
 | `barters` | member of the barter source (`barters.xml`) | derived; absent for a plain vendor |
 | `places[].region`, `.latitude`, `.longitude`, `.block` | `positions.jsonl` (coordinates rounded to 5 decimals, `instance == 0`) | stored (region is dropped for a resolved room, as the game has it) |
 | `places[].map_id` | `game_maps.GameMaps.attribute` per position; `null` when the map list has no landscape (`tier` 1) and for a room | derived |
@@ -654,6 +654,7 @@ dungeons, the game's maps). Read by `llb.catalogue.vendors`.
 | `barter.profiles[].name` | client `Barter_Profile_Name` (DE/EN/FR); `barters.xml` name + `lore/labels/<lang>/barterers.xml` in the fallback | stored |
 | `barter.profiles[].offers` | client `Barter_ItemListArray` (prices first, the reward last; a curve price keeps `[item, null, table]`); `barters.xml` `<barterProfile>` → `<barterEntry>` in the fallback | stored (definition order) |
 | `barter.names` | neutral `items.json` for every price item a profile asks for; `lore/labels/<lang>/items.xml` in the fallback | stored |
+| `barter.vendor_texts` | client barter export `vendors[].name`/`.title` for every barterer | stored (labels a barter row whose vendor has no page) |
 | `sources` | sha256 of every input file | derived |
 
 Two inputs are map material that is **not** part of the neutral layer yet and

@@ -111,18 +111,25 @@ def barter_stock(source, lore: Path, export: Path | None = None,
     the goods exactly as stated (an item the catalogue does not name stays in
     the offer; a consumer drops what it cannot show).
     """
+    titles, vendor_texts = {}, {}
     if export is not None and Path(export).is_file():
         data = barter_source.build_from_export(Path(export), items)
         source_name = Path(export).name
+        # The client's occupation title ("Classic", "Elf-smith") sits on the
+        # barterer record; keep name and title for vendors the NPC export or
+        # the label files do not cover.
+        titles = {ident: dict(row.get('title') or {})
+                  for ident, row in data['vendors'].items()}
+        vendor_texts = data.get('vendor_texts') or {}
     elif source is not None and Path(source).is_file():
         data = barter_source.build(Path(source), lore)
         source_name = Path(source).name
     else:
-        return {}, {}, {}, None
+        return {}, {}, {}, None, {}, {}
     vendors = {ident: list(entry.get('profiles') or []) for ident, entry in data['vendors'].items()}
     profiles = {ident: {'name': profile['name'], 'offers': profile['offers']}
                 for ident, profile in data['profiles'].items()}
-    return vendors, profiles, data['names'], source_name
+    return vendors, profiles, data['names'], source_name, titles, vendor_texts
 
 
 def barterer_names(barterers: set[str], lore: Path) -> dict[str, dict[str, str]]:
@@ -253,8 +260,8 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
     vendors = vendor_data['vendors']
 
     stock = vendor_stock(vendor_data, catalogue_items)
-    barter_vendors, barter_profiles, price_names, source = barter_stock(
-        barters, lore, barter_export, items)
+    (barter_vendors, barter_profiles, price_names, source, barter_titles,
+     barter_texts) = barter_stock(barters, lore, barter_export, items)
     barterers = set(barter_vendors)
     goods = {ident: {item for profile_id in profile_ids
                      for offer in (barter_profiles.get(profile_id) or {}).get('offers') or []
@@ -319,6 +326,12 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
             'stock': [],
         }
 
+    for ident, title in barter_titles.items():
+        row = result.get(ident)
+        if row is not None and not any((row.get('title') or {}).values()) \
+                and any(title.values()):
+            row['title'] = title
+
     place_resolution.enrich(resolved, lore,
                             maps_path=maps, interiors_path=interiors,
                             landblocks_repo=landblocks_repo)
@@ -343,6 +356,7 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
             'vendors': dict(barter_vendors),
             'profiles': dict(barter_profiles),
             'names': dict(price_names),
+            'vendor_texts': dict(barter_texts),
         },
     }
 
