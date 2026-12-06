@@ -126,6 +126,30 @@ crop flags (category 77, outside the Vorkommen layer). The map note record
   height from `llb.dat.heightmap`. It matches for all 667,741 comparable
   markers.
 
+## Map markers (`map-markers.json`)
+
+`export_map_markers.py` builds the whole marker table the map layers, chest
+places and instance enemies use. Four position sources feed it, in Companion's
+order: map notes (`0x0E000006`), quest map notes (`0x0E400000`), quest target
+positions (the geo record) and landblock generators. A DID is identified by the
+class index at offset 4 of its record; `MarkerUtils.accept` drops engineering
+objects and placeholder names, and the class index maps to the client's
+category (70 NPC, 71 monster, 72 container, 73 item, 74 landmark, 75 hotspot,
+76 door, 78 critter). Resource nodes and crops are overridden to 50 and 77,
+critters detected by weenie/species or the known animal NPCs, and a map note's
+type bit set names its own category. Duplicate markers on one DID and position
+keep the more specific category (`MarkerDuplicatesRemover`).
+
+- 4,657,092 rows and 48,536 kinds. Category 50: 670,139 of 670,158 identical,
+  19 missing, 83 extra; 77 complete; 72 within 20 rows; 70, 73, 74 and 78
+  within 41 rows each.
+- Category 71: 1,992,183 of 1,992,916 (712 extra, 1,445 missing). The missing
+  spots sit at shared generator coordinates whose profile the installed
+  Companion data resolves to more DIDs than the current client; the table is
+  rebuilt from today's client, so those rows are drop-outs of an older export.
+- Names are the client's own per language (typographic quotes, no list marks),
+  so the site no longer needs `maps/labels/<lang>/markers.xml`.
+
 ## Landblock rooms (`landblock-rooms.json`)
 
 A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in
