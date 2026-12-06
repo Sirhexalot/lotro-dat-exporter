@@ -84,6 +84,20 @@ containers.
   kind, name and every attribute; one extra entry is a newer discovery treasure
   list (`tests/test_containers.py`).
 
+## Factions (`factions.json`)
+
+`exporters/export_factions.py` reads the 114 records of the faction class (1889
+in the inventory) with name, description, tier range and the reputation
+advancement table. The table is a WState object graph (class 849) and is read
+**without** the properties offset: the record at `id + 0x09000000` only holds
+the self-reference, the graph itself sits at the bare id.
+
+- `llb.catalogue.factions` writes one `required_reputation` per tier, between
+  `Reputation_LowestTier` and `Reputation_HighestTier` (or 1…table length when
+  both are 0, as Companion does).
+- All 108 factions of `factions.xml` match tier for tier; six more are in the
+  client (admin/TBD factions Companion filters) (`tests/test_factions.py`).
+
 ## Titles (`titles.json`)
 
 `exporters/export_titles.py` reads the 3,146 records of the client's title class
