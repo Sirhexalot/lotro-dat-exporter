@@ -49,12 +49,12 @@ class LandblockTest(unittest.TestCase):
                 same += 1
             else:
                 different += 1
-        self.assertEqual(same, 50467)
-        self.assertEqual(different, 553)
-        # The block 1/148/243 is the one known case where the client's block map
-        # names a different area than the lore table ("Hobbiton-Bywater" versus
-        # "Ephel Angren", surrounded by unexplored blocks).
-        self.assertEqual(self.data['regions']['1']['148,243'], 1879064017)
+        self.assertEqual(same, 51020)
+        self.assertEqual(different, 0)
+        # The block map index is a 16-bit value; a one-byte read used to shift
+        # every pair and lost the areas at high indices (block 1/1/204 named
+        # "Hobbiton-Bywater" instead of "Ephel Angren" that way).
+        self.assertEqual(self.data['regions']['1']['1,204'], 1879487486)
 
 
 if __name__ == '__main__':

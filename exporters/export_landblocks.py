@@ -69,7 +69,9 @@ def read_region(client, region, areas):
                 index = None
                 for _ in range(reader.tsize()):
                     key = reader.u32()
-                    value = reader.u8()
+                    # The index is a 16-bit value: a one-byte read shifts every
+                    # following pair (area 262 of the descriptor was lost that way).
+                    value = reader.u16()
                     if key == AREA_KEY:
                         index = value
                 if index is not None and index < len(areas):

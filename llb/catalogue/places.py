@@ -310,38 +310,38 @@ def landblock_file(lore: Path = DEFAULT_LORE, repo_path=None) -> Path | None:
 
 _BLOCKS: dict[tuple, dict] = {}
 
+DEFAULT_DATA = Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
 
-def blocks(lore: Path = DEFAULT_LORE, repo_path=None) -> dict[tuple[int, int, int], dict]:
-    """(region, blockX, blockY) -> area, dungeon and the dungeons of its cells."""
-    datei = landblock_file(lore, repo_path)
-    if datei is None:
-        return {}
-    schluessel = (str(datei), datei.stat().st_mtime)
-    if _BLOCKS.get('_key') == schluessel:
+
+def blocks(lore: Path = DEFAULT_LORE, repo_path=None,
+           data_root: Path | None = None) -> dict[tuple[int, int, int], dict]:
+    """(region, blockX, blockY) -> area, dungeon and the dungeons of its cells.
+
+    Area and block room come from the neutral landblock tables; the per-cell
+    rooms are not exported yet and stay empty.
+    """
+    if _BLOCKS.get('_key') == 'neutral':
         return _BLOCKS['map']
+    root = Path(data_root) if data_root else DEFAULT_DATA
+    areas = json.loads((root / 'landblock-areas.json').read_text(encoding='utf-8'))['regions']
+    rooms = json.loads((root / 'landblock-rooms.json').read_text(encoding='utf-8'))['regions']
     bloecke_: dict[tuple[int, int, int], dict] = {}
-    text = datei.read_text(encoding='utf-8')
-    for treffer in re.finditer(r'<landblock ([^>]*?)(?:/>|>(.*?)</landblock>)', text, re.S):
-        felder = dict(re.findall(r'(\w+)="([^"]*)"', treffer.group(1)))
-        try:
-            schluessel_block = (int(felder['region']), int(felder['blockX']),
-                                int(felder['blockY']))
-        except (KeyError, ValueError):
-            continue
-        zellen: dict[int, int] = {}
-        for zelle in re.finditer(r'<cell ([^>]*)/>', treffer.group(2) or ''):
-            werte = dict(re.findall(r'(\w+)="([^"]*)"', zelle.group(1)))
-            try:
-                zellen[int(werte['index'])] = int(werte.get('dungeonId') or 0)
-            except (KeyError, ValueError):
+    for region, region_blocks in areas.items():
+        for key, area in region_blocks.items():
+            block_x, block_y = (int(part) for part in key.split(','))
+            room = rooms.get(region, {}).get(key) or {}
+            area_id = int(area or 0)
+            dungeon_id = int(room.get('dungeon') or 0)
+            if not area_id and not dungeon_id:
                 continue
-        bloecke_[schluessel_block] = {
-            'area': int(felder.get('areaId') or 0),
-            'dungeon': int(felder.get('dungeonId') or 0),
-            'zellen': zellen,
-        }
+            bloecke_[(int(region), block_x, block_y)] = {
+                'area': area_id,
+                'dungeon': dungeon_id,
+                'zellen': {int(index): int(value)
+                           for index, value in (room.get('cells') or {}).items()},
+            }
     _BLOCKS.clear()
-    _BLOCKS.update({'_key': schluessel, 'map': bloecke_})
+    _BLOCKS.update({'_key': 'neutral', 'map': bloecke_})
     return bloecke_
 
 

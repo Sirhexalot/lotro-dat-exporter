@@ -147,16 +147,13 @@ The client stores one block map per (region, blockX, blockY) in
 blockY`. A block map lists keys into a per-region property descriptor
 (`0x18000000`, `0x18000014`, `0x18000015`, `0x1800001A`, `0x1800001E`); the
 descriptor's `Area_DID` entry (block map key `0x1000000D`) gives one area per
-index.
+index. **The index is 16 bits**, not 8: a one-byte read shifts every following
+pair and loses the areas at high indices.
 
 - 455,175 blocks in 7 regions (1–6, 14) in about 9 s.
-- 50,467 of the 51,020 blocks of Companion's `landblocks.xml` carry the same
-  area; 553 differ. The cause is open: the block map names descriptor indices
-  0…20, while the differing lore areas sit at indices 256/262 of the same
-  descriptor (block 1/1/204: map says "Hobbiton-Bywater", lore says
-  "Ephel Angren"). Until the index semantics are clear the site keeps
-  `landblocks.xml` for the block areas. The table also has 404,155 blocks the
-  lore file lacks — it only lists blocks with cell data.
+- **All 51,020 blocks of Companion's `landblocks.xml` carry the same area**
+  (`tests/test_landblocks.py`). The table also has 404,155 blocks the lore file
+  lacks — it only lists blocks with cell data.
 - The one conspicuous case: block 1/148/243 names "Hobbiton-Bywater" in the
   client's map archive (surrounded by unexplored blocks) where the lore table
   says "Ephel Angren" (`tests/test_landblocks.py`).
