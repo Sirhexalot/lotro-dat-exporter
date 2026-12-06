@@ -98,6 +98,20 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Deed requirements (`deed-requirements.json`)
+
+A class or race deed does not carry its requirement on its own record. The
+client keeps two directories: `0x7900020E` lists the advanced class records,
+each with its class code and an accomplishment directory whose
+`Accomplishment_List` names that class's deeds; `0x7900020F` does the same for
+the races. `export_deed_requirements.py` reads both and writes deed id -> class
+code / race code.
+
+- 529 deeds (all 12 classes and the eight races).
+- 202 legacy class deeds (the old Burglar line) are in no directory of the
+  current client any more; Companion's deed file still marks them, so those
+  rows lose their class in the class catalogue.
+
 ## Map definitions (`map-definitions.json`)
 
 `export_map_definitions.py` reads the client's main UI layout (`0x22000041`,
