@@ -4,6 +4,20 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Skills (`skills.json`)
+
+`export_skills.py` reads the class 827 records from the client inventory;
+`catalogue/skills.py` keeps id, kind (`skill`/`travel`/`mount`/`pet`), the
+localized name (trailing marks removed) and description, the description key,
+icon, category with its `SkillCategory` label, cooldown, action duration,
+harmful flag and the travel link. The full skill entity (details, attacks,
+effects) is a later stage.
+
+13,620 skills. Names, icons and categories match `skills.xml`; descriptions
+match the labels after unescaping. Drift: two skills the client dropped
+(1879534307, 1879534313), one newer skill (1879411297) and one German
+description updated after the lore file (`tests/test_skills.py`).
+
 ## Classes (`classes.json`, `class-enums.json`)
 
 `export_classes.py` reads the class directory `0x7900020E` and the 12 class
