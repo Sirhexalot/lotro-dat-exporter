@@ -53,8 +53,17 @@ def localised(value):
             for lang in ('de', 'en', 'fr')}
 
 
-def build(source, positions_path, factions_path, output):
+def build(source, positions_path, factions_path, output, landblocks_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))
+    blocks = {}
+    if landblocks_path and Path(landblocks_path).is_file():
+        blocks = json.loads(Path(landblocks_path).read_text(encoding='utf-8'))['regions']
+
+    def area_of(region, block_x, block_y):
+        region_blocks = blocks.get(str(region))
+        if not region_blocks or block_x is None or block_y is None:
+            return None
+        return region_blocks.get('%d,%d' % (int(block_x), int(block_y)))
     factions = {}
     if factions_path and Path(factions_path).is_file():
         for entry in json.loads(Path(factions_path).read_text(encoding='utf-8'))['factions'].values():
@@ -164,12 +173,16 @@ def build(source, positions_path, factions_path, output):
                                  'longitude': pad.get('longitude'),
                                  'latitude': pad.get('latitude'),
                                  'layer': 0, 'instance': 0,
-                                 'zone': pad.get('area')}]
+                                 'zone': area_of(pad.get('region'), pad.get('block_x'),
+                                                 pad.get('block_y'))}]
     for entry in load_positions(positions_path, set(npcs)):
         npc = npcs[entry['npc']]
         if npc.get('positions') or not npc.get('pad'):
             continue
-        npc.setdefault('positions', []).append(entry['position'])
+        position = entry['position']
+        position['zone'] = area_of(position.get('region'), position.get('block_x'),
+                                   position.get('block_y'))
+        npc.setdefault('positions', []).append(position)
 
     result = {'schema': SCHEMA, 'kind': 'travel',
               'destinations': destinations, 'nodes': nodes, 'routes': routes,
@@ -202,6 +215,8 @@ def load_positions(path, ids):
                              'latitude': row.get('latitude'),
                              'layer': row.get('layer'),
                              'instance': row.get('instance'),
+                             'block_x': row.get('block_x'),
+                             'block_y': row.get('block_y'),
                              'zone': row.get('area')},
             })
     return result
@@ -215,9 +230,12 @@ def main():
     parser.add_argument('--positions', type=Path,
                         default=data / 'did-positions-2026-11-03/positions.jsonl')
     parser.add_argument('--factions', type=Path, default=data / 'factions.json')
+    parser.add_argument('--landblocks', type=Path,
+                        default=data / 'landblock-areas.json')
     parser.add_argument('--output', type=Path, default=data / 'travel.json')
     args = parser.parse_args()
-    result = build(args.source, args.positions, args.factions, args.output)
+    result = build(args.source, args.positions, args.factions, args.output,
+                   args.landblocks)
     print('travel: %d destinations, %d nodes, %d routes, %d npcs -> %s'
           % (len(result['destinations']), len(result['nodes']),
              len(result['routes']), len(result['npcs']), args.output))

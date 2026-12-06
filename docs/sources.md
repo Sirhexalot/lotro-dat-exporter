@@ -98,6 +98,23 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Landblock areas (`landblock-areas.json`)
+
+The client stores one block map per (region, blockX, blockY) in
+`client_map_<region>.dat` under `0x80100000 + region*0x10000 + blockX*0x100 +
+blockY`. A block map lists keys into a per-region property descriptor
+(`0x18000000`, `0x18000014`, `0x18000015`, `0x1800001A`, `0x1800001E`); the
+descriptor's `Area_DID` entry (block map key `0x1000000D`) gives one area per
+index.
+
+- 455,175 blocks in 7 regions (1–6, 14) in about 9 s.
+- 50,467 of the 51,020 blocks of Companion's `landblocks.xml` carry the same
+  area; 553 differ (the client changed them). The table also has 404,155 blocks
+  the lore file lacks — it only lists blocks with cell data.
+- The one conspicuous case: block 1/148/243 names "Hobbiton-Bywater" in the
+  client's map archive (surrounded by unexplored blocks) where the lore table
+  says "Ephel Angren" (`tests/test_landblocks.py`).
+
 ## Travel (`travel.json`)
 
 `exporters/export_travels.py` reads the travel nodes (class 1508), destinations
@@ -113,9 +130,10 @@ client's position dump.
 - A route carries destination, name, mode (horse/boat/goat/…), the number of
   segments, `Usage_MinLevel`, `Usage_QuestRequirements` (id and status) and
   `Usage_RequiredFaction` (id and tier).
-- 790 destinations, 433 nodes, 5,319 routes and 449 NPCs (427 placed). All
-  values match Companion's `travels.xml`; the route duration is not exported —
-  the client stores it on the hop actions, and only one record carries it
+- 790 destinations, 433 nodes, 5,319 routes and 449 NPCs; 431 counters stand at
+  a travel pad with its position and the area of that landblock. All values
+  match Companion's `travels.xml`; the route duration is not exported — the
+  client stores it on the hop actions, and only one record carries it
   (`tests/test_travel.py`).
 
 ## Factions (`factions.json`)
