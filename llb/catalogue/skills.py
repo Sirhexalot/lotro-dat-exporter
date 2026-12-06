@@ -1,7 +1,8 @@
 """Stage 2 for skills: names, descriptions, icons and categories.
 
-The skill entity itself (details, attacks, effects) is a later stage; this
-module keeps what class, trait and travel pages need, plus the raw references.
+The skill entity itself (details, attacks) is a later stage; this module keeps
+what class, trait and travel pages need, plus the effect ids the skill applies
+(the user/critical/toggle lists and the four attack hooks).
 
     python3 -m llb.catalogue.skills \
         --source ../lotro-data/skills-raw.json --output ../lotro-data/skills.json
@@ -64,6 +65,45 @@ def travel_link(props):
     return None
 
 
+EFFECT_LISTS = ('Skill_UserEffectList', 'Skill_CriticalEffectList',
+                'Skill_Toggle_Effect_List', 'Skill_Toggle_User_Effect_List')
+HOOK_LISTS = ('Skill_AttackHook_TargetEffectList',
+              'Skill_AttackHook_CriticalTargetEffectList',
+              'Skill_AttackHook_PositionalTargetEffectList',
+              'Skill_AttackHook_SuperCriticalTargetEffectList')
+
+
+EFFECT_KEYS = ('Skill_Effect', 'Skill_Toggle_Effect')
+
+
+def _entry_effect(entry):
+    if not isinstance(entry, dict):
+        return None
+    for key in EFFECT_KEYS:
+        if entry.get(key):
+            return int(entry[key])
+    return None
+
+
+def effect_ids(props):
+    """Every effect a skill applies, from its own lists and its attack hooks."""
+    found = set()
+    for key in EFFECT_LISTS:
+        for entry in props.get(key) or []:
+            effect = _entry_effect(entry)
+            if effect:
+                found.add(effect)
+    for hook in props.get('Skill_AttackHookList') or []:
+        if not isinstance(hook, dict):
+            continue
+        for key in HOOK_LISTS:
+            for entry in hook.get(key) or []:
+                effect = _entry_effect(entry)
+                if effect:
+                    found.add(effect)
+    return sorted(found)
+
+
 def build(source, enums_path, output):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))['skills']
     enums = json.loads(Path(enums_path).read_text(encoding='utf-8'))
@@ -100,6 +140,9 @@ def build(source, enums_path, output):
             'action_duration': props.get('Skill_ActionDurationContribution'),
             'harmful': bool(props.get('Skill_Harmful')),
         }
+        effects = effect_ids(props)
+        if effects:
+            entry['effects'] = effects
         if link is not None:
             entry['travel_link'] = link
         skills.append(entry)

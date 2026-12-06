@@ -84,6 +84,20 @@ containers.
   kind, name and every attribute; one extra entry is a newer discovery treasure
   list (`tests/test_containers.py`).
 
+## Skill effects (`skill-effects.json`)
+
+`llb.catalogue.skills` now records every effect a skill applies: the user,
+critical, toggle and toggle-user lists plus the four attack hooks
+(`Target`, `CriticalTarget`, `PositionalTarget`, `SuperCriticalTarget`). Effects
+carry either a `Skill_Effect` or a `Skill_Toggle_Effect` field.
+`exporters/export_skill_effects.py` reads those 9,633 records (class 737) and
+keeps `Effect_Name` in DE/EN/FR.
+
+- 9,861 of 13,620 skills apply an effect; the ids are on the skill entry.
+- All 289 travel skills match `skills.xml` in effect id and name — that is the
+  "Hunter Travel to Thorin's Hall" a travel skill links to its station with
+  (`tests/test_skill_effects.py`).
+
 ## Travel (`travel.json`)
 
 `exporters/export_travels.py` reads the travel nodes (class 1508), destinations
