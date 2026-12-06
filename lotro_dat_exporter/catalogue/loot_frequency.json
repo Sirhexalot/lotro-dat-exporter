@@ -1,0 +1,285 @@
+{
+ "source": "LOTRO client, LootGenControl record 70006CB6 (LootGenControl_DropFrequencyTable); values cross-checked against LOTRO Companion LootProbabilities",
+ "frequencies": [
+  {
+   "code": 2,
+   "percent": 0.1,
+   "label": "Rare"
+  },
+  {
+   "code": 3,
+   "percent": 0.25,
+   "label": "Uncommon"
+  },
+  {
+   "code": 4,
+   "percent": 1.0,
+   "label": "Always"
+  },
+  {
+   "code": 5,
+   "percent": 0.05,
+   "label": "UltraRare"
+  },
+  {
+   "code": 6,
+   "percent": 0.005,
+   "label": "EpicRareTier1"
+  },
+  {
+   "code": 7,
+   "percent": 0.0025,
+   "label": "EpicRareTier2"
+  },
+  {
+   "code": 8,
+   "percent": 0.01,
+   "label": "ImpossiblyRare"
+  },
+  {
+   "code": 9,
+   "percent": 0.7,
+   "label": "Common"
+  },
+  {
+   "code": 10,
+   "percent": 0.6,
+   "label": "Frequent"
+  },
+  {
+   "code": 11,
+   "percent": 1.0,
+   "label": "EpicRaid"
+  },
+  {
+   "code": 12,
+   "percent": 0.68,
+   "label": "Trophy"
+  },
+  {
+   "code": 13,
+   "percent": 0.02,
+   "label": "ReputationVeryRare"
+  },
+  {
+   "code": 14,
+   "percent": 0.04,
+   "label": "ReputationRare"
+  },
+  {
+   "code": 15,
+   "percent": 0.5,
+   "label": "ReputationFrequent"
+  },
+  {
+   "code": 16,
+   "percent": 0.75,
+   "label": "ReputationCommon"
+  },
+  {
+   "code": 17,
+   "percent": 0.25,
+   "label": "ReputationUncommon"
+  },
+  {
+   "code": 19,
+   "percent": 0.2,
+   "label": "BarterUncommon"
+  },
+  {
+   "code": 20,
+   "percent": 0.6,
+   "label": "BarterCommon"
+  },
+  {
+   "code": 21,
+   "percent": 0.1,
+   "label": "BarterRare"
+  },
+  {
+   "code": 22,
+   "percent": 0.4,
+   "label": "BarterFrequent"
+  },
+  {
+   "code": 23,
+   "percent": 0.5,
+   "label": "Half"
+  },
+  {
+   "code": 25,
+   "percent": 0.075,
+   "label": "IANonSentient"
+  },
+  {
+   "code": 26,
+   "percent": 0.09,
+   "label": "IASentient"
+  },
+  {
+   "code": 27,
+   "percent": 0.02,
+   "label": "IAStarterCrystal"
+  },
+  {
+   "code": 28,
+   "percent": 0.005,
+   "label": "CraftOptIngredient"
+  },
+  {
+   "code": 29,
+   "percent": 0.0005,
+   "label": "MTXLootBoxKey"
+  },
+  {
+   "code": 30,
+   "percent": 0.001,
+   "label": "MTXLootBox"
+  },
+  {
+   "code": 31,
+   "percent": 0.0025,
+   "label": "MTXLootBoxFixer"
+  },
+  {
+   "code": 33,
+   "percent": 0.0001,
+   "label": "CraftLegendRcps"
+  },
+  {
+   "code": 34,
+   "percent": 0.005,
+   "label": "SkirmishRareTier1"
+  },
+  {
+   "code": 35,
+   "percent": 0.0025,
+   "label": "SkirmishRareTier2"
+  },
+  {
+   "code": 36,
+   "percent": 0.001,
+   "label": "SkirmishRareTier3"
+  },
+  {
+   "code": 37,
+   "percent": 0.0005,
+   "label": "SkirmishRareTier4"
+  },
+  {
+   "code": 38,
+   "percent": 0.001,
+   "label": "CraftLegendRcps2"
+  },
+  {
+   "code": 39,
+   "percent": 0.01,
+   "label": "CraftLegendRcps3"
+  },
+  {
+   "code": 40,
+   "percent": 0.1,
+   "label": "CraftSecondAge"
+  },
+  {
+   "code": 41,
+   "percent": 0.05,
+   "label": "CraftFirstAge"
+  },
+  {
+   "code": 42,
+   "percent": 0.25,
+   "label": "CraftSecondAgeUncommon"
+  },
+  {
+   "code": 43,
+   "percent": 0.03,
+   "label": "CraftFirstAgeRare"
+  },
+  {
+   "code": 44,
+   "percent": 0.05,
+   "label": "CraftSecondAgeRare"
+  },
+  {
+   "code": 45,
+   "percent": 0.008,
+   "label": "SlottedEssence"
+  },
+  {
+   "code": 46,
+   "percent": 0.00016,
+   "label": "SlottedGear"
+  },
+  {
+   "code": 47,
+   "percent": 0.00016,
+   "label": "ScalingSets"
+  },
+  {
+   "code": 48,
+   "percent": 0.15,
+   "label": "FifteenPercent"
+  },
+  {
+   "code": 49,
+   "percent": 0.4,
+   "label": "FortyPercent"
+  },
+  {
+   "code": 50,
+   "percent": 0.3,
+   "label": "ThirtyPercent"
+  },
+  {
+   "code": 51,
+   "percent": 0.2,
+   "label": "TwentyPercent"
+  },
+  {
+   "code": 53,
+   "percent": 0.025,
+   "label": "TwoPointFivePercent"
+  },
+  {
+   "code": 54,
+   "percent": 0.33,
+   "label": "ThirtyThreePercent"
+  },
+  {
+   "code": 55,
+   "percent": 0.075,
+   "label": "SevenPointFivePercent"
+  },
+  {
+   "code": 56,
+   "percent": 0.02,
+   "label": "TwoPercent"
+  },
+  {
+   "code": 57,
+   "percent": 0.005,
+   "label": "PointFivePercent"
+  },
+  {
+   "code": 58,
+   "percent": 0.015,
+   "label": "OnePointFivePercent"
+  },
+  {
+   "code": 59,
+   "percent": 0.01,
+   "label": "OnePercent"
+  },
+  {
+   "code": 60,
+   "percent": 0.9,
+   "label": "NinetyPercent"
+  },
+  {
+   "code": 61,
+   "percent": 0.8,
+   "label": "EightyPercent"
+  }
+ ]
+}

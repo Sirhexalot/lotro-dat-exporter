@@ -43,6 +43,27 @@ enum code (keys only where the Companion defines them). All 12 classes match
 three enums match their lore files in codes, keys and DE/EN/FR names
 (`tests/test_classes.py`).
 
+## Loot tables (`loot-tables.json`)
+
+`export_loot.py` reads the ten loot record classes (items tables, treasure and
+trophy lists, weighted and filtered tables, relic lists and groups; 25,007
+records) with the property names on array elements, which the shared backend
+flattens. `catalogue/loot.py` writes the same table map Companion's
+`loots.xml` carries: kind plus entries with `weight`, `dropFrequency`,
+`itemId`/`treasureGroupProfileId`/`trophyListId`, quantity, group drop and the
+filter attributes.
+
+- Drop frequencies come from the client's `LootGenControl` record
+  (`0x70006CB6`), stored in `loot_frequency.json`; 56 codes.
+- Item references are filtered through `items-meta.json` like the Companion
+  item manager; profile references may be items tables or treasure lists.
+- Filters resolve `Agent_Class`, `Agent_Species`, `ze_skirmish_difficulty`,
+  `WE_Player_Level_Cap` and the level range on `ze_skirmish_level`/
+  `Advancement_Level`.
+- All 21,816 lore tables are present with the right kind and match entry by
+  entry, except 13 tables the client edited after the lore file was generated
+  (`tests/test_loot.py`). Tables the client no longer references are kept.
+
 ## Effects (`effects.json`)
 
 `export_effects.py` collects the effect ids that item sets (`sets-raw.jsonl`)
