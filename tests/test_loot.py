@@ -47,7 +47,7 @@ class LootTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             raw = work / 'loot-raw.json'
-            subprocess.run([sys.executable, str(HERE / 'export_loot.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_loot.py'),
                             '--client', str(CLIENT), '--inventory', str(INVENTORY),
                             '--output', str(raw)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

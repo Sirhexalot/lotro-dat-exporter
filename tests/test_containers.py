@@ -35,7 +35,7 @@ class ContainersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             raw = work / 'containers-raw.json'
-            subprocess.run([sys.executable, str(HERE / 'export_containers.py'),
+            subprocess.run([sys.executable, str(HERE / 'exporters' / 'export_containers.py'),
                             '--client', str(CLIENT), '--inventory', str(INVENTORY),
                             '--output', str(raw)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

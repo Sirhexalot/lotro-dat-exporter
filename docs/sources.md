@@ -6,7 +6,7 @@ is not part of the neutral catalogue.
 
 ## Skills (`skills.json`)
 
-`export_skills.py` reads the class 827 records from the client inventory;
+`exporters/export_skills.py` reads the class 827 records from the client inventory;
 `catalogue/skills.py` keeps id, kind (`skill`/`travel`/`mount`/`pet`), the
 localized name (trailing marks removed) and description, the description key,
 icon, category with its `SkillCategory` label, cooldown, action duration,
@@ -45,7 +45,7 @@ three enums match their lore files in codes, keys and DE/EN/FR names
 
 ## Loot tables (`loot-tables.json`)
 
-`export_loot.py` reads the ten loot record classes (items tables, treasure and
+`exporters/export_loot.py` reads the ten loot record classes (items tables, treasure and
 trophy lists, weighted and filtered tables, relic lists and groups; 25,007
 records) with the property names on array elements, which the shared backend
 flattens. `catalogue/loot.py` writes the same table map Companion's
@@ -66,7 +66,7 @@ filter attributes.
 
 ## Containers (`containers.json`)
 
-`export_containers.py` reads the records of the container classes 794 (gameplay
+`exporters/export_containers.py` reads the records of the container classes 794 (gameplay
 containers), 796 (items that carry loot or a relic) and 2814 (packages) and
 keeps the ones with container properties; it also dumps the usage effects so a
 scroll's discovery treasure list can be resolved. `catalogue/containers.py`
@@ -83,6 +83,23 @@ containers.
 - 6,263 containers (5,736 loot, 527 relics). All 6,262 lore containers match in
   kind, name and every attribute; one extra entry is a newer discovery treasure
   list (`tests/test_containers.py`).
+
+## Instance loot (`instance-loots.json`)
+
+A chest points at a custom skirmish loot table
+(`LootGen_CustomSkirmishLootLookupTable`, exported as `customSkirmishLootTableId`
+in `containers.json`). `exporters/export_instance_loots.py` reads the seven
+records of class 2729, their lookup entries and the match parameter sets;
+`catalogue/instance_loots.py` writes the tables a container references — the
+five the Companion dump carries — grouped by instance with the rows in table
+order.
+
+- A row is `trophyListId` plus `minDifficulty`/`maxDifficulty`,
+  `minGroupSize`/`maxGroupSize` and `minLevel`/`maxLevel`.
+- All 5,099 rows of 63 instances match Companion's `instanceLoots.xml` in
+  values and order (`tests/test_instance_loots.py`).
+- The instance name is not exported: the site builder reads it from its own
+  instance catalogue.
 
 ## Effects (`effects.json`)
 
