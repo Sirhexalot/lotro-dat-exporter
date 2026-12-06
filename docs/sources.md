@@ -4,6 +4,16 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Effects (`effects.json`)
+
+`export_effects.py` collects the effect ids that item sets (`sets-raw.jsonl`)
+and traits (`traits-raw.json`) reference and dumps those client records;
+`catalogue/effects.py` keeps id, localized name and icon, plus the description
+override when present. 1,226 effects, covering all 375 distinct set effects and
+217 trait effects; the English names match `sets.xml` and `traits.xml` (only
+`&amp;` escapes differ). A full effect entity (duration, stats, visuals) is a
+later stage.
+
 ## Item metadata (`items-meta.json`)
 
 `export_item_meta.py` dumps every record of the 17 item classes (152,100 items,
