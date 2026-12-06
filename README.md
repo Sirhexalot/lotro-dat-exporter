@@ -121,6 +121,31 @@ own archive, so they run without a client:
 python3 -m unittest discover -s tests -p 'test_dat*.py' -v
 ```
 
+## Python property decoder (stage 2)
+
+A record's values are keyed by numeric property ids; the master property at
+`0x34000000` maps them to names and types. Both are decoded in Python now:
+
+```sh
+python3 tools/dat_properties.py --client "/path/to/LOTRO" \
+  --raw ../lotro-data/full-dat-en-de-fr-2026-11-03/raw.jsonl \
+  --limit 200 --structure-only
+```
+
+The tool decodes the same records and compares them with the recorded Java
+export. Verified on 06.12.2026: 26,435 of 26,476 records identical in structure.
+The 41 that differ are game changes since the recording (a new region, an extra
+quest objective, edited word counts), confirmed against a fresh Java run on the
+same client.
+
+Numbers are printed the way Java prints them: `Float.toString` rules, the
+client's float32 map arithmetic, `BitSet` and `DatPosition` text. Rendering the
+localised texts is not ported yet; that is the string layer (stage 3).
+
+Numbers are printed the way Java prints them: `Float.toString` rules, the
+client's float32 map arithmetic, `BitSet` and `DatPosition` text. Rendering the
+localised texts is not ported yet; that is the string layer (stage 3).
+
 
 ## Catalogue (stage 2)
 
