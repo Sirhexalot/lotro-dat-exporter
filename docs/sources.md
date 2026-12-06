@@ -4,6 +4,22 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Enum labels (`enums/enum-names.json`)
+
+Source: the client's enum tables 587202585 (`QuestCategory`), 587202588
+(`AccomplishmentUITab`) and 587202775 (`MapNoteType`), read by
+`EnumExport.java`; all installed languages are rendered with the client's
+string managers. `export_enums.py` compiles and runs it.
+
+| Field | Source | Stored / derived |
+|---|---|---|
+| enum key | enum table key | stored |
+| language name | `StringInfo` render per language | stored (client strings) |
+
+Verified 06.12.2026: the CLI reproduces `lotro-data/enums/enum-names.json`
+byte-identically; `tests/test_enums.py` repeats the check when client and jars
+are present.
+
 ## Item (`items.json`)
 
 Source: `items-2026-11-08/items.json` of the DAT export (the `export_items.py`

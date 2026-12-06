@@ -52,6 +52,13 @@ Test and developer entries stay in the data:
 
 Writers drop these entries. Counts in the manifest cover visible entries only.
 
+## Enum labels
+
+`enums/enum-names.json` is read from the client's enum tables (QuestCategory,
+AccomplishmentUITab, MapNoteType) with `export_enums.py`; it is the first
+reference table and the proof that labels can come from the DAT. See
+[`sources.md`](sources.md).
+
 ## Items
 
 `items.json` is the neutral item object, written from the client item export:
