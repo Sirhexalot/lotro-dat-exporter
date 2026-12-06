@@ -84,6 +84,26 @@ containers.
   kind, name and every attribute; one extra entry is a newer discovery treasure
   list (`tests/test_containers.py`).
 
+## Travel (`travel.json`)
+
+`exporters/export_travels.py` reads the travel nodes (class 1508), destinations
+(1499), routes (1505), route actions (1501/1502/1506) and the travel NPCs
+(1724 with `TravelWebWC`) in three passes and writes `travel-raw.json`.
+`llb.catalogue.travel` builds the network and joins the NPC positions from the
+client's position dump.
+
+- Destinations carry the localized display name and `TravelDestinationIsSwiftTravel`.
+- A node names its home destination and every place it serves; the routes it
+  sells come from `TravelDestinationRecordArray` with their cost (one route can
+  be sold by several nodes at different prices, so the prices stay per node).
+- A route carries destination, name, mode (horse/boat/goat/…), the number of
+  segments, `Usage_MinLevel`, `Usage_QuestRequirements` (id and status) and
+  `Usage_RequiredFaction` (id and tier).
+- 790 destinations, 433 nodes, 5,319 routes and 449 NPCs (427 placed). All
+  values match Companion's `travels.xml`; the route duration is not exported —
+  the client stores it on the hop actions, and only one record carries it
+  (`tests/test_travel.py`).
+
 ## Factions (`factions.json`)
 
 `exporters/export_factions.py` reads the 114 records of the faction class (1889
