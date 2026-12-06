@@ -98,6 +98,17 @@ keeps `Effect_Name` in DE/EN/FR.
   "Hunter Travel to Thorin's Hall" a travel skill links to its station with
   (`tests/test_skill_effects.py`).
 
+## Quest giver names (`quest-giver-names.json`)
+
+A quest's bestower is the dispenser role at objective 0 with action 6
+(`Quest_RoleArray`), with `Quest_BestowalRoles` as the fallback. Most bestowers
+are NPC records, but some are quest objects that no other neutral export
+covers. `export_quest_givers.py` reads the record of every bestower and writes
+its name per language, the class index, the occupation title and — for NPC
+records — the gender from the name's `[m]`/`[f]` tag.
+
+- 5,321 bestowers with names in all three languages.
+
 ## Deed requirements (`deed-requirements.json`)
 
 A class or race deed does not carry its requirement on its own record. The
