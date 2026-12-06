@@ -4,6 +4,45 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Item metadata (`items-meta.json`)
+
+`export_item_meta.py` dumps every record of the 17 item classes (152,100 items,
+589 MB of full property sets). `catalogue/item_meta.py` rebuilds the fields of
+`items.xml`; the lookup tables (quality/damage/sturdiness keys, weapon and
+armour codes, slot masks, class keys including monster classes, essence class
+codes, socket type letters) live in `item_tables.json` with Apache 2.0
+provenance.
+
+| Field | Rule |
+|---|---|
+| `name` | `Name` per language, `[...]` marks removed; an empty name is kept |
+| `class` | `Item_Class`, remapped for essences/traceries (`235xxxx`) |
+| `category` | weapon/armour/legendary 1 and 2/essence/carry-all chain of `buildItem` |
+| `quality`, `damage_type`, `sturdiness` | client enum codes -> Companion keys |
+| `item_level` | `Item_Level`, raised to `ItemMunging_MinMungeLevel` through the override progression |
+| `min_level`/`max_level` | `Usage_MinLevel`/`Usage_MaxLevel` |
+| `slot`, `equipment_category` | allowed-slot bit set, equipment category bit position |
+| `weapon_type`, `armour_type` | equipment category code through the Companion tables |
+| `binding`, `unique`, `durability` | `Inventory_Bind*`, `Inventory_Unique`, `Item_MaxStructurePoints` |
+| `icon` | image-background-shadow-underlay, duplicate shadow/underlay dropped |
+| `dps`, `min_damage`, `max_damage` | `Combat_BaseDPS` and `Combat_Damage * (1 - variance)` |
+| `required_class`, `required_profession` | `Usage_RequiredClassList`, `Usage_RequiredCraft*` |
+| `essence_slots`, `scaling` | essence slot setup string, munging presence |
+
+All 152,100 ids match `items.xml`. Names, quality, slot, equipment category,
+weapon/armour/damage type, binding presence, durability, sturdiness, unique,
+level range, profession and scaling match exactly. Still open, all with the
+item count bounded in `tests/test_item_meta.py`:
+
+- class requirement of traceries and essences (11,416): comes from the tracery
+  entity, not the item record;
+- DPS and damage of imbued legendary items (574): the value comes from the
+  quality/level DPS tables;
+- icon of 252 resource fields: the client record has no icon layers;
+- 151 items where the current client differs from the lore file (41 bindings,
+  82 essence-recipe classes 300 -> 302, 11 legendary socket setups, 6 levels,
+  11 categories/slots).
+
 ## Traits and trait trees (`traits.json`, `trait-trees.json`)
 
 Sources: `export_traits.py` dumps the trait records (client inventory classes

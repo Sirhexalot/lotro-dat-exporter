@@ -1,8 +1,10 @@
-"""Stage 1 for progressions: the client's linear interpolation curves.
+"""Stage 1 for progressions: the client's curves.
 
-All 1,590 linear progressions are class 3918 records with a
-`LinearInterpolatingProgression_Array` of (key, value) points. This tool reads
-the class from the client inventory and writes one JSON with id -> points.
+Two classes: 3918 (linear interpolation, `LinearInterpolatingProgression_Array`
+of key/value points) and 1389 (array progression, a dense
+`PropertyProgression_Array` starting at `Progression_MinimumIndexValue`). This
+tool reads both classes from the client inventory and writes one JSON with
+id -> [x, y] points.
 
     python3 export_progressions.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
@@ -21,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PROGRESSION_CLASS = 3918
+PROGRESSION_CLASSES = (3918, 1389)
 
 
 def main():
@@ -34,7 +36,7 @@ def main():
 
     ids = [parts[0].upper() for parts in
            (line.split() for line in args.inventory.read_text(encoding='utf-8').splitlines())
-           if len(parts) >= 2 and parts[1] == str(PROGRESSION_CLASS)]
+           if len(parts) >= 2 and int(parts[1]) in PROGRESSION_CLASSES]
     if not ids:
         raise SystemExit('inventory has no progression records')
 
@@ -57,14 +59,20 @@ def main():
         progressions = {}
         for line in (work / 'raw.jsonl').read_text(encoding='utf-8').splitlines():
             row = json.loads(line)
-            points = ((row.get('properties') or {})
-                      .get('LinearInterpolatingProgression_Array'))
-            if not points:
+            props = row.get('properties') or {}
+            points = props.get('LinearInterpolatingProgression_Array')
+            if points:
+                progressions[row['id']] = [
+                    [int(point['LinearInterpolatingProgression_Key']),
+                     float(point['LinearInterpolatingProgression_Value'])]
+                    for point in points]
                 continue
-            progressions[row['id']] = [
-                [int(point['LinearInterpolatingProgression_Key']),
-                 float(point['LinearInterpolatingProgression_Value'])]
-                for point in points]
+            values = props.get('PropertyProgression_Array')
+            if values:
+                start = int(props.get('Progression_MinimumIndexValue') or 1)
+                progressions[row['id']] = [
+                    [start + index, float(value)]
+                    for index, value in enumerate(values)]
 
     result = {
         'schema': 1,

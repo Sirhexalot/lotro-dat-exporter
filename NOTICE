@@ -28,6 +28,18 @@ LOTRO Companion is not bundled and its application is not required. Its lore dat
 used with the author's permission, which is not a permission from the game's
 rights holders.
 
+Item tables from LOTRO Companion
+--------------------------------
+
+`lotro_dat_exporter/catalogue/item_tables.json` ports the item lookup tables
+from LOTRO Companion (delta-games, Apache License 2.0, author Damien
+Morcellet): quality/damage/sturdiness keys, the equipment-category, weapon and
+armour code tables (`MainDatEnumsLoader`), the allowed-slot masks
+(`DatEnumsUtils`), the essence/legendary class codes (`ItemClassUtils`,
+`SocketablesManager`), the socket type letters (`EssencesSlotsSetup`) and the
+class keys including monster classes (`classes.xml`,
+`MonsterClassDataLoader`).
+
 Trait tables from LOTRO Companion
 --------------------------------
 

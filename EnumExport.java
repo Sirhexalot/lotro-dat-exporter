@@ -20,10 +20,13 @@ public final class EnumExport {
     return b.append('"').toString();
   }
   static final int[][] ENUMS = { {587202585, 0}, {587202588, 1}, { 587202775 },
-                                 { 587203433 }, { 587203489 }, { 587203310 }, { 587203438 } };
+                                 { 587203433 }, { 587203489 }, { 587203310 }, { 587203438 },
+                                 { 587202663 }, { 587202600 }, { 587202810 },
+                                 { 587202614 }, { 587202636 } };
   static final String[] NAMES = { "QuestCategory", "AccomplishmentUITab", "MapNoteType",
                                   "TraitTreeType", "TraitTreeBranchType", "TraitGroup",
-                                  "TraitTreeCell" };
+                                  "TraitTreeCell", "ItemQuality", "DamageType", "ItemSturdiness",
+                                  "ItemClass", "EquipmentCategory" };
 
   public static void main(String[] args) throws Exception {
     if (args.length != 3) throw new IllegalArgumentException("CLIENT_DIR LOCALES OUT_FILE");
