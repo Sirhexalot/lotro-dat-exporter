@@ -71,9 +71,11 @@ per language, `quality`, `item_level`, `min_level`, `category`, `slot`,
 its source is [`sources.md`](sources.md); the round trip is lossless
 (`tests/test_items.py`).
 
-The item edges (`grants`, `dropped_in`, `bartered_for`, `sold_by`,
-`requires_class`, `requires_level`, `part_of`, `same_as`) follow with the
-source stages (vendor, barter, chest). They are not emitted yet.
+`item-edges.json` carries the edges the item export evidences itself:
+`requires_level` (`ml`), `requires_class` (`rc`) and `part_of` (`set`) —
+192,099 edges, one direction, ids only. The source edges (`sold_by`,
+`bartered_for`, `dropped_in`) and `grants` follow with the vendor, barter,
+chest and title stages. `same_as` has no evidence in the export yet.
 
 ## Area tree
 

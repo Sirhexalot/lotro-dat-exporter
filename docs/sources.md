@@ -41,6 +41,33 @@ stage), read by `lotro_dat_exporter.catalogue.items`.
 The script renames keys and keeps every value; `tests/test_items.py` proves a
 lossless round trip over all 152,088 items.
 
+### Item stats (`item-stats.json`)
+
+Source: `items-stats-2026-11-08/items-stats.json`, read by
+`lotro_dat_exporter.catalogue.item_stats`.
+
+| Catalogue field | Source | Stored / derived |
+|---|---|---|
+| `item_level` | `l` | stored |
+| `stats` | `s` (`[stat key, value]`) | stored (exporter derives the values) |
+| `labels` | `labels` (per language) | stored |
+
+Migrated: `build_ratwerte.py` (advisor values, equality ignoring the build
+timestamp) and `build_php_data.py`/`php_viewmodel.py` (`phpdata` identical in
+DE/EN/FR).
+
+### Item edges (`item-edges.json`)
+
+| kind | from | to | source |
+|---|---|---|---|
+| `requires_level` | item | level | `ml` |
+| `requires_class` | item | class | `rc` |
+| `part_of` | item | set | `set` |
+
+192,099 edges; one direction, ids only, vocabulary closed. `sold_by`,
+`bartered_for`, `dropped_in` and `grants` follow with the vendor, barter, chest
+and title stages.
+
 ### Consumers moved to the neutral item file
 
 | Consumer | Output | Equality |

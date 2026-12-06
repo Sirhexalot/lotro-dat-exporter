@@ -88,7 +88,55 @@ def build(source, output):
         json.dump(catalogue, handle, ensure_ascii=False, separators=(',', ':'))
         handle.write('\n')
     temp.replace(target)
+    write_edges(catalogue, output)
     return catalogue
+
+
+def write_edges(catalogue, output):
+    """Item edges that the item export evidences itself.
+
+    One direction, every edge names its source field. `requires_level` and
+    `requires_class` come from `ml`/`rc`, `part_of` from the set membership.
+    Source edges (`sold_by`, `bartered_for`, `dropped_in`) and `grants` need the
+    vendor, barter, chest and title stages.
+    """
+    rows = []
+    for ident in sorted(catalogue['items']):
+        entry = catalogue['items'][ident]
+        source = {'type': 'item', 'id': ident}
+        level = entry.get('min_level')
+        if isinstance(level, int) and level > 0:
+            rows.append({'from': source,
+                         'to': {'type': 'level', 'id': str(level)},
+                         'kind': 'requires_level',
+                         'attributes': {},
+                         'source': 'ml'})
+        required = entry.get('required_class')
+        if required:
+            rows.append({'from': source,
+                         'to': {'type': 'class', 'id': required},
+                         'kind': 'requires_class',
+                         'attributes': {},
+                         'source': 'rc'})
+        set_id = entry.get('set_id')
+        if set_id:
+            rows.append({'from': source,
+                         'to': {'type': 'set', 'id': str(set_id)},
+                         'kind': 'part_of',
+                         'attributes': {},
+                         'source': 'set'})
+    target = Path(output) / 'item-edges.json'
+    temp = target.with_name(target.name + '.new')
+    with temp.open('w', encoding='utf-8') as handle:
+        json.dump({'schema': SCHEMA, 'kind': 'item-edges', 'count': len(rows),
+                   'vocabulary': ['prerequisite', 'reward', 'grants', 'ingredient',
+                                  'result', 'member_of', 'sold_by', 'bartered_for',
+                                  'dropped_in', 'detects', 'located_in', 'part_of',
+                                  'same_as', 'requires_class', 'requires_level'],
+                   'edges': rows}, handle, ensure_ascii=False, separators=(',', ':'))
+        handle.write('\n')
+    temp.replace(target)
+    return rows
 
 
 def main():

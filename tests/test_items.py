@@ -36,6 +36,18 @@ class ItemCatalogueTest(unittest.TestCase):
             self.assertEqual(items.item_to_source(items.item_to_catalogue(record)), record,
                              'fields lost for item %s' % ident)
 
+    def test_edges_come_from_the_item_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            items.build(SOURCE, folder)
+            edges = json.loads((Path(folder) / 'item-edges.json').read_text(encoding='utf-8'))
+        kinds = {edge['kind'] for edge in edges['edges']}
+        self.assertTrue({'requires_level', 'requires_class', 'part_of'} <= kinds)
+        self.assertLessEqual(kinds, set(edges['vocabulary']))
+        sample = next(edge for edge in edges['edges']
+                      if edge['from']['id'] == '70000411' and edge['kind'] == 'requires_level')
+        self.assertEqual(sample['to'], {'type': 'level', 'id': '15'})
+        self.assertEqual(sample['source'], 'ml')
+
 
 if __name__ == '__main__':
     unittest.main()
