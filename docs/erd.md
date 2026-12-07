@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 18 of 18 edge kinds are emitted, with 2.180.106 edges in total (English file).
+- 18 of 18 edge kinds are emitted, with 2.182.181 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -65,7 +65,7 @@ erDiagram
     QUEST }o--}o AREA : "located_in 33.254"
     DEED }o--}o AREA : "located_in 33.254"
     INSTANCE }|--|| CLUSTER : "part_of 166"
-    ITEM }o--o| ITEM : "same_as 60.364"
+    ITEM }o--o| ITEM : "same_as 62.439"
     ITEM }|--}o CLASS : "requires_class 32.504"
     ITEM }o--o| LEVEL : "requires_level 149.595"
 ```
