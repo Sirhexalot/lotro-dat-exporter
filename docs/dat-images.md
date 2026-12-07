@@ -217,6 +217,12 @@ A block whose properties or image are absent is written as
 `"available": false`; nothing is invented.
 
 A 50-tile sample was pixel-identical to the Java output, the dedicated test
-(`tests/test_terrain_tiles.py`) checks one tile and one absent block. The
+(`tests/test_terrain_tiles.py`) checks one tile and one absent block. The full
+run over 96,351 requests writes the same 52,974 tiles and the same
+`tiles.jsonl` values as the Java tool (0 differing rows by key); 52,949 of the
+52,974 PNGs are pixel-identical. The 25 others sit in one cluster in region 6
+(x 111–115, y 96–97) and decode with slightly different colours from the same
+JPEG payload (Java's ImageIO against Pillow); the mean colour is identical, so
+the difference is a decoder detail, not a different image. The
 pyramid, coverage and preview build stay in the website
 (`tools/build_gelaende.py`), which can read the same `raw/` directory.
