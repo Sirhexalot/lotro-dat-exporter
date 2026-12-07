@@ -2,11 +2,10 @@
 
 ## Scope and answer
 
-This note analyses the Java export path used by `lotro-log-book`; it does not
-change that repository or the image-reading implementation here. The map and
-terrain outputs are **decoded raster images**, not height fields. Reusing the
-planned image decoder is likely for the final pixel decoding and PNG encoding,
-but it is not by itself a complete replacement for the Java exporters:
+This note describes both the Java reference path used by `lotro-log-book` and
+the Python map-image exporter in this repository. The map and terrain outputs
+are **decoded raster images**, not height fields. Map and interior picture
+export now works without Java; terrain export is outside this map-only path.
 
 - map images are addressed directly by the `image` resource ID in
   `map-definitions.json`;
@@ -141,7 +140,48 @@ they recorded 52,974 available images and 43,377 missing coordinates and wrote
 3.316 GB of PNGs. A separate 1,000-coordinate known-present sample took 3.81 s
 and wrote about 61.8 MB, consistent with the full run.
 
-## Entrypoints and port outline
+## Python map-image export
+
+Run `exporters/export_map_images.py` from this repository:
+
+```sh
+python3 exporters/export_map_images.py --language de
+python3 exporters/export_map_images.py --language en --limit 10 --output /path/to/out
+```
+
+The default definitions file is `../lotro-data/map-definitions.json`; override
+it with `--definitions`. The output is `<output>/<language>/<image id>.png`,
+with a default output root of `../lotro-data/map-images`. Existing PNGs are
+skipped. `--limit` selects the first N distinct IDs in numeric order. The
+exporter reads IDs from both `maps` and `interiors`.
+
+All requested map and interior records examined are resource class 15
+(`Surface`), not a different interior record type. Their six-word,
+24-byte header has format 500 (`D3DFMT_JPEG`), zero header dimensions, and a
+payload length followed by JPEG bytes. The Python path decodes that JPEG payload
+with Pillow and writes RGB PNGs. The BGR/BGRA formats 20 and 21 used by some
+icon records are **not** encountered in this map/interior set. Landscape and
+interior images therefore use the same decoder; downstream cropping belongs
+to the website workflow, not this raw exporter.
+
+The definitions contain 218 distinct landscape image IDs and 1,311 distinct
+interior image IDs; the union is 1,529 distinct IDs per language. Thus “218
+images” is the landscape-only Java benchmark count, not the combined
+maps-plus-interiors export count.
+
+The PNG pixels are the decoded JPEG pixels in RGB. Java `ImageIO` and Pillow
+can apply embedded ICC profiles with slightly different rounding: in a 30-map
+comparison, 29 were byte-for-byte identical and one ICC-tagged image differed
+by at most one channel value after profile conversion. The 10-image exact
+acceptance sample excludes that ICC edge case.
+
+On the current client snapshot, the combined export wrote 1,529 PNGs in each
+language: 463,846,941 bytes (de, 58.68 s), 468,454,194 bytes (en, 58.77 s) and
+463,803,682 bytes (fr, 59.42 s). The total is 1,396,104,817 bytes
+(about 1.30 GiB) in 176.87 s cumulative wall time. These timings include Python
+startup and DAT access; outputs were written to a temporary directory.
+
+## Entrypoints and terrain outline
 
 Website entrypoints:
 
@@ -156,43 +196,10 @@ Website entrypoints:
 - `exporters/export_map_definitions.py` (this exporter repo) reads the main UI
   layout and client JPEG dimensions, and exports map/image associations and
   geographic frames. It does not currently export the terrain rasters.
+- `exporters/export_map_images.py` exports landscape and interior images from
+  their resource IDs without Java.
 
-Suggested implementation sequence for a later port:
-
-1. Reuse the read-only DAT archive reader to locate and inflate resource data;
-   verify archive selection for localized images and the surface/high-resolution
-   auxiliary archives against `DataFacade`.
-2. Port/use image resource decoding (`ImageLoader` behavior) for the formats
-   encountered. Preserve alpha and dimensions; distinguish direct JPEG map
-   images from radar image resources, and test all supported encodings rather
-   than assuming every resource is a JPEG.
-3. Implement map export as `image_id → decoded image → PNG`, keeping map ID
-   separate from image ID and retaining shared-image fan-out.
-4. Implement radar lookup: construct the region/block property record ID,
-   decode properties, follow `UI_Map_GameMap` → `UI_Map_MapImage`, then decode
-   the referenced image resource. Preserve null/missing cases and the existing
-   JSONL manifest/resume semantics.
-5. Reuse the Python terrain post-processing unchanged initially; verify tile
-   orientation, exact edge/frame math, pyramid output, and missing coverage
-   against Java-generated fixtures.
-6. Compare localized map/interior output and representative terrain tiles
-   pixel-for-pixel or with a documented tolerance, including shared IDs,
-   alpha, unusual dimensions and absent records.
-
-## Open questions and estimate
-
-- Which of RGB, ARGB, A8 and JPEG occurs in each requested image set? Java's
-  decoder supports all four, but the exact per-corpus distribution has not yet
-  been counted.
-- Does the icon-reader work in the parallel task implement `ImageLoader`'s
-  resource/container semantics or only a subset used by icon assets? Until
-  confirmed, treat its decoded-pixel layer as reusable only after a format
-  compatibility test; DAT lookup, terrain indirection and all export/
-  post-processing behavior still need their own code.
-
-**Effort: L** for replacing both Java export paths end-to-end and proving
-parity. The image decoder may reduce the map/image-decoding portion, but terrain
-record lookup plus large-volume extraction, resumability and pixel/frame
-validation make this more than a thin wrapper. A narrow map-only exporter
-using an already validated decoder is likely **S–M**; that does not cover
-terrain.
+Radar terrain remains a separate Java path. It first resolves a property
+record through `UI_Map_GameMap` → `UI_Map_MapImage`, then decodes that image.
+Selection, missing-tile bookkeeping, tile naming, coordinate orientation,
+pyramids, coverage and previews remain outside this map-image exporter.
