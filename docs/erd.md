@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 12 of 15 edge kinds are emitted, with 498.774 edges in total (English file).
+- 13 of 15 edge kinds are emitted, with 559.138 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -44,6 +44,7 @@ erDiagram
     DEED }o--}o LANDMARK : "detects 2.430"
     QUEST }o--}o AREA : "located_in 33.196"
     DEED }o--}o AREA : "located_in 33.196"
+    ITEM }o--o| ITEM : "same_as 60.364"
     ITEM }|--o| CLASS : "requires_class 31.345"
     ITEM }|--o| LEVEL : "requires_level 149.595"
 ```
@@ -64,7 +65,7 @@ erDiagram
 | `detects` | `quest`, `deed` | `landmark` | `condition` | `edges-<language>.json` | quest objective landmark events (`QuestEvent_LandmarkDID`) |
 | `located_in` | `quest`, `deed` | `area` | `level` | `edges-<language>.json` | the thematic path of the entry (`p`) |
 | `part_of` | `instance` | `cluster` | — | not emitted | the instance finder export |
-| `same_as` | `item` | `item` | — | not emitted | no evidence in the export |
+| `same_as` | `item` | `item` | — | `item-edges.json` | identical name in DE/EN/FR plus category and slot |
 | `requires_class` | `item` | `class` | — | `item-edges.json` | the item export's class binding (`rc`) |
 | `requires_level` | `item` | `level` | — | `item-edges.json` | the item export's minimum level (`ml`) |
 
@@ -98,4 +99,3 @@ edges name. A dash means neither source knows the type.
 
 - `dropped_in` (item → container): the chest export. Waits for the chest data to move into the catalogue.
 - `part_of` (instance → cluster): the instance finder export. Waits for the instance finder to move into the catalogue.
-- `same_as` (item → item): no evidence in the export. Waits for a matching rule.

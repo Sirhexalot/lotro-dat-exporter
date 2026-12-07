@@ -119,9 +119,10 @@ EDGE_KINDS = (
              'the instance finder export',
              'waits for the instance finder to move into the catalogue'),
     EdgeKind('same_as', ('item',), ('item',), (),
-             None,
-             'no evidence in the export',
-             'waits for a matching rule'),
+             'item-edges.json',
+             'identical name in DE/EN/FR plus category and slot',
+             'Every member of a group points at the group\'s lowest id; the '
+             'groups are derived transitively, not as pairs.'),
     EdgeKind('requires_class', ('item',), ('class',), (),
              'item-edges.json',
              'the item export\'s class binding (`rc`)'),

@@ -106,12 +106,13 @@ its source is [`sources.md`](sources.md); the round trip is lossless
 (`tests/test_items.py`).
 
 `item-edges.json` carries the edges the item export evidences itself:
-`requires_level` (`ml`), `requires_class` (`rc`) and `member_of` (`set`) —
-192,099 edges, one direction, ids only. `member_of` is the set membership;
+`requires_level` (`ml`), `requires_class` (`rc`), `member_of` (`set`) and
+`same_as` (name, category, slot) — 252,463 edges, one direction, ids only.
+`same_as` points every member of a group at the group's lowest id; the groups
+are derived transitively. `member_of` is the set membership;
 `part_of` stays reserved for instance → cluster. `sold_by` and `bartered_for`
 live in `vendor-edges.json` (194,929 edges), `grants` in
-`edges-<language>.json`. `dropped_in` waits for the chest stage; `same_as` has
-no evidence in the export yet.
+`edges-<language>.json`. `dropped_in` waits for the chest stage.
 
 ## Recipes
 
@@ -195,8 +196,8 @@ Closed vocabulary and entity directory: `llb/catalogue/edges.py`.
 `same_as`, `requires_class`, `requires_level`.
 
 One direction only; the inverse is derived. Every edge names its `source`
-field. Twelve kinds are emitted; three wait for their stage (`dropped_in`,
-`part_of`, `same_as`). This stage writes `edges-<language>.json`:
+field. Thirteen kinds are emitted; two wait for their stage (`dropped_in`,
+`part_of`). This stage writes `edges-<language>.json`:
 
 | kind | from | to | source | attributes |
 |---|---|---|---|---|

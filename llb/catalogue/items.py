@@ -94,13 +94,33 @@ def build(source, output):
     return catalogue
 
 
+def same_as_groups(items):
+    """Groups of items that are the same object at different levels.
+
+    Rule of 07.12.2026: same name in German, English and French plus the same
+    category and slot. The lowest id represents the group; every other member
+    points at it, so a consumer derives the group transitively instead of
+    reading the quadratic number of pairs.
+    """
+    groups = {}
+    for ident in sorted(items):
+        entry = items[ident]
+        name = entry.get('name') or {}
+        de, en, fr = name.get('de'), name.get('en'), name.get('fr')
+        if not (de and en and fr):
+            continue
+        groups.setdefault((de, en, fr, entry.get('category'),
+                           entry.get('slot')), []).append(ident)
+    return groups
+
+
 def write_edges(catalogue, output):
     """Item edges that the item export evidences itself.
 
     One direction, every edge names its source field. `requires_level` and
-    `requires_class` come from `ml`/`rc`, `member_of` from the set membership.
-    Source edges (`sold_by`, `bartered_for`, `dropped_in`) and `grants` need the
-    vendor, barter, chest and title stages.
+    `requires_class` come from `ml`/`rc`, `member_of` from the set membership,
+    `same_as` from name, category and slot. Source edges (`sold_by`,
+    `bartered_for`, `dropped_in`) need the vendor, barter and chest stages.
     """
     rows = []
     for ident in sorted(catalogue['items']):
@@ -127,6 +147,14 @@ def write_edges(catalogue, output):
                          'kind': 'member_of',
                          'attributes': {},
                          'source': 'set'})
+    for members in same_as_groups(catalogue['items']).values():
+        representative = members[0]
+        for ident in members[1:]:
+            rows.append({'from': {'type': 'item', 'id': ident},
+                         'to': {'type': 'item', 'id': representative},
+                         'kind': 'same_as',
+                         'attributes': {},
+                         'source': 'n'})
     target = Path(output) / 'item-edges.json'
     temp = target.with_name(target.name + '.new')
     with temp.open('w', encoding='utf-8') as handle:

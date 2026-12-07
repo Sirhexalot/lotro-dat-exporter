@@ -41,7 +41,7 @@ class VocabularyTest(unittest.TestCase):
         self.assertEqual(artifacts, {'edges-<language>.json', 'item-edges.json',
                                      'recipe-edges.json', 'vendor-edges.json'})
         self.assertIsNone(EDGE_KIND_BY_NAME['dropped_in'].artifact)
-        self.assertIsNone(EDGE_KIND_BY_NAME['same_as'].artifact)
+        self.assertIsNone(EDGE_KIND_BY_NAME['part_of'].artifact)
 
 
 class RewardProjectionTest(unittest.TestCase):
