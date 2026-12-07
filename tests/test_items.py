@@ -49,8 +49,8 @@ class ItemCatalogueTest(unittest.TestCase):
         self.assertEqual(sample['to'], {'type': 'level', 'id': '15'})
         self.assertEqual(sample['source'], 'ml')
 
-    def test_same_as_groups_need_all_three_names_and_the_same_slot(self):
-        """The rule of 07.12.2026: name in DE/EN/FR, category and slot."""
+    def test_same_as_groups_use_first_available_name_and_same_slot(self):
+        """Missing translations do not prevent a primary-name group."""
         groups = items.same_as_groups({
             '70000002': {'name': {'de': 'Schild', 'en': 'Shield', 'fr': 'Bouclier'},
                          'category': 'ARMOUR', 'slot': 'OFF_HAND'},
@@ -59,12 +59,29 @@ class ItemCatalogueTest(unittest.TestCase):
             # another slot is another object
             '70000003': {'name': {'de': 'Schild', 'en': 'Shield', 'fr': 'Bouclier'},
                          'category': 'ARMOUR', 'slot': 'HAND'},
-            # a missing language keeps the item out of a group
+            # English is the first available name when German is absent.
             '70000004': {'name': {'de': 'Schild', 'en': 'Shield'},
                          'category': 'ARMOUR', 'slot': 'OFF_HAND'},
+            '70000005': {'name': {'en': 'Shield', 'fr': 'Bouclier'},
+                         'category': 'ARMOUR', 'slot': 'OFF_HAND'},
+            '70000006': {'name': {'fr': 'Bouclier'},
+                         'category': 'ARMOUR', 'slot': 'OFF_HAND'},
+            '70000007': {'name': {'en': 'Shield'},
+                         'category': 'ARMOUR', 'slot': 'OFF_HAND'},
         })
-        self.assertEqual([members for members in groups.values() if len(members) > 1],
-                         [['70000001', '70000002']])
+        self.assertEqual(groups[('Schild', 'ARMOUR', 'OFF_HAND')],
+                         ['70000001', '70000002', '70000004'])
+        self.assertEqual(groups[('Schild', 'ARMOUR', 'HAND')], ['70000003'])
+        self.assertEqual(groups[('Shield', 'ARMOUR', 'OFF_HAND')],
+                         ['70000005', '70000007'])
+        self.assertEqual(groups[('Bouclier', 'ARMOUR', 'OFF_HAND')], ['70000006'])
+
+    def test_large_same_as_group_has_218_members(self):
+        groups = items.same_as_groups({
+            ident: items.item_to_catalogue(record)
+            for ident, record in self.raw.items()
+        })
+        self.assertEqual(max(map(len, groups.values())), 218)
 
 
 if __name__ == '__main__':

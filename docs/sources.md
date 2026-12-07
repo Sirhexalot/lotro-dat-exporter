@@ -831,14 +831,17 @@ classes; the advisor's derived main stat is identical
 | `requires_level` | item | level | `ml` |
 | `requires_class` | item | class | `rc` |
 | `member_of` | item | set | `set` (hex set id) |
-| `same_as` | item | item | name, category, slot |
+| `same_as` | item | item | primary name, category, slot |
 
 253,622 edges; one direction, ids only, vocabulary closed. A set id is written
 hex, as the set table stores it; an item bound to several classes gives one
 `requires_class` edge per class. `same_as` groups the
-same object at different levels: identical name in DE/EN/FR plus category and
-slot, and every member points at the group's lowest id (60,364 edges,
-12,396 groups; the pairs would be 936,449). `member_of` is the
+same object at different levels: the first non-empty name in DE, EN, FR order
+plus category and slot, and every member points at the group's lowest id. The
+rule groups by the primary name only, not by agreement across all three
+languages; missing translations do not prevent grouping. The rebuilt catalogue
+has 62,439 directed `same_as` edges in 13,312 groups (75,751 members; largest
+group 218). `member_of` is the
 set membership (`part_of` is reserved for instance → cluster). `sold_by` and
 `bartered_for` sit in `vendor-edges.json` (194,900 edges; an item the item
 catalogue does not hold gets no edge), `grants` in

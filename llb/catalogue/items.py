@@ -97,21 +97,22 @@ def build(source, output):
 
 
 def same_as_groups(items):
-    """Groups of items that are the same object at different levels.
+    """Groups items by primary name, category and slot.
 
-    Rule of 07.12.2026: same name in German, English and French plus the same
-    category and slot. The lowest id represents the group; every other member
-    points at it, so a consumer derives the group transitively instead of
-    reading the quadratic number of pairs.
+    The primary name is the first non-empty value in DE, EN, FR order. This
+    intentionally groups by one primary name, not by agreement across all
+    three languages; missing translations do not prevent grouping. The lowest
+    id represents the group; every other member points at it.
     """
     groups = {}
     for ident in sorted(items):
         entry = items[ident]
         name = entry.get('name') or {}
-        de, en, fr = name.get('de'), name.get('en'), name.get('fr')
-        if not (de and en and fr):
+        primary = next((name.get(lang) for lang in ('de', 'en', 'fr')
+                        if name.get(lang)), None)
+        if not primary:
             continue
-        groups.setdefault((de, en, fr, entry.get('category'),
+        groups.setdefault((primary, entry.get('category'),
                            entry.get('slot')), []).append(ident)
     return groups
 
