@@ -43,21 +43,82 @@ be installed; a missing one fails before anything is written.
 
 ## What it extracts
 
-| Script | Writes | Content |
+One row per exporter. `Writes` names the neutral file the catalogue and the
+website read; where a `llb.catalogue.*` module assembles it from a raw dump, the
+module is named. Field-level sources and the stored/derived decision for every
+column: [`sources.md`](sources.md).
+
+### Quests, deeds, geography
+
+| Exporter | Writes | Content |
 |---|---|---|
 | `exporters/export_sources.py` | `quests.json`, `deeds.json`, `areas.json`, `landmarks.json`, `locations.json`, `raw.jsonl`, `texts_<lang>.json`, `errors.json`, `manifest.json` | quests and deeds with objectives, prerequisites and text; geography; landmarks; every target position |
 | `exporters/export_rewards.py` | `rewards.json` | what quests and deeds grant: items, titles, virtues, traits, emotes |
+| `exporters/export_quest_givers.py` | `quest-giver-names.json` | name, class, occupation and gender of every quest bestower |
+| `exporters/export_deed_requirements.py` | `deed-requirements.json` | class and race requirements of deeds, from the client's own directories |
+
+### Items
+
+| Exporter | Writes | Content |
+|---|---|---|
 | `exporters/export_items.py` | `items.json` | items with names, categories, slots, requirements |
 | `exporters/export_item_details.py` | `item-details.json` | values, sources, vendors per item |
-| `exporters/export_item_sets.py` | `gegenstand-sets.json` | set membership and resolved bonuses |
-| `exporters/export_item_stats.py` | `item-stats.json` | stat values and their curves per item |
+| `exporters/export_item_meta.py` | `items-meta.json` (via `catalogue/item_meta.py`) | every record of the 17 item classes |
+| `exporters/export_item_stats.py` | `item-stats.json` | stat bonuses and their curves per item |
+| `exporters/export_item_sets.py` | `item-sets.json` (via `catalogue/item_sets.py`) | set membership and resolved bonuses |
 | `exporters/export_class_stats.py` | `class-stats.json` | class stat contributions (main stat) |
+| `exporters/export_disenchantments.py` | `disenchantments.json` | what an item yields when disenchanted |
+
+### Recipes
+
+| Exporter | Writes | Content |
+|---|---|---|
 | `exporters/export_recipes.py` | `recipes.json` | recipes with ingredients, results and profession |
 | `exporters/export_recipe_sources.py` | `recipe-sources.json` | where a recipe can be obtained |
+
+### Vendors and barter
+
+| Exporter | Writes | Content |
+|---|---|---|
 | `exporters/export_vendor_items.py` | `vendor-items.json` | vendor stock |
+| `exporters/export_barter.py` | `barter-raw.json` | barterers, their profiles and offers; a curve price keeps its table |
+
+### World: positions, maps, landblocks
+
+| Exporter | Writes | Content |
+|---|---|---|
 | `exporters/export_positions.py` | `positions.jsonl` | where every NPC, creature and object stands |
-| `exporters/travel_export.py` | `reise-<lang>.json` | stable masters, routes and travel skills |
-| `exporters/validate_export.py` | report | accounting, coordinate and reference checks |
+| `exporters/export_map_definitions.py` | `map-definitions.json` | the parchment-map tree, its frames and the map links |
+| `exporters/export_landblocks.py` | `landblock-areas.json` | which area a landblock belongs to |
+| `exporters/export_landblock_rooms.py` | `landblock-rooms.json` | the room of a landblock and of its cells |
+| `exporters/export_map_markers.py` | `map-markers.json` | every marker the map layers, chest places and instance enemies use |
+| `exporters/export_resource_markers.py` | `resource-markers.json` | where the client places resource nodes and crop fields |
+
+`llb.catalogue.geo_areas` writes `geo-areas.json` from the area records; it has
+no exporter of its own.
+
+### Entities
+
+| Exporter | Writes | Content |
+|---|---|---|
+| `exporters/export_classes.py` | `classes.json`, `class-enums.json` (via `catalogue/classes.py`) | the 12 classes and the derived armour/weapon/damage enums |
+| `exporters/export_skills.py` | `skills.json` (via `catalogue/skills.py`) | skills, mounts, pets and travel skills |
+| `exporters/export_skill_effects.py` | `skill-effects.json` | names of the effects a skill applies |
+| `exporters/export_traits.py` | `traits.json`, `trait-trees.json` (via `catalogue/traits.py`) | traits, trait trees and their progressions |
+| `exporters/export_effects.py` | `effects.json` (via `catalogue/effects.py`) | the effect records item sets and traits reference |
+| `exporters/export_factions.py` | `factions.json` (via `catalogue/factions.py`) | reputation factions with their tier thresholds |
+| `exporters/export_titles.py` | `titles.json` (via `catalogue/titles.py`) | titles with name, category and description |
+| `exporters/export_mobs.py` | `mobs.json` (via `catalogue/mobs.py`) | creature records with classification and loot |
+| `exporters/export_loot.py` | `loot-tables.json` (via `catalogue/loot.py`) | the ten loot record classes |
+| `exporters/export_containers.py` | `containers.json` (via `catalogue/containers.py`) | containers, chests and their effects |
+| `exporters/export_instance_loots.py` | `instance-loots.json` (via `catalogue/instance_loots.py`) | the instance lookup tables |
+| `exporters/export_travels.py` | `travel.json` (via `catalogue/travel.py`) | travel nodes, routes and travel NPCs |
+| `exporters/export_stats.py` | `stats.json` (via `catalogue/stats.py`) | property metadata behind the stat labels |
+| `exporters/export_progressions.py` | `progressions.json` | the client's curves |
+| `exporters/export_enums.py` | `enums/enum-names.json` | labels for the client's category enums |
+
+`exporters/validate_export.py` writes no catalogue file; it reports accounting,
+coordinate and reference checks for a run.
 
 `exporters/export_sources.py --discover` walks the archive inventory and selects the
 supported classes; it does not brute-force an ID range. `tools/dat_inventory.py`

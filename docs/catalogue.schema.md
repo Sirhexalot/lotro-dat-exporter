@@ -20,6 +20,33 @@ The 1,000-entry detail blocks, the short Lua keys (`n`, `vl`, `v`) and `blk`
 are **not** part of the schema: they are client-format concerns of the Lua
 writer.
 
+## Other neutral files
+
+The catalogue layer is more than `catalogue.json`: every entity has its own
+file, built by an exporter in `exporters/` and, where needed, a
+`llb/catalogue/` module. The field-level source of every file is in
+[`sources.md`](sources.md). By area:
+
+- **Items:** `items.json`, `item-details.json`, `item-stats.json`,
+  `items-meta.json`, `item-sets.json`, `class-stats.json`,
+  `disenchantments.json`
+- **Recipes:** `recipes.json`, `recipe-sources.json`
+- **Vendors and barter:** `vendor-items.json`, `vendors.json`,
+  `barter-raw.json`
+- **World:** `positions.jsonl`, `map-definitions.json`, `geo-areas.json`,
+  `landblock-areas.json`, `landblock-rooms.json`, `map-markers.json`,
+  `resource-markers.json`
+- **Entities:** `classes.json`, `class-enums.json`, `skills.json`,
+  `skill-effects.json`, `traits.json`, `trait-trees.json`, `effects.json`,
+  `factions.json`, `titles.json`, `mobs.json`, `loot-tables.json`,
+  `containers.json`, `instance-loots.json`, `travel.json`, `stats.json`,
+  `progressions.json`, `enums/enum-names.json`
+- **Quest metadata:** `quest-giver-names.json`, `deed-requirements.json`
+
+The detailed sections below cover the core quest/deed catalogue and the
+entities whose shape a consumer must know; the rest are field tables in
+`sources.md`.
+
 ## Entry fields
 
 Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
@@ -215,5 +242,10 @@ repository path runs the module with that directory as working directory.
 
 ## Diagram
 
-The ER diagram will be generated from this schema and the edge vocabulary at the
-end of the full-coverage work: [`erd.md`](erd.md).
+The ER diagram is planned as a generated `erd.md`: Mermaid `erDiagram`, built
+from this schema and the edge vocabulary, so it cannot drift from the data. It
+is not written yet. The catalogue emits three of the fifteen edge kinds today
+(`prerequisite`, `reward`, `located_in`); the diagram waits until the remaining
+kinds (`grants`, `ingredient`, `result`, `member_of`, `sold_by`, `bartered_for`,
+`dropped_in`, `detects`, `part_of`, `same_as`, `requires_class`,
+`requires_level`) are emitted, so it does not show an incomplete relation model.
