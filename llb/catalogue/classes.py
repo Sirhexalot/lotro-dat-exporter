@@ -21,6 +21,11 @@ TRAIT_TABLES = Path(__file__).with_name('trait_tables.json')
 ALLOWED_EQUIPMENT = 268436124      # Inventory_AllowedEquipmentCategories
 ALLOW_SECONDARY_WEAPON = 268439425  # Inventory_AllowSecondaryWeapon
 MITIGATION_ARMOUR = {12: 'LIGHT', 13: 'MEDIUM', 14: 'HEAVY'}
+# The client's item bindings name these classes too. They have no class record
+# (no trait tree, no skills), so they are listed separately instead of being
+# invented as playable classes.
+MONSTER_CLASSES = ('Blackarrow', 'Defiler', 'Reaver', 'Sorceress', 'Stalker',
+                   'Warleader', 'Weaver')
 DEFAULT_MITIGATION_ARMOUR = {'Burglar': 'MEDIUM', 'Captain': 'HEAVY',
                              'Champion': 'HEAVY', 'Guardian': 'HEAVY',
                              'Hunter': 'MEDIUM', 'Lore-master': 'LIGHT',
@@ -178,6 +183,20 @@ def build_class(ident, row, traits, tables, trees, enums, nature_by_key,
     }
 
 
+def build_monster_classes(enums):
+    """Monster-player classes named by items, with the enum's localized names."""
+    entries = enums.get('CharacterClass') or {}
+    names = {}
+    for values in entries.values():
+        english = (values or {}).get('en')
+        if english in MONSTER_CLASSES and english not in names:
+            names[english] = {language: (values or {}).get(language) or english
+                              for language in LANGUAGES}
+    return [{'key': key, 'name': names.get(key) or {language: key for language in LANGUAGES},
+             'monster_play': True}
+            for key in MONSTER_CLASSES]
+
+
 def build_derived_enums(enums, tables):
     armour = []
     for key, code, equipment in ARMOUR_CODES:
@@ -218,7 +237,7 @@ def build(source, output, enums_path, traits_path, trees_path, tables_path=TABLE
                            skill_names)
                for ident, row in sorted(raw['classes'].items())]
     result = {'schema': SCHEMA, 'kind': 'classes', 'count': len(classes),
-              'classes': classes}
+              'classes': classes, 'monster_play': build_monster_classes(enums)}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.new')

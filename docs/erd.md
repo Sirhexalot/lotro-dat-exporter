@@ -84,12 +84,12 @@ edges name. A dash means neither source knows the type.
 | `item` | eight-digit hex id | 152.088 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.925 | A crafting recipe of the client recipe table. |
 | `area` | key of the area tree, e.g. `zone:The Shire` | 214 | Region, landscape or sub-area; the tree names the parents. |
-| `class` | client class key, e.g. `HUNTER` | 19 | A playable class; the trait tree and the item binding use it. |
+| `class` | client class key, e.g. `Hunter` | 19 | A playable class or a monster-player class; the trait tree and the item binding use it. |
 | `level` | decimal number as text | 165 | A character level. Not an object of its own; it groups what a level requires. |
 | `set` | set id from the item export | 2.223 | An armour or jewellery set the items name as their set. |
 | `vendor` | eight-digit hex id | 2.293 | A vendor or barterer; the NPC and barter records share the id. |
 | `title` | eight-digit hex id | 2.539 | A character title granted by a quest or deed. |
-| `virtue` | eight-digit hex id | 20 | A virtue granted by a quest or deed. |
+| `virtue` | decimal client id | 20 | A virtue granted by a quest or deed. |
 | `trait` | eight-digit hex id | 194 | A class or racial trait granted by a quest or deed. |
 | `emote` | eight-digit hex id | — | An emote granted by a quest or deed. |
 | `landmark` | eight-digit hex id | 2.809 | A landmark the client names as a detection target. |

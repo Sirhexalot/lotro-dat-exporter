@@ -11,7 +11,7 @@ python3 -m llb.catalogue.all --output /tmp/build --skip-catalogue
 python3 -m llb.catalogue.all --output /tmp/build --only items,vendors
 ```
 
-A full run takes about 2.5 minutes and writes 31 files (~670 MB). The raw
+A full run takes about 2.5 minutes and writes 32 files (~670 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
 inputs, not part of the set, as are the DAT-derived tables `enums/enum-names.json`,
 `map-definitions.json` and `geo-areas.json` that `exporters/` build once per
@@ -42,6 +42,7 @@ client update.
 | `traits.json` | traits | `llb.catalogue.traits` | class pages |
 | `trait-trees.json` | trait trees | `llb.catalogue.traits` | class pages |
 | `classes.json` | classes | `llb.catalogue.classes` | class pages, containers |
+| `virtues.json` | virtues | `llb.catalogue.virtues` | `grants` targets |
 | `titles.json` | titles | `llb.catalogue.titles` | title pages |
 | `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
 | `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |

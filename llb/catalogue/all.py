@@ -40,8 +40,8 @@ CATALOGUE_ARGS = (
 
 # Order matters: a stage reads what the stages above it wrote.
 STAGES = (
-    'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'items',
-    'recipes', 'factions', 'travel', 'stats', 'item-sets', 'vendors',
+    'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
+    'items', 'recipes', 'factions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'landmarks', 'mobs', 'disenchantments',
 )
 

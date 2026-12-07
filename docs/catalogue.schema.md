@@ -45,6 +45,7 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **Containers:** `containers.json`, `container-edges.json`
 - **Instances:** `instances.json`, `instance-edges.json`
 - **Landmarks:** `landmarks.json` (name, targets, map pin)
+- **Virtues:** `virtues.json` (20 records: id and name, the `grants` targets)
 - **Quest metadata:** `quest-giver-names.json`, `deed-requirements.json`
 
 The detailed sections below cover the core quest/deed catalogue and the

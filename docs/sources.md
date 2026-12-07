@@ -256,6 +256,13 @@ of reading `quests.xml`/`deeds.xml`.
   position used for character progress comes from the same catalogue, so page
   and shard agree.
 
+## Virtues (`virtues.json`)
+
+The reward tables name the virtue a quest or deed grants (`rewards.json`,
+`virtues`). `llb.catalogue.virtues` turns the 20 entries into records: decimal
+id as the edge target, name in DE/EN/FR, client line-break markup cleaned
+(`Einfühlungs-&#10; vermögen` -> `Einfühlungs-vermögen`).
+
 ## Landmarks (`landmarks.json`)
 
 `llb/catalogue/landmarks.py` joins the client's landmark records and location

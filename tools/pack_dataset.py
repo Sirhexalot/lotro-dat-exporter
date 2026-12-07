@@ -36,7 +36,7 @@ GROUPS = {
     'classes': ['classes.json', 'class-enums.json', 'skills.json', 'effects.json',
                 'traits.json', 'trait-trees.json'],
     'world': ['factions.json', 'travel.json', 'stats.json', 'mobs.json',
-              'disenchantments.json', 'titles.json'],
+              'disenchantments.json', 'titles.json', 'virtues.json'],
 }
 
 

@@ -102,6 +102,9 @@ def node_count(catalogue):
     landmarks = Path(catalogue) / 'landmarks.json'
     if landmarks.is_file():
         numbers['landmark'] = len((load(landmarks).get('landmarks') or {}))
+    virtues = Path(catalogue) / 'virtues.json'
+    if virtues.is_file():
+        numbers['virtue'] = len((load(virtues).get('virtues') or []))
     sets = Path(catalogue) / 'item-sets.json'
     if sets.is_file():
         numbers['set'] = len(load(sets).get('sets') or {})

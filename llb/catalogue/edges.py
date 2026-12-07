@@ -36,8 +36,9 @@ ENTITIES = (
            'A crafting recipe of the client recipe table.'),
     Entity('area', 'Area', 'key of the area tree, e.g. `zone:The Shire`',
            'Region, landscape or sub-area; the tree names the parents.'),
-    Entity('class', 'Class', 'client class key, e.g. `HUNTER`',
-           'A playable class; the trait tree and the item binding use it.'),
+    Entity('class', 'Class', 'client class key, e.g. `Hunter`',
+           'A playable class or a monster-player class; the trait tree and the '
+           'item binding use it.'),
     Entity('level', 'Level', 'decimal number as text',
            'A character level. Not an object of its own; it groups what a '
            'level requires.'),
@@ -47,7 +48,7 @@ ENTITIES = (
            'A vendor or barterer; the NPC and barter records share the id.'),
     Entity('title', 'Title', 'eight-digit hex id',
            'A character title granted by a quest or deed.'),
-    Entity('virtue', 'Virtue', 'eight-digit hex id',
+    Entity('virtue', 'Virtue', 'decimal client id',
            'A virtue granted by a quest or deed.'),
     Entity('trait', 'Trait', 'eight-digit hex id',
            'A class or racial trait granted by a quest or deed.'),
