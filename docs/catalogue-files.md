@@ -68,6 +68,9 @@ this run does not write them.
   consumer can verify a download and the data repo can pin a build.
 - A stale file cannot survive: the manifest lists what this run wrote, and a
   checker compares it against the directory.
+- `tools/pack_dataset.py` packs a finished build into the data repository as one
+  gzipped file per shard, with a manifest that names the group and both the
+  packed and the unpacked hash.
 
 ## Still open
 

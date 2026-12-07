@@ -134,16 +134,17 @@ def write_edges(catalogue, output):
                          'attributes': {},
                          'source': 'ml'})
         required = entry.get('required_class')
-        if required:
+        for key in [part.strip() for part in str(required or '').split(';')
+                    if part.strip()]:
             rows.append({'from': source,
-                         'to': {'type': 'class', 'id': required},
+                         'to': {'type': 'class', 'id': key},
                          'kind': 'requires_class',
                          'attributes': {},
                          'source': 'rc'})
         set_id = entry.get('set_id')
         if set_id:
             rows.append({'from': source,
-                         'to': {'type': 'set', 'id': str(set_id)},
+                         'to': {'type': 'set', 'id': '%08X' % (int(set_id) & 0xffffffff)},
                          'kind': 'member_of',
                          'attributes': {},
                          'source': 'set'})

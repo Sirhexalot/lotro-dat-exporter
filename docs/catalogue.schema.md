@@ -111,11 +111,11 @@ its source is [`sources.md`](sources.md); the round trip is lossless
 
 `item-edges.json` carries the edges the item export evidences itself:
 `requires_level` (`ml`), `requires_class` (`rc`), `member_of` (`set`) and
-`same_as` (name, category, slot) — 252,463 edges, one direction, ids only.
+`same_as` (name, category, slot) — 253,622 edges, one direction, ids only.
 `same_as` points every member of a group at the group's lowest id; the groups
 are derived transitively. `member_of` is the set membership;
 `part_of` stays reserved for instance → cluster. `sold_by` and `bartered_for`
-live in `vendor-edges.json` (194,929 edges), `grants` in
+live in `vendor-edges.json` (194,900 edges), `grants` in
 `edges-<language>.json`. `dropped_in` is written to `container-edges.json`;
 its resolved chance and applicable classes are recorded in `containers.json`.
 

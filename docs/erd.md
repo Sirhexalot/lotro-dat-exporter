@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 15 of 15 edge kinds are emitted, with 2.160.405 edges in total (English file).
+- 15 of 15 edge kinds are emitted, with 2.161.535 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -39,7 +39,7 @@ erDiagram
     RECIPE }o--}| ITEM : "result 12.482"
     ITEM }|--o| SET : "member_of 11.159"
     ITEM }o--}o VENDOR : "sold_by 91.818"
-    ITEM }o--}o VENDOR : "bartered_for 103.111"
+    ITEM }o--}o VENDOR : "bartered_for 103.082"
     ITEM }|--}o CONTAINER : "dropped_in 1.601.101"
     QUEST }o--}o LANDMARK : "detects 2.430"
     DEED }o--}o LANDMARK : "detects 2.430"
@@ -47,7 +47,7 @@ erDiagram
     DEED }o--}o AREA : "located_in 33.196"
     INSTANCE }|--|| CLUSTER : "part_of 166"
     ITEM }o--o| ITEM : "same_as 60.364"
-    ITEM }|--o| CLASS : "requires_class 31.345"
+    ITEM }|--}o CLASS : "requires_class 32.504"
     ITEM }|--o| LEVEL : "requires_level 149.595"
 ```
 
@@ -84,9 +84,9 @@ edges name. A dash means neither source knows the type.
 | `item` | eight-digit hex id | 152.088 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.925 | A crafting recipe of the client recipe table. |
 | `area` | key of the area tree, e.g. `zone:The Shire` | 214 | Region, landscape or sub-area; the tree names the parents. |
-| `class` | client class key, e.g. `HUNTER` | 41 | A playable class; the trait tree and the item binding use it. |
+| `class` | client class key, e.g. `HUNTER` | 19 | A playable class; the trait tree and the item binding use it. |
 | `level` | decimal number as text | 165 | A character level. Not an object of its own; it groups what a level requires. |
-| `set` | set id from the item export | 2.219 | An armour or jewellery set the items name as their set. |
+| `set` | set id from the item export | 2.223 | An armour or jewellery set the items name as their set. |
 | `vendor` | eight-digit hex id | 2.293 | A vendor or barterer; the NPC and barter records share the id. |
 | `title` | eight-digit hex id | 2.539 | A character title granted by a quest or deed. |
 | `virtue` | eight-digit hex id | 20 | A virtue granted by a quest or deed. |

@@ -362,15 +362,20 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
     }
 
 
-def write_edges(catalogue: dict, output) -> list:
+def write_edges(catalogue: dict, output, items_path=None) -> list:
     """`sold_by` and `bartered_for` edges from the vendor stocks.
 
     Both point from the item to the vendor: a vendor sells an item, a vendor
     hands an item out for barter. The price is not an edge attribute; it stays
     with the vendor row and in the barter profiles, where one item can have
-    several offers.
+    several offers. An item the item catalogue does not hold gets no edge: the
+    source stays in the profiles, the edge resolves.
     """
     output = Path(output)
+    known = None
+    if items_path is not None and Path(items_path).is_file():
+        known = set(json.loads(Path(items_path).read_text(encoding='utf-8'))
+                    .get('items') or {})
     rows = []
     for ident, vendor in sorted(catalogue['vendors'].items()):
         for item in vendor.get('stock') or []:
@@ -386,6 +391,8 @@ def write_edges(catalogue: dict, output) -> list:
         for profile_id in profile_ids:
             for offer in (profiles.get(profile_id) or {}).get('offers') or []:
                 for item, _ in offer.get('receive') or []:
+                    if known is not None and item not in known:
+                        continue
                     rows.append({'from': {'type': 'item', 'id': item},
                                  'to': {'type': 'vendor', 'id': ident},
                                  'kind': 'bartered_for',
@@ -462,7 +469,8 @@ def main() -> int:
                       args.items, args.maps, args.interiors, args.lore, args.landblocks,
                       args.barter_export)
     target = write(catalogue, args.output)
-    edges = write_edges(catalogue, args.output)
+    items_path = Path(args.items) if args.items is not None else args.output / 'items.json'
+    edges = write_edges(catalogue, args.output, items_path)
     if not args.still:
         vendors = catalogue['vendors']
         print('vendors: %d -> %s' % (catalogue['count'], target))

@@ -766,15 +766,18 @@ classes; the advisor's derived main stat is identical
 |---|---|---|---|
 | `requires_level` | item | level | `ml` |
 | `requires_class` | item | class | `rc` |
-| `member_of` | item | set | `set` |
+| `member_of` | item | set | `set` (hex set id) |
 | `same_as` | item | item | name, category, slot |
 
-252,463 edges; one direction, ids only, vocabulary closed. `same_as` groups the
+253,622 edges; one direction, ids only, vocabulary closed. A set id is written
+hex, as the set table stores it; an item bound to several classes gives one
+`requires_class` edge per class. `same_as` groups the
 same object at different levels: identical name in DE/EN/FR plus category and
 slot, and every member points at the group's lowest id (60,364 edges,
 12,396 groups; the pairs would be 936,449). `member_of` is the
 set membership (`part_of` is reserved for instance → cluster). `sold_by` and
-`bartered_for` sit in `vendor-edges.json` (194,929 edges), `grants` in
+`bartered_for` sit in `vendor-edges.json` (194,900 edges; an item the item
+catalogue does not hold gets no edge), `grants` in
 `edges-<language>.json`; `dropped_in` is in `container-edges.json`.
 
 The vocabulary and the entity directory live in `llb/catalogue/edges.py`; the
