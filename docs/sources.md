@@ -66,6 +66,16 @@ filter attributes.
 
 ## Containers (`containers.json`)
 
+The consumer catalogue is built with `python3 -m llb.catalogue.containers
+--output ~/.cache/llb-catalogue`. It reads neutral
+`~/Developer/Lotro/lotro-data/containers.json` and `loot-tables.json`, plus
+`items.json` for localized container names. Its 5,736 container records include
+the name, detected tier and loot rows. Loot resolution follows the client table
+rules for weighted entries, independent `dropFrequency` rolls, filtered
+alternatives and class/difficulty conditions. `container-edges.json` contains
+one `dropped_in` edge per unique container/item pair (276,557 pairs); class
+specific chances remain in `containers.json`, not on the edge.
+
 `exporters/export_containers.py` reads the records of the container classes 794 (gameplay
 containers), 796 (items that carry loot or a relic) and 2814 (packages) and
 keeps the ones with container properties; it also dumps the usage effects so a
@@ -727,7 +737,7 @@ slot, and every member points at the group's lowest id (60,364 edges,
 12,396 groups; the pairs would be 936,449). `member_of` is the
 set membership (`part_of` is reserved for instance → cluster). `sold_by` and
 `bartered_for` sit in `vendor-edges.json` (194,929 edges), `grants` in
-`edges-<language>.json`; `dropped_in` waits for the chest stage.
+`edges-<language>.json`; `dropped_in` is in `container-edges.json`.
 
 The vocabulary and the entity directory live in `llb/catalogue/edges.py`; the
 generated [`erd.md`](erd.md) is built from them with the counts of a real

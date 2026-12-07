@@ -82,5 +82,55 @@ class ContainersTest(unittest.TestCase):
         self.assertEqual(relic['relicsListId'], 1879147918)
 
 
+class DroppedInResolverTest(unittest.TestCase):
+    def test_weight_and_drop_frequency(self):
+        graph = {
+            ('trophyList', '1'): {'kind': 'trophyList', 'entries': [
+                {'itemId': 100, 'weight': 1}, {'itemId': 200, 'weight': 3},
+                {'itemId': 300, 'dropFrequency': .2}]}}
+        rows = containers_module.resolve(graph, 'trophyList', 1)
+        self.assertEqual(rows, [('00000064', round(1 / 4.2, 6)),
+                                ('000000C8', round(3 / 4.2, 6)),
+                                ('0000012C', .2)])
+
+    def test_filtered_conditions_and_tier(self):
+        graph = {('filteredTrophyTable', '1'): {'kind': 'filteredTrophyTable',
+            'entries': [{'itemId': 10, 'requiredClass': 'Champion'},
+                        {'itemId': 20, 'requiredDifficulty': '4'}]}}
+        self.assertEqual(containers_module.resolve(
+            graph, 'filteredTrophyTable', 1, 'Champion', '3'),
+            [('0000000A', 1.0)])
+        self.assertEqual(containers_module.resolve(
+            graph, 'filteredTrophyTable', 1, 'Champion', '4'),
+            [('0000000A', 1.0), ('00000014', 1.0)])
+
+    def test_tier_and_unique_container_item_edges(self):
+        self.assertEqual(containers_module.tier('Chest - Tier 5+'), ('5', True))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'containers.json'
+            loot = root / 'loot.json'
+            items = root / 'items.json'
+            classes = root / 'classes.json'
+            source.write_text(json.dumps({'containers': {
+                '00000001': {'kind': 'items',
+                             'name': {'en': 'Test - Tier 3'},
+                             'trophyListId': 1, 'treasureListId': 2}}}))
+            loot.write_text(json.dumps({'tables': {
+                '00000001': {'kind': 'trophyList', 'entries': [
+                    {'itemId': 5, 'weight': 1}]},
+                '00000002': {'kind': 'treasureList', 'entries': [
+                    {'itemId': 5, 'weight': 1}]}}}))
+            items.write_text(json.dumps({'items': {'00000001': {
+                'name': {'de': 'Test', 'en': 'Test - Tier 3', 'fr': 'Test'}}}}))
+            classes.write_text(json.dumps({'classes': []}))
+            payload, edges = containers_module.build_dropped_in(
+                source, loot, items, classes, root / 'out')
+        self.assertEqual(len(edges), 1)
+        self.assertEqual(edges[0]['kind'], 'dropped_in')
+        self.assertEqual(payload['containers']['00000001']['rows'],
+                         [{'item': '00000005', 'chance': 1.0, 'classes': []}])
+
+
 if __name__ == '__main__':
     unittest.main()

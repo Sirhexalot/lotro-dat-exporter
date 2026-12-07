@@ -41,6 +41,7 @@ file, built by an exporter in `exporters/` and, where needed, a
   `factions.json`, `titles.json`, `mobs.json`, `loot-tables.json`,
   `containers.json`, `instance-loots.json`, `travel.json`, `stats.json`,
   `progressions.json`, `enums/enum-names.json`
+- **Containers:** `containers.json`, `container-edges.json`
 - **Quest metadata:** `quest-giver-names.json`, `deed-requirements.json`
 
 The detailed sections below cover the core quest/deed catalogue and the
@@ -112,7 +113,15 @@ its source is [`sources.md`](sources.md); the round trip is lossless
 are derived transitively. `member_of` is the set membership;
 `part_of` stays reserved for instance → cluster. `sold_by` and `bartered_for`
 live in `vendor-edges.json` (194,929 edges), `grants` in
-`edges-<language>.json`. `dropped_in` waits for the chest stage.
+`edges-<language>.json`. `dropped_in` is written to `container-edges.json`;
+its resolved chance and applicable classes are recorded in `containers.json`.
+
+## Containers
+
+`containers.json` holds one record per chest: `id`, localized `name`, `tier`,
+`tier_plus`, and resolved loot `rows` (`item`, `chance`, `classes`). Class
+specific probabilities are kept with the container loot data; the edge file
+contains one `dropped_in` edge per unique container/item pair.
 
 ## Recipes
 
@@ -196,8 +205,8 @@ Closed vocabulary and entity directory: `llb/catalogue/edges.py`.
 `same_as`, `requires_class`, `requires_level`.
 
 One direction only; the inverse is derived. Every edge names its `source`
-field. Thirteen kinds are emitted; two wait for their stage (`dropped_in`,
-`part_of`). This stage writes `edges-<language>.json`:
+field. Fourteen kinds are emitted; `part_of` waits for its stage. These stages
+write their respective edge files:
 
 | kind | from | to | source | attributes |
 |---|---|---|---|---|

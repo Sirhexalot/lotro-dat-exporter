@@ -9,12 +9,169 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
+from .edges import vocabulary
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
 RELIC_CLASS = 2219
 USER_SELECTION_ACTION = 1879303890
+DATA = Path.home() / 'Developer/Lotro/lotro-data'
+ITEMS = Path.home() / '.cache/llb-catalogue/items.json'
+CATALOGUE_CLASSES = DATA / 'classes.json'
+
+# The six container attributes that the website resolves into loot rows.
+LOOT_TABLES = (
+    ('filteredTrophyTableId', 'filteredTrophyTable'),
+    ('filteredTrophyTableId2', 'filteredTrophyTable'),
+    ('filteredTrophyTableId3', 'filteredTrophyTable'),
+    ('trophyListId', 'trophyList'),
+    ('treasureListId', 'treasureList'),
+    ('weightedTreasureTableId', 'weightedTreasureTable'),
+)
+
+
+def tier(name):
+    match = re.search(r'Tier\s*(\d+)\s*(\+)?', name or '', re.I)
+    return (match.group(1), bool(match.group(2))) if match else ('', False)
+
+
+def resolve(graph, kind, ident, class_key=None, difficulty=None, factor=1.0,
+            depth=0, path=frozenset()):
+    """Resolve one loot table using the website's lootgraph rules."""
+    ident = str(int(ident)) if ident else ''
+    key = (kind, ident)
+    table = graph.get(key)
+    if table is None or depth > 9 or key in path:
+        return []
+    path = path | {key}
+    entries = table['entries']
+    total = sum(float(e.get('weight') if e.get('weight') is not None
+                      else e.get('dropFrequency') or 0)
+                for e in entries) or 1.0
+    result = []
+    for entry in entries:
+        if kind == 'filteredTrophyTable':
+            classes = [value for value in str(entry.get('requiredClass') or '').split(';')
+                       if value]
+            if classes and class_key not in classes:
+                continue
+            required = str(entry.get('requiredDifficulty') or '').strip()
+            if required:
+                if not difficulty:
+                    continue
+                try:
+                    if int(required) > int(difficulty):
+                        continue
+                except ValueError:
+                    continue
+            share = 1.0
+        elif entry.get('dropFrequency') is not None:
+            share = float(entry.get('dropFrequency') or 0)
+        else:
+            share = float(entry.get('weight') or 0) / total
+        chance = round(factor * share, 6)
+        if chance <= 0:
+            continue
+        if entry.get('itemId'):
+            try:
+                item_id = '%08X' % (int(entry['itemId']) & 0xffffffff)
+            except (TypeError, ValueError):
+                continue
+            result.append((item_id, chance))
+            continue
+        child = next(((field, child_kind) for field, child_kind in (
+            ('treasureGroupProfileId', 'itemsTable'), ('trophyListId', 'trophyList'),
+            ('weightedTreasureTableId', 'weightedTreasureTable'),
+            ('treasureListId', 'treasureList')) if entry.get(field)), None)
+        if child:
+            field, child_kind = child
+            result.extend(resolve(graph, child_kind, entry[field], class_key,
+                                  difficulty, chance, depth + 1, path))
+    return result
+
+
+def build_dropped_in(containers_path, loot_path, items_path, classes_path, output):
+    """Build the consumer-facing loot containers and unique dropped_in edges."""
+    raw = json.loads(Path(containers_path).read_text(encoding='utf-8'))['containers']
+    loot = json.loads(Path(loot_path).read_text(encoding='utf-8'))['tables']
+    items = json.loads(Path(items_path).read_text(encoding='utf-8'))['items']
+    class_rows = json.loads(Path(classes_path).read_text(encoding='utf-8'))['classes']
+    class_names = {row['key']: row.get('name', {}).get('en') or row['key']
+                   for row in class_rows if row.get('key')}
+    graph = {(table['kind'], str(int(ident, 16))): table
+             for ident, table in loot.items()}
+    records, edges = {}, {}
+    for ident, container in raw.items():
+        if container.get('kind') != 'items':
+            continue
+        name = (items.get(ident) or {}).get('name') or {}
+        english = name.get('en') or (container.get('name') or {}).get('en') or ''
+        difficulty, plus = tier(english)
+        by_item, has_class_filter = {}, False
+        for field, kind in LOOT_TABLES:
+            table_id = container.get(field)
+            if not table_id:
+                continue
+            table = graph.get((kind, str(int(table_id))))
+            if table is None:
+                continue
+            filtered = kind == 'filteredTrophyTable'
+            table_has_class_filter = filtered and any(
+                str(entry.get('requiredClass') or '').strip()
+                for entry in table['entries'])
+            has_class_filter |= table_has_class_filter
+            candidates = ([''] + sorted(class_names)) if table_has_class_filter else ['']
+            for class_key in candidates:
+                for item, probability in resolve(graph, kind, table_id, class_key,
+                                                 difficulty or None):
+                    bucket = by_item.setdefault(item, {})
+                    bucket[class_key] = min(
+                        1.0, bucket.get(class_key, 0.0) + probability)
+        rows = []
+        for item, chances in sorted(by_item.items()):
+            if has_class_filter:
+                neutral = chances.get('', 0.0)
+                grouped = {}
+                for key in class_names:
+                    value = round(min(1.0, neutral + chances.get(key, 0.0)), 5)
+                    if value:
+                        grouped.setdefault(value, []).append(key)
+                if neutral:
+                    rows.append({'item': item, 'chance': round(neutral, 5),
+                                 'classes': []})
+                for value, keys in sorted(grouped.items()):
+                    # The neutral chance is already represented by the empty
+                    # class row and must not also duplicate those items.
+                    if value == round(neutral, 5):
+                        continue
+                    rows.append({'item': item, 'chance': value,
+                                 'classes': sorted(keys,
+                                                   key=lambda x: class_names[x])})
+            else:
+                rows.append({'item': item, 'chance': round(chances.get('', 0.0), 5),
+                             'classes': []})
+            if rows and rows[-1]['item'] == item:
+                edges[(ident, item)] = {
+                    'from': {'type': 'item', 'id': item},
+                    'to': {'type': 'container', 'id': ident}, 'kind': 'dropped_in',
+                    'attributes': {}, 'source': 'ct'}
+        records[ident] = {'id': ident, 'name': {lang: name.get(lang) or english
+                                                for lang in LANGUAGES},
+                          'tier': difficulty, 'tier_plus': plus, 'rows': rows}
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    payload = {'schema': 1, 'kind': 'containers', 'count': len(records),
+               'containers': records}
+    (output / 'containers.json').write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(',', ':')) + '\n',
+        encoding='utf-8')
+    (output / 'container-edges.json').write_text(
+        json.dumps({'schema': 1, 'kind': 'container-edges',
+                    'vocabulary': vocabulary(), 'edges': list(edges.values())},
+                   ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    return payload, list(edges.values())
 
 
 def remove_marks(text):
@@ -146,16 +303,16 @@ def build(source, loot_path, output, inventory_path=None, items_path=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    data = Path.home() / 'Developer/Lotro/lotro-data'
-    parser.add_argument('--source', type=Path, default=data / 'containers-raw.json')
-    parser.add_argument('--loot', type=Path, default=data / 'loot-tables.json')
-    parser.add_argument('--output', type=Path, default=data / 'containers.json')
-    parser.add_argument('--inventory', type=Path,
-                        default=data / 'full-dat-en-de-fr-2026-11-03/inventory.tsv')
+    parser.add_argument('--source', type=Path, default=DATA / 'containers.json')
+    parser.add_argument('--loot', type=Path, default=DATA / 'loot-tables.json')
+    parser.add_argument('--items', type=Path, default=ITEMS)
+    parser.add_argument('--classes', type=Path, default=CATALOGUE_CLASSES)
+    parser.add_argument('--output', type=Path, default=Path.home() / '.cache/llb-catalogue')
     args = parser.parse_args()
-    result = build(args.source, args.loot, args.output, args.inventory,
-                   data / 'items-meta.json')
-    print('containers: %d -> %s' % (result['count'], args.output))
+    result, edges = build_dropped_in(args.source, args.loot, args.items,
+                                     args.classes, args.output)
+    print('containers: %d, dropped_in edges: %d -> %s' %
+          (result['count'], len(edges), args.output))
     return 0
 
 

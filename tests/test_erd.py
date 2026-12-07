@@ -39,8 +39,10 @@ class VocabularyTest(unittest.TestCase):
     def test_an_edge_file_name_belongs_to_an_emitted_kind(self):
         artifacts = {kind.artifact for kind in emitted()}
         self.assertEqual(artifacts, {'edges-<language>.json', 'item-edges.json',
-                                     'recipe-edges.json', 'vendor-edges.json'})
-        self.assertIsNone(EDGE_KIND_BY_NAME['dropped_in'].artifact)
+                                     'recipe-edges.json', 'vendor-edges.json',
+                                     'container-edges.json'})
+        self.assertEqual(EDGE_KIND_BY_NAME['dropped_in'].artifact,
+                         'container-edges.json')
         self.assertIsNone(EDGE_KIND_BY_NAME['part_of'].artifact)
 
 

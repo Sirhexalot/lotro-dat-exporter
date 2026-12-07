@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 13 of 15 edge kinds are emitted, with 559.138 edges in total (English file).
+- 14 of 15 edge kinds are emitted, with 2.160.239 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -40,6 +40,7 @@ erDiagram
     ITEM }|--o| SET : "member_of 11.159"
     ITEM }o--}o VENDOR : "sold_by 91.818"
     ITEM }o--}o VENDOR : "bartered_for 103.111"
+    ITEM }|--}o CONTAINER : "dropped_in 1.601.101"
     QUEST }o--}o LANDMARK : "detects 2.430"
     DEED }o--}o LANDMARK : "detects 2.430"
     QUEST }o--}o AREA : "located_in 33.196"
@@ -61,7 +62,7 @@ erDiagram
 | `member_of` | `item` | `set` | — | `item-edges.json` | the item export's set membership (`set_id`) |
 | `sold_by` | `item` | `vendor` | — | `vendor-edges.json` | the vendor export's stock list |
 | `bartered_for` | `item` | `vendor` | — | `vendor-edges.json` | the barter profiles' received items |
-| `dropped_in` | `item` | `container` | `chance` | not emitted | the chest export |
+| `dropped_in` | `item` | `container` | — | `container-edges.json` | the container's loot tables, resolved with the client rules |
 | `detects` | `quest`, `deed` | `landmark` | `condition` | `edges-<language>.json` | quest objective landmark events (`QuestEvent_LandmarkDID`) |
 | `located_in` | `quest`, `deed` | `area` | `level` | `edges-<language>.json` | the thematic path of the entry (`p`) |
 | `part_of` | `instance` | `cluster` | — | not emitted | the instance finder export |
@@ -91,11 +92,10 @@ edges name. A dash means neither source knows the type.
 | `trait` | eight-digit hex id | 194 | A class or racial trait granted by a quest or deed. |
 | `emote` | eight-digit hex id | — | An emote granted by a quest or deed. |
 | `landmark` | eight-digit hex id | 1.793 | A landmark the client names as a detection target. |
-| `container` | eight-digit hex id | — | A loot chest or other container an item drops from. |
+| `container` | eight-digit hex id | 5.736 | A loot chest or other container an item drops from. |
 | `instance` | eight-digit hex id | — | A private encounter template; the instance browser starts from it. |
 | `cluster` | numeric finder category | — | The finder category an instance belongs to (Defensive, Raid, …). |
 
 ## Not emitted yet
 
-- `dropped_in` (item → container): the chest export. Waits for the chest data to move into the catalogue.
 - `part_of` (instance → cluster): the instance finder export. Waits for the instance finder to move into the catalogue.

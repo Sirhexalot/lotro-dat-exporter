@@ -102,6 +102,9 @@ def node_count(catalogue):
     sets = Path(catalogue) / 'item-sets.json'
     if sets.is_file():
         numbers['set'] = len(load(sets).get('sets') or {})
+    containers = Path(catalogue) / 'containers.json'
+    if containers.is_file():
+        numbers['container'] = len(load(containers).get('containers') or {})
     return numbers
 
 
