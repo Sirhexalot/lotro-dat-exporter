@@ -25,7 +25,7 @@ import re
 import shutil
 import tempfile
 
-from .game_maps import GameMaps, DEFAULT_LORE, moormap_index
+from .game_maps import GameMaps, DEFAULT_LORE, ROOT, moormap_index
 from .format import entry_to_json, detail_to_json, write_catalogue, write_edges, write_npcs
 from .requirements import extract as extract_requirements
 from ..writers.lua_writer import write_lua
@@ -475,10 +475,10 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         """Category -> (zone, area) from the client's map tree, or None.
 
         The first map below the region overview is the zone, anything deeper is
-        a sub-area of it. The map tree only answers where the area records say
-        nothing: a zone it names that the catalogue does not know stays out of
-        the tree, and the entry sits under its region with the map name as the
-        sub-area. Nothing is registered globally, so no other entry moves.
+        a sub-area of it. The region comes from the map's own region id and its
+        overview map, never from a parent link: the newer maps hang below
+        Mordor in the tree while belonging to another region. Where the client
+        has no overview for that region (Rhûn), the catalogue says nothing.
         """
         entry = map_by_name.get(name)
         if entry is None:
@@ -486,12 +486,15 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         chain = [game.maps[ident] for ident in game.chain(entry['id'])]
         if len(chain) < 2:
             return None
-        region = chain[0]['name']
+        region_id = chain[1]['region']
+        overview = next((other['name'] for other in game.maps.values()
+                         if other['factor'] == 1.0 and other['parent'] == ROOT
+                         and other['region'] == region_id), None)
+        if overview is None or region_of.get(overview) != overview:
+            return None
         zone = aliases.get(chain[1]['name'], chain[1]['name'])
         if zone not in region_of:
-            if region_of.get(region) != region:
-                return None
-            return region, name
+            return overview, name
         return zone, name if len(chain) > 2 else None
 
     def place(category_en):
