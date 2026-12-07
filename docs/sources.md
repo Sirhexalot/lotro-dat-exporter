@@ -391,6 +391,27 @@ order.
 - The instance name is not exported: the site builder reads it from its own
   instance catalogue.
 
+## Instance finder (`instances.json`, `instance-edges.json`)
+
+`exporters/export_instance_finder.py` reads inventory classes 2606
+(`WorldJoinControl`) and 1368/2651 (`PrivateEncounterTemplate`) with the Python
+DAT backend. It resolves the finder's enum tables locally, without adding them
+to `enums/enum-names.json`: 587203408 (`WJEncounterCategory`),
+587203337 (`WJEncounterType`) and 587203537 (`WJInstanceGroup`). Enum string
+records are rendered through `TextContext` in DE/EN/FR.
+
+The control record's `WorldJoin_AvailablePETemplates_Array` supplies regular
+finder entries. `WorldJoinControl_InstanceGroups` adds epic-battle entries and
+their group labels; ids are joined to private encounter templates and templates
+are emitted once. Missing records, localized names or enum labels fail the
+export. `llb.catalogue.instances` writes localized names and labels, group
+sizes, player limit, level range and difficulty values in `instances.json`.
+`instance-edges.json` contains one `part_of` edge per instance to its encounter
+category (cluster id is the category code as text), with empty attributes and
+source `wj`. Finder entry 7002C452 (“Muckle: Moria”) has no
+`WorldJoin_EncounterCategory`; it remains in `instances.json` with an empty
+cluster and `cluster_missing: true`, and has no `part_of` edge.
+
 ## Effects (`effects.json`)
 
 `export_effects.py` collects the effect ids that item sets (`sets-raw.jsonl`)

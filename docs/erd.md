@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 14 of 15 edge kinds are emitted, with 2.160.239 edges in total (English file).
+- 15 of 15 edge kinds are emitted, with 2.160.405 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -45,6 +45,7 @@ erDiagram
     DEED }o--}o LANDMARK : "detects 2.430"
     QUEST }o--}o AREA : "located_in 33.196"
     DEED }o--}o AREA : "located_in 33.196"
+    INSTANCE }|--|| CLUSTER : "part_of 166"
     ITEM }o--o| ITEM : "same_as 60.364"
     ITEM }|--o| CLASS : "requires_class 31.345"
     ITEM }|--o| LEVEL : "requires_level 149.595"
@@ -65,7 +66,7 @@ erDiagram
 | `dropped_in` | `item` | `container` | — | `container-edges.json` | the container's loot tables, resolved with the client rules |
 | `detects` | `quest`, `deed` | `landmark` | `condition` | `edges-<language>.json` | quest objective landmark events (`QuestEvent_LandmarkDID`) |
 | `located_in` | `quest`, `deed` | `area` | `level` | `edges-<language>.json` | the thematic path of the entry (`p`) |
-| `part_of` | `instance` | `cluster` | — | not emitted | the instance finder export |
+| `part_of` | `instance` | `cluster` | — | `instance-edges.json` | the finder's encounter category |
 | `same_as` | `item` | `item` | — | `item-edges.json` | identical name in DE/EN/FR plus category and slot |
 | `requires_class` | `item` | `class` | — | `item-edges.json` | the item export's class binding (`rc`) |
 | `requires_level` | `item` | `level` | — | `item-edges.json` | the item export's minimum level (`ml`) |
@@ -93,9 +94,5 @@ edges name. A dash means neither source knows the type.
 | `emote` | eight-digit hex id | — | An emote granted by a quest or deed. |
 | `landmark` | eight-digit hex id | 1.793 | A landmark the client names as a detection target. |
 | `container` | eight-digit hex id | 5.736 | A loot chest or other container an item drops from. |
-| `instance` | eight-digit hex id | — | A private encounter template; the instance browser starts from it. |
-| `cluster` | numeric finder category | — | The finder category an instance belongs to (Defensive, Raid, …). |
-
-## Not emitted yet
-
-- `part_of` (instance → cluster): the instance finder export. Waits for the instance finder to move into the catalogue.
+| `instance` | eight-digit hex id | 167 | A private encounter template; the instance browser starts from it. |
+| `cluster` | numeric finder category | 36 | The finder category an instance belongs to (Defensive, Raid, …). |

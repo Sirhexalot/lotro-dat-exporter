@@ -28,7 +28,7 @@ class VocabularyTest(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         self.assertEqual(names, [kind.name for kind in EDGE_KINDS])
         self.assertIn('member_of', names)
-        self.assertNotIn('part_of', [k.name for k in emitted()])
+        self.assertIn('part_of', [k.name for k in emitted()])
 
     def test_every_source_and_target_is_a_known_entity(self):
         known = {entity.key for entity in ENTITIES}
@@ -40,10 +40,10 @@ class VocabularyTest(unittest.TestCase):
         artifacts = {kind.artifact for kind in emitted()}
         self.assertEqual(artifacts, {'edges-<language>.json', 'item-edges.json',
                                      'recipe-edges.json', 'vendor-edges.json',
-                                     'container-edges.json'})
+                                     'container-edges.json', 'instance-edges.json'})
         self.assertEqual(EDGE_KIND_BY_NAME['dropped_in'].artifact,
                          'container-edges.json')
-        self.assertIsNone(EDGE_KIND_BY_NAME['part_of'].artifact)
+        self.assertEqual(EDGE_KIND_BY_NAME['part_of'].artifact, 'instance-edges.json')
 
 
 class RewardProjectionTest(unittest.TestCase):

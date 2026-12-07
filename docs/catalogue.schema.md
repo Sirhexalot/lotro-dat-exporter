@@ -42,6 +42,7 @@ file, built by an exporter in `exporters/` and, where needed, a
   `containers.json`, `instance-loots.json`, `travel.json`, `stats.json`,
   `progressions.json`, `enums/enum-names.json`
 - **Containers:** `containers.json`, `container-edges.json`
+- **Instances:** `instances.json`, `instance-edges.json`
 - **Quest metadata:** `quest-giver-names.json`, `deed-requirements.json`
 
 The detailed sections below cover the core quest/deed catalogue and the
@@ -122,6 +123,23 @@ its resolved chance and applicable classes are recorded in `containers.json`.
 `tier_plus`, and resolved loot `rows` (`item`, `chance`, `classes`). Class
 specific probabilities are kept with the container loot data; the edge file
 contains one `dropped_in` edge per unique container/item pair.
+
+## Instances
+
+Build the instance finder records from the raw client export:
+
+```sh
+python3 -m llb.catalogue.instances \
+  --source ../lotro-data/instance-finder.json \
+  --output ~/.cache/llb-catalogue
+```
+
+`instances.json` stores each finder entry's id, localized name, `cluster_id`
+(the encounter category as text), localized cluster/type/group labels, picker,
+group sizes, maximum players, `[minimum, maximum]` levels and difficulties.
+`instance-edges.json` writes the corresponding `part_of` relation from instance
+to cluster. Finder record and enum sources are documented in
+[`sources.md`](sources.md).
 
 ## Recipes
 
@@ -205,7 +223,7 @@ Closed vocabulary and entity directory: `llb/catalogue/edges.py`.
 `same_as`, `requires_class`, `requires_level`.
 
 One direction only; the inverse is derived. Every edge names its `source`
-field. Fourteen kinds are emitted; `part_of` waits for its stage. These stages
+field. Fifteen kinds are emitted. These stages
 write their respective edge files:
 
 | kind | from | to | source | attributes |
@@ -271,5 +289,5 @@ a built catalogue: Mermaid `erDiagram` at type level, the edge count as label,
 the entity directory as a table. `tests/test_erd.py` fails when the document is
 stale. Cardinalities are measured from edge degrees in the current build, not
 declared; optionality reflects whether every observed source or target has an
-edge. The three kinds without an exporter stage are listed below the diagram
-under "Not emitted yet", not drawn.
+edge. Edge kinds without an exporter stage are listed below the diagram under
+"Not emitted yet", not drawn.

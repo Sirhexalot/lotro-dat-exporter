@@ -105,6 +105,12 @@ def node_count(catalogue):
     containers = Path(catalogue) / 'containers.json'
     if containers.is_file():
         numbers['container'] = len(load(containers).get('containers') or {})
+    instances = Path(catalogue) / 'instances.json'
+    if instances.is_file():
+        rows = load(instances).get('instances') or []
+        numbers['instance'] = len(rows)
+        numbers['cluster'] = len({row['cluster_id'] for row in rows
+                                  if row.get('cluster_id') is not None})
     return numbers
 
 
@@ -234,13 +240,10 @@ def document(catalogue):
         '',
     ]
     lines += entity_lines(node_count(catalogue), referenced(catalogue))
-    lines += [
-        '',
-        '## Not emitted yet',
-        '',
-    ]
-    for kind in EDGE_KINDS:
-        if kind.artifact is None:
+    not_emitted = [kind for kind in EDGE_KINDS if kind.artifact is None]
+    if not_emitted:
+        lines += ['', '## Not emitted yet', '']
+        for kind in not_emitted:
             note = kind.note[:1].upper() + kind.note[1:] if kind.note else ''
             lines.append('- `%s` (%s → %s): %s.%s' % (
                 kind.name, ', '.join(kind.source), ', '.join(kind.target),
