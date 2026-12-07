@@ -20,6 +20,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from .. import __version__
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
@@ -122,7 +123,7 @@ def manifest(output, stages):
             'kind': (data or {}).get('kind') if isinstance(data, dict) else None,
             'count': (data or {}).get('count') if isinstance(data, dict) else None,
         })
-    payload = {'schema': 1, 'kind': 'manifest', 'stages': list(stages),
+    payload = {'schema': 1, 'generator_version': __version__, 'kind': 'manifest', 'stages': list(stages),
                'files': rows}
     (output / 'manifest.json').write_text(
         json.dumps(payload, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')

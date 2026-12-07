@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -69,7 +70,7 @@ def build(source, output):
         if any(description.values()):
             entry['description'] = description
         factions[ident] = entry
-    result = {'schema': SCHEMA, 'kind': 'factions', 'count': len(factions),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'factions', 'count': len(factions),
               'factions': factions}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

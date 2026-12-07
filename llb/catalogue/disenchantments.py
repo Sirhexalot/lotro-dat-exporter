@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 
@@ -36,7 +37,7 @@ def build(source, items_path, output):
             entry['trophy_list'] = row['trophy_list']
         entries.append(entry)
     entries.sort(key=lambda entry: entry['source'])
-    result = {'schema': SCHEMA, 'kind': 'disenchantments', 'count': len(entries),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'disenchantments', 'count': len(entries),
               'entries': entries}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -46,6 +46,7 @@ from . import places as place_resolution
 from .edges import vocabulary
 from .game_maps import DEFAULT_LORE, GameMaps
 from .places import DEFAULT_LANDBLOCKS_REPO
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -343,6 +344,7 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
 
     return {
         'schema': SCHEMA,
+        'generator_version': __version__,
         'kind': 'vendors',
         'count': len(result),
         'sources': _sources(vendor_items, positions, npcs, barters, items_path,
@@ -407,7 +409,7 @@ def write_edges(catalogue: dict, output, items_path=None) -> list:
     target = output / 'vendor-edges.json'
     temp = target.with_name(target.name + '.new')
     with temp.open('w', encoding='utf-8') as handle:
-        json.dump({'schema': SCHEMA, 'kind': 'vendor-edges', 'count': len(unique),
+        json.dump({'schema': SCHEMA, 'generator_version': __version__, 'kind': 'vendor-edges', 'count': len(unique),
                    'vocabulary': vocabulary(), 'edges': unique},
                   handle, ensure_ascii=False, separators=(',', ':'))
         handle.write('\n')

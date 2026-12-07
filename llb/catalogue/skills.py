@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -147,7 +148,7 @@ def build(source, enums_path, output):
             entry['travel_link'] = link
         skills.append(entry)
     skills.sort(key=lambda entry: entry['id'])
-    result = {'schema': SCHEMA, 'kind': 'skills', 'count': len(skills),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'skills', 'count': len(skills),
               'skills': skills}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

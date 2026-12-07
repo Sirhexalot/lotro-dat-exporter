@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -213,7 +214,7 @@ def build_derived_enums(enums, tables):
         damage.append({'code': code,
                        'key': tables['damage_type'].get(str(code)),
                        'names': enum_names(enums, 'DamageType', code)})
-    return {'schema': SCHEMA, 'kind': 'class-enums',
+    return {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'class-enums',
             'armour_type': armour, 'weapon_type': weapons, 'damage_type': damage}
 
 
@@ -236,7 +237,7 @@ def build(source, output, enums_path, traits_path, trees_path, tables_path=TABLE
     classes = [build_class(ident, row, traits, tables, trees, enums, nature_by_key,
                            skill_names)
                for ident, row in sorted(raw['classes'].items())]
-    result = {'schema': SCHEMA, 'kind': 'classes', 'count': len(classes),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'classes', 'count': len(classes),
               'classes': classes, 'monster_play': build_monster_classes(enums)}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

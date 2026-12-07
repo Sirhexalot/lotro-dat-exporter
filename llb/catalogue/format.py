@@ -21,6 +21,7 @@ import json
 from pathlib import Path
 
 from .edges import vocabulary
+from .. import __version__
 
 SCHEMA = 1
 LOCALES = ('en', 'de', 'fr')
@@ -207,6 +208,7 @@ def write_catalogue(directory, records, details, manifest, area_names, area_tree
     directory.mkdir(parents=True, exist_ok=True)
     catalogue = {
         'schema': SCHEMA,
+        'generator_version': __version__,
         'kind': 'catalogue',
         'builder_schema': manifest.get('schema', 3),
         'locales': list(LOCALES),
@@ -224,6 +226,7 @@ def write_catalogue(directory, records, details, manifest, area_names, area_tree
     for locale in LOCALES:
         write_json(directory / detail_file_name(locale), {
             'schema': SCHEMA,
+            'generator_version': __version__,
             'locale': locale,
             'entries': details[locale],
         })
@@ -313,6 +316,7 @@ def write_edges(directory, records, details):
         rows = _unique_edges(rows)
         payload = {
             'schema': SCHEMA,
+            'generator_version': __version__,
             'kind': 'edges',
             'locale': locale,
             'vocabulary': vocabulary(),

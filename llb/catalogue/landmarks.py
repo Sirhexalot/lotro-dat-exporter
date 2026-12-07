@@ -21,6 +21,7 @@ from pathlib import Path
 
 from .game_maps import GameMaps
 from . import places as place_resolution
+from .. import __version__
 
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 EXPORT = DATA / 'full-dat-en-de-fr-2026-11-03'
@@ -196,7 +197,7 @@ def build(export, positions_path, maps_path, output):
     for ident in [key for key, page in pages.items() if page.get('testort')]:
         pages.pop(ident)
 
-    payload = {'schema': SCHEMA, 'kind': 'landmarks', 'count': len(pages),
+    payload = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'landmarks', 'count': len(pages),
                'landmarks': pages,
                'counts': {'without_place': without_place,
                           'with_target': sum(1 for page in pages.values() if page['targets']),

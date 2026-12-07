@@ -22,6 +22,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from llb import __version__  # noqa: E402
+
 DATASET = ROOT.parent / 'lotro-data-catalogue'
 
 # Group per file name. Order is the order the README lists them in.
@@ -92,6 +95,7 @@ def pack(source, dataset, date, force=False):
 
     build = {
         'schema': 1,
+        'generator_version': __version__,
         'kind': 'catalogue-build',
         'build': date,
         'generated_utc': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),

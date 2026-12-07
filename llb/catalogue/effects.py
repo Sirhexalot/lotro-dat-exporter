@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -55,7 +56,7 @@ def build(source, output):
             entry['description_override'] = description
         effects.append(entry)
     effects.sort(key=lambda entry: entry['id'])
-    result = {'schema': SCHEMA, 'kind': 'effects', 'count': len(effects),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'effects', 'count': len(effects),
               'effects': effects}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

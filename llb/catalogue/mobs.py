@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -90,7 +91,7 @@ def build(source, loot_path, output):
             entry['loot'] = loot
         mobs[ident] = entry
 
-    result = {'schema': SCHEMA, 'kind': 'mobs', 'count': len(mobs), 'mobs': mobs}
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'mobs', 'count': len(mobs), 'mobs': mobs}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.new')

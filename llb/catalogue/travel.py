@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 QUEST_STATUS = {805306368: 'COMPLETED', 268435456: 'UNDERWAY',
@@ -184,7 +185,7 @@ def build(source, positions_path, factions_path, output, landblocks_path=None):
                                    position.get('block_y'))
         npc.setdefault('positions', []).append(position)
 
-    result = {'schema': SCHEMA, 'kind': 'travel',
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'travel',
               'destinations': destinations, 'nodes': nodes, 'routes': routes,
               'npcs': npcs}
     output = Path(output)

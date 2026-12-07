@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 
@@ -11,7 +12,7 @@ SCHEMA = 1
 def build(source, output):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))
     rows = raw.get('professions') or {}
-    result = {'schema': SCHEMA, 'kind': 'professions', 'count': len(rows),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'professions', 'count': len(rows),
               'professions': {ident: {'id': ident, 'name': names}
                               for ident, names in rows.items()}}
     target = Path(output)

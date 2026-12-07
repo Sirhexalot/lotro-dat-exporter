@@ -17,6 +17,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -101,7 +102,7 @@ def build(source, enums_path, output):
             entry['priority'] = properties.get('Title_Priority')
         titles[ident] = entry
 
-    result = {'schema': SCHEMA, 'kind': 'titles', 'count': len(titles),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'titles', 'count': len(titles),
               'titles': titles}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

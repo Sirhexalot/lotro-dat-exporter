@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 from .edges import vocabulary
+from .. import __version__
 
 SCHEMA = 1
 
@@ -92,6 +93,7 @@ def build(source, output):
     recipes = raw.get('recipes') or []
     catalogue = {
         'schema': SCHEMA,
+        'generator_version': __version__,
         'kind': 'recipes',
         'count': len(recipes),
         'manifest': raw.get('manifest') or {},
@@ -148,7 +150,7 @@ def write_edges(catalogue, output):
     target = Path(output) / 'recipe-edges.json'
     temp = target.with_name(target.name + '.new')
     with temp.open('w', encoding='utf-8') as handle:
-        json.dump({'schema': SCHEMA, 'kind': 'recipe-edges', 'count': len(rows),
+        json.dump({'schema': SCHEMA, 'generator_version': __version__, 'kind': 'recipe-edges', 'count': len(rows),
                    'vocabulary': vocabulary(),
                    'edges': rows}, handle, ensure_ascii=False, separators=(',', ':'))
         handle.write('\n')

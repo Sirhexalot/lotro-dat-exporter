@@ -11,6 +11,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 RACE_KEYS = ('man', 'elf', 'dwarf', 'hobbit', 'beorning', 'highelf',
@@ -52,7 +53,7 @@ def build(source, output):
             'key': key,
             'name': localized_name(name_source),
         }
-    result = {'schema': SCHEMA, 'kind': 'races', 'count': len(races), 'races': races}
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'races', 'count': len(races), 'races': races}
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     temp = target.with_name(target.name + '.new')

@@ -15,6 +15,7 @@ import html
 import json
 import re
 from pathlib import Path
+from .. import __version__
 
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 SOURCE = DATA / 'rewards-2026-11-06/rewards.json'
@@ -43,7 +44,7 @@ def build(source, output):
         if not (names['de'] or names['en']):
             continue
         rows.append({'id': str(ident), 'name': names})
-    result = {'schema': SCHEMA, 'kind': 'virtues', 'count': len(rows),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'virtues', 'count': len(rows),
               'virtues': rows}
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,7 @@ import argparse
 import json
 import struct
 from pathlib import Path
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -200,7 +201,7 @@ def build(source, stats_path, output, items_path=None):
         })
     sets.sort(key=lambda entry: entry['id'])
     add_tracery_members(sets, items_path)
-    result = {'schema': SCHEMA, 'kind': 'item-sets', 'count': len(sets), 'sets': sets}
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'item-sets', 'count': len(sets), 'sets': sets}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.new')

@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 from .edges import vocabulary
+from .. import __version__
 
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -162,13 +163,13 @@ def build_dropped_in(containers_path, loot_path, items_path, classes_path, outpu
                           'tier': difficulty, 'tier_plus': plus, 'rows': rows}
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    payload = {'schema': 1, 'kind': 'containers', 'count': len(records),
+    payload = {'schema': 1, 'generator_version': __version__, 'kind': 'containers', 'count': len(records),
                'containers': records}
     (output / 'containers.json').write_text(
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')) + '\n',
         encoding='utf-8')
     (output / 'container-edges.json').write_text(
-        json.dumps({'schema': 1, 'kind': 'container-edges',
+        json.dumps({'schema': 1, 'generator_version': __version__, 'kind': 'container-edges',
                     'vocabulary': vocabulary(), 'edges': list(edges.values())},
                    ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     return payload, list(edges.values())
@@ -290,7 +291,7 @@ def build(source, loot_path, output, inventory_path=None, items_path=None):
                 entry['relicsListId'] = int(relic_list)
             containers[ident] = entry
 
-    result = {'schema': SCHEMA, 'kind': 'containers', 'count': len(containers),
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'containers', 'count': len(containers),
               'containers': containers}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
