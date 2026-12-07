@@ -264,6 +264,13 @@ takes `landblock-areas.json` (block -> area for the territory fallback) and
 `catalogue.json` is identical to the build from `landblocks.xml` and the map
 XMLs; only the manifest's source names differ.
 
+Where a category names a place the area records do not carry (the newer regions,
+e.g. `Draugardh` below Mordor), the builder asks the map tree: the first map
+below the region overview is the zone, a deeper map is its sub-area. A zone the
+area records do not know is not invented into the tree — the entry sits under
+its region and the map name becomes the sub-area. The build of 07.12.2026 places
+133 deeds and 1 quest that way; no entry loses a place.
+
 ## Landblock rooms (`landblock-rooms.json`)
 
 A landblock info (`0x80200000 + region*0x10000 + blockX*0x100 + blockY` in

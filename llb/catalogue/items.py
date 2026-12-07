@@ -9,7 +9,7 @@ Field names are readable on purpose (`min_level`, `weapon_type`,
 `scaling_min_level`). Consumers keep their own output format.
 
     python3 -m llb.catalogue.items \
-        --source ~/Developer/Lotro/lotro-data/items-2026-11-08/items.json \
+        --source ~/Developer/Lotro/lotro-data/items-2026-12-07/items.json \
         --output ~/.cache/llb-catalogue
 """
 from __future__ import annotations
@@ -215,7 +215,7 @@ def write_edges(catalogue, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path,
-                        default=Path.home() / 'Developer/Lotro/lotro-data/items-2026-11-08/items.json')
+                        default=Path.home() / 'Developer/Lotro/lotro-data/items-2026-12-07/items.json')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / '.cache/llb-catalogue')
     args = parser.parse_args()

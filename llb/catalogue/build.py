@@ -431,6 +431,11 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         for name in names:
             area_parents_folded[fold(name)].add(zone)
 
+    # The client's own map tree names zones and their sub-areas. It answers for
+    # a category that names a place the area records do not carry, e.g.
+    # "Draugardh" (a map below Mordor) for deeds of the new regions.
+    map_by_name = {entry['name']: entry for entry in game.maps.values() if entry.get('name')}
+
     # Localized names of regions, zones and sub-areas, collected once.
     region_locales = defaultdict(dict)
     zone_locales = defaultdict(dict)
@@ -465,6 +470,29 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         if category_loc and ': ' in category_loc:
             return {locale: category_loc.split(': ', 1)[1] for locale in LOCALES}
         return {locale: area for locale in LOCALES}
+
+    def map_place(name):
+        """Category -> (zone, area) from the client's map tree, or None.
+
+        The first map below the region overview is the zone, anything deeper is
+        a sub-area of it. The map tree only answers where the area records say
+        nothing: a zone it names that the catalogue does not know stays out of
+        the tree, and the entry sits under its region with the map name as the
+        sub-area. Nothing is registered globally, so no other entry moves.
+        """
+        entry = map_by_name.get(name)
+        if entry is None:
+            return None
+        chain = [game.maps[ident] for ident in game.chain(entry['id'])]
+        if len(chain) < 2:
+            return None
+        region = chain[0]['name']
+        zone = aliases.get(chain[1]['name'], chain[1]['name'])
+        if zone not in region_of:
+            if region_of.get(region) != region:
+                return None
+            return region, name
+        return zone, name if len(chain) > 2 else None
 
     def place(category_en):
         """Category -> (zone, area, merged).
@@ -766,6 +794,12 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                 zone, area = derived, None
                 if hidden_reason is None:
                     stats[kind + '_zone_from_position'] += 1
+        if zone is None:
+            placed = map_place(category_en)
+            if placed is not None:
+                zone, area = placed
+                if hidden_reason is None:
+                    stats[kind + '_zone_from_map'] += 1
 
         # Monster play: the game flags most of these deeds, but a few dozen in the
         # old PvMP areas carry no flag and only their title gives them away. A
