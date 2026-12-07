@@ -27,6 +27,7 @@ import tempfile
 
 from .game_maps import GameMaps, DEFAULT_LORE, moormap_index
 from .format import entry_to_json, detail_to_json, write_catalogue, write_edges
+from .requirements import extract as extract_requirements
 from ..writers.lua_writer import write_lua
 
 SCRIPT_VERSION = 3
@@ -542,12 +543,24 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
              'Usage_RequiredHobby', 'Usage_MinGloryRank', 'Usage_RequiredCraftProficiencyLocked',
              'Usage_WorldEvent_AllConditionList', 'Usage_WorldEvent_AnyConditionList')
     needs = {}
-    for entry in source.quests:
+    race_raw = Path(export_dir).parent / 'races-raw.json'
+    race_ids_by_code = {}
+    if race_raw.is_file():
+        race_data = json.loads(race_raw.read_text(encoding='utf-8')).get('races') or {}
+        race_ids_by_code = {record.get('code'): ident
+                            for ident, record in race_data.items()
+                            if record.get('code') is not None}
+    structured_requirements = {}
+    for entry in source.quests + source.deeds:
         blob = (entry.get('properties') or {}).get('DefaultPermissionBlobStruct') or {}
         if not blob:
             continue
         need = {}
         must, other = [], any(blob.get(key) for key in OTHER)
+        requirements = extract_requirements(blob, race_ids_by_code)
+        if requirements:
+            structured_requirements[entry['id']] = requirements
+            other = True
         for requirement in blob.get('Usage_QuestRequirements') or []:
             target = '%08X' % (int(requirement.get('Usage_QuestID', 0)) & 0xffffffff)
             operator, status = requirement.get('Usage_Operator'), requirement.get('Usage_QuestStatus')
@@ -1108,6 +1121,8 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                             stats['quests_with_giver'] += 1
                     for key, value in needs.get(record['id'], {}).items():
                         record[key] = value
+                    if record['id'] in structured_requirements:
+                        record['rq'] = structured_requirements[record['id']]
                     if record['id'] in needs:
                         stats['quests_with_requirements'] += 1
                     if record['id'] in session_ids:
@@ -1121,6 +1136,10 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                 # so a character's entries load the same files after a swap. The
                 # blocks themselves are cut by the Lua writer.
                 stats['quests_detail_blocks'] = (len(records) + DETAIL_BLOCK - 1) // DETAIL_BLOCK
+            for record in records:
+                if record['id'] in structured_requirements:
+                    record['rq'] = structured_requirements[record['id']]
+                    record['vb'] = 1  # Derived compatibility flag; keep older consumers working.
             for core, hidden_reason in built:
                 items = entries_by_locale[locale][kind]
                 items.append(entry_to_json(core, kind, hidden_reason))

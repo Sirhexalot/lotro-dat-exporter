@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 15 of 15 edge kinds are emitted, with 2.161.535 edges in total (English file).
+- 16 of 16 edge kinds are emitted, with 2.166.133 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -25,6 +25,22 @@ erDiagram
     QUEST }o--}o DEED : "prerequisite 7.979"
     DEED o|--o| QUEST : "prerequisite 7.979"
     DEED o|--o| DEED : "prerequisite 7.979"
+    QUEST }|--}o RACE : "requires 4.598"
+    QUEST }|--o| FACTION : "requires 4.598"
+    QUEST }|--o| PROFESSION : "requires 4.598"
+    QUEST }o--}o TRAIT : "requires 4.598"
+    QUEST ||--o| EFFECT : "requires 4.598"
+    QUEST }|--o| RANK : "requires 4.598"
+    QUEST }o--o| LEVEL : "requires 4.598"
+    QUEST }o--}o WORLD_EVENT : "requires 4.598"
+    DEED }o--o| RACE : "requires 4.598"
+    DEED o|--o| FACTION : "requires 4.598"
+    DEED o|--o| PROFESSION : "requires 4.598"
+    DEED }o--}o TRAIT : "requires 4.598"
+    DEED o|--o| EFFECT : "requires 4.598"
+    DEED o|--o| RANK : "requires 4.598"
+    DEED }o--o| LEVEL : "requires 4.598"
+    DEED }o--}o WORLD_EVENT : "requires 4.598"
     QUEST }o--}o ITEM : "reward 23.201"
     DEED }o--}o ITEM : "reward 23.201"
     QUEST }o--}o TITLE : "grants 3.450"
@@ -48,7 +64,7 @@ erDiagram
     INSTANCE }|--|| CLUSTER : "part_of 166"
     ITEM }o--o| ITEM : "same_as 60.364"
     ITEM }|--}o CLASS : "requires_class 32.504"
-    ITEM }|--o| LEVEL : "requires_level 149.595"
+    ITEM }o--o| LEVEL : "requires_level 149.595"
 ```
 
 ## Edge kinds
@@ -56,6 +72,7 @@ erDiagram
 | Kind | From | To | Attributes | Artifact | Evidence |
 |---|---|---|---|---|---|
 | `prerequisite` | `quest`, `deed` | `quest`, `deed` | `operator` | `edges-<language>.json` | `requires_quests` (`v`) and `requires_any` (`vo`); the target type comes from the catalogue ids |
+| `requires` | `quest`, `deed` | `race`, `faction`, `profession`, `trait`, `effect`, `rank`, `level`, `world_event` | `kind`, `operator`, `tier`, `proficiency`, `conditions` | `edges-<language>.json` | `DefaultPermissionBlobStruct` requirement fields on quests and deeds |
 | `reward` | `quest`, `deed` | `item` | `quantity`, `selectable` | `edges-<language>.json` | reward table entries of kind `item` (`i`) and `choice` (`c`) |
 | `grants` | `quest`, `deed` | `title`, `virtue`, `trait`, `emote` | — | `edges-<language>.json` | reward table entries of kind `t`, `v`, `tr` and `e` |
 | `ingredient` | `recipe` | `item` | `quantity`, `optional`, `chance` | `recipe-edges.json` | recipe ingredients and optional ingredients |
@@ -85,12 +102,18 @@ edges name. A dash means neither source knows the type.
 | `recipe` | eight-digit hex id | 7.925 | A crafting recipe of the client recipe table. |
 | `area` | key of the area tree, e.g. `zone:The Shire` | 214 | Region, landscape or sub-area; the tree names the parents. |
 | `class` | client class key, e.g. `Hunter` | 19 | A playable class or a monster-player class; the trait tree and the item binding use it. |
-| `level` | decimal number as text | 165 | A character level. Not an object of its own; it groups what a level requires. |
+| `level` | decimal number as text | 168 | A character level. Not an object of its own; it groups what a level requires. |
 | `set` | set id from the item export | 2.223 | An armour or jewellery set the items name as their set. |
 | `vendor` | eight-digit hex id | 2.293 | A vendor or barterer; the NPC and barter records share the id. |
 | `title` | eight-digit hex id | 2.539 | A character title granted by a quest or deed. |
 | `virtue` | decimal client id | 20 | A virtue granted by a quest or deed. |
-| `trait` | eight-digit hex id | 194 | A class or racial trait granted by a quest or deed. |
+| `trait` | eight-digit hex id | 206 | A class or racial trait granted by a quest or deed. |
+| `race` | client race id | 8 | A playable race. |
+| `faction` | eight-digit hex id | 27 | A reputation faction. |
+| `profession` | client profession id | 17 | A crafting profession. |
+| `effect` | eight-digit hex id | 31 | A client effect. |
+| `rank` | decimal number as text | 2 | A minimum glory rank. |
+| `world_event` | eight-digit hex id | 314 | An external world-event condition identifier; no name file is available. |
 | `emote` | eight-digit hex id | — | An emote granted by a quest or deed. |
 | `landmark` | eight-digit hex id | 2.809 | A landmark the client names as a detection target. |
 | `container` | eight-digit hex id | 5.736 | A loot chest or other container an item drops from. |

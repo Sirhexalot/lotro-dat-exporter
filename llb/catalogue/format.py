@@ -146,7 +146,13 @@ def entry_to_json(core, kind, hidden_reason=None):
     if 'vl' in core:
         out['min_level'] = core['vl']
     if 'vb' in core:
+        # Compatibility indicator; structured requires edges always imply it.
         out['requires_other'] = True
+    if 'rq' in core:
+        out['requirements'] = [
+            {'target': {'type': row['type'], 'id': row['id']},
+             'attributes': row['attributes']}
+            for row in core['rq']]
     if 'x' in core:
         out['session_play'] = True
     if 'ex' in core:
@@ -262,6 +268,12 @@ def write_edges(directory, records, details):
                                      'kind': 'prerequisite',
                                      'attributes': {'operator': operator},
                                      'source': 'v' if operator == 'and' else 'vo'})
+                for requirement in entry.get('requirements') or []:
+                    rows.append({'from': source,
+                                 'to': requirement['target'],
+                                 'kind': 'requires',
+                                 'attributes': requirement.get('attributes') or {},
+                                 'source': 'DefaultPermissionBlobStruct'})
                 detail = details[locale].get(entry['id']) or {}
                 for reward in detail.get('rewards') or []:
                     if reward.get('kind') in ('item', 'choice') and reward.get('item_id'):
@@ -327,6 +339,14 @@ def _unique_edges(rows):
             seen[key]['attributes']['quantity'] = (
                 seen[key]['attributes'].get('quantity', 1)
                 + row['attributes'].get('quantity', 1))
+        elif row['kind'] == 'requires' and row['to']['type'] == 'world_event':
+            attributes = seen[key]['attributes']
+            attributes['conditions'] = (
+                attributes.get('conditions', 1) + row['attributes'].get('conditions', 1))
+            operators = {attributes.get('operator'), row['attributes'].get('operator')}
+            operators.discard(None)
+            if len(operators) > 1:
+                attributes['operator'] = sorted(operators)
     return [seen[key] for key in order]
 
 

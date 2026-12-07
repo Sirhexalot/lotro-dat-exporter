@@ -41,7 +41,7 @@ CATALOGUE_ARGS = (
 # Order matters: a stage reads what the stages above it wrote.
 STAGES = (
     'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
-    'items', 'recipes', 'factions', 'travel', 'stats', 'item-sets', 'vendors',
+    'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'landmarks', 'mobs', 'disenchantments',
 )
 
@@ -63,6 +63,13 @@ def stage_args(name, output):
                 '--output', str(output / 'classes.json')]
     if name == 'item-sets':
         return ['llb.catalogue.item_sets', '--output', str(output / 'item-sets.json')]
+    if name == 'races':
+        return ['llb.catalogue.races', '--source', str(DATA / 'races-raw.json'),
+                '--output', str(output / 'races.json')]
+    if name == 'professions':
+        return ['llb.catalogue.professions',
+                '--source', str(DATA / 'rezepte-2026-12-06/recipes.json'),
+                '--output', str(output / 'professions.json')]
     if name in ('effects', 'skills', 'factions', 'stats', 'mobs', 'disenchantments',
                 'titles'):
         return ['llb.catalogue.%s' % name.replace('-', '_'),
@@ -101,6 +108,8 @@ def manifest(output, stages):
     output = Path(output)
     rows = []
     for path in sorted(output.glob('*.json')):
+        if path.name == 'manifest.json':
+            continue
         data = None
         try:
             data = json.loads(path.read_text(encoding='utf-8'))

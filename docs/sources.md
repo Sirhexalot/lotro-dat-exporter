@@ -4,6 +4,31 @@ One row per output field: where it comes from and whether the catalogue stores
 it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
+## Quest and deed requirements (`edges-<language>.json`)
+
+`llb.catalogue.build` reads `DefaultPermissionBlobStruct` from both the quest
+and deed client records. `llb.catalogue.requirements` emits only conditions with
+an evidenced value as `requires` edges: race codes resolve through the eight
+client race records; faction, profession, trait and effect IDs come directly
+from their permission fields; glory rank and level cap remain numeric; world
+events use their client IDs and the number of conditions per event. Trait and
+world-event lists retain their `and`/`or` operator. Craft proficiency and
+faction tier are edge attributes, not separate edges.
+
+`races.json` reads `../lotro-data/races-raw.json`. The localized
+`RaceTable_MonsterPlayExaminationName` is a client examination phrase, not an
+official display name: its article and `[n]`/`[m]`/`[f]`/`[v]` gender tags are
+removed and its first letter capitalized to derive a localized folk noun. A
+missing phrase stays empty. `key` follows ascending client race-code order and
+the website `RACE_KEYS` sequence. `professions.json` copies the localized
+profession labels from the recipe export. `world_event` is an external target:
+there is no name entity file for it.
+
+`requires_other` is retained for compatibility and derived from permission
+conditions; it is true when a supported `requires` condition exists, and also
+continues to flag unsupported non-quest conditions. The blob contains no
+difficulty condition, so difficulty requirements are not inferred.
+
 ## Skills (`skills.json`)
 
 `exporters/export_skills.py` reads the class 827 records from the client inventory;

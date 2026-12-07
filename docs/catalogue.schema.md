@@ -39,7 +39,7 @@ file, built by an exporter in `exporters/` and, where needed, a
   `resource-markers.json`
 - **Entities:** `classes.json`, `class-enums.json`, `skills.json`,
   `skill-effects.json`, `traits.json`, `trait-trees.json`, `effects.json`,
-  `factions.json`, `titles.json`, `mobs.json`, `loot-tables.json`,
+  `factions.json`, `races.json`, `professions.json`, `titles.json`, `mobs.json`, `loot-tables.json`,
   `containers.json`, `instance-loots.json`, `travel.json`, `stats.json`,
   `progressions.json`, `enums/enum-names.json`
 - **Containers:** `containers.json`, `container-edges.json`
@@ -59,7 +59,7 @@ Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
 `repeatable`, `daily_reset`, `time_limit`, `fellowship`, `instance`,
 `lotro_points`, `reputation` (`faction_id`, `tier`), `giver`,
 `requires_quests`, `requires_any`, `min_level`, `requires_other`,
-`session_play`, `mutually_exclusive`.
+`requirements`, `session_play`, `mutually_exclusive`.
 
 Deeds: the same core without quest-only fields, plus `replaced_by`.
 
@@ -223,10 +223,10 @@ Closed vocabulary and entity directory: `llb/catalogue/edges.py`.
 
 `prerequisite`, `reward`, `grants`, `ingredient`, `result`, `member_of`,
 `sold_by`, `bartered_for`, `dropped_in`, `detects`, `located_in`, `part_of`,
-`same_as`, `requires_class`, `requires_level`.
+`same_as`, `requires_class`, `requires_level`, `requires`.
 
 One direction only; the inverse is derived. Every edge names its `source`
-field. Fifteen kinds are emitted. These stages
+field. Sixteen kinds are emitted. These stages
 write their respective edge files:
 
 | kind | from | to | source | attributes |
@@ -236,12 +236,26 @@ write their respective edge files:
 | `grants` | quest, deed | title, virtue, trait, emote | `rw` | — |
 | `detects` | quest, deed | landmark | `s` | `condition` |
 | `located_in` | quest, deed | area | `p` | `level`: `region` / `zone` / `area` |
+| `requires` | quest, deed | race, faction, profession, trait, effect, rank, level, world_event | `DefaultPermissionBlobStruct` | `kind`; optional `operator`, `tier`, `proficiency`, `conditions` |
 
 The item, recipe and vendor stages write `item-edges.json`,
 `recipe-edges.json` and `vendor-edges.json`. One edge per (`from`, `to`,
 `kind`); repeated rewards sum `quantity`. A granted title, virtue, trait or
 emote keeps its client id as `reward_id` in the detail file, which is what the
 edge points at.
+
+`requires` is built from the `DefaultPermissionBlobStruct` of quests and deeds.
+Its `kind` distinguishes `race`, `faction`, `profession`, `trait`, `effect`,
+`glory_rank`, `level_cap` and `world_event`. Trait and world-event alternatives
+carry `operator: and|or` (an array if the same target appears in both lists);
+faction requirements may carry `tier`, craft requirements may carry
+`proficiency`, and world-event edges carry the number of
+conditions for that event. Race IDs resolve through the client race records;
+profession IDs use the labels in `recipes.json`. World-event targets are
+external IDs without a name file. `requires_other` remains as a compatibility
+Boolean, derived from non-quest permission conditions, including any represented
+by `requires` edges. The client permission blob has no difficulty condition, so
+no difficulty requirement is inferred.
 
 The comparison with LOTRO Companion's model — which relations it has that we do
 not emit, and which are ours alone — is in [`relation-gap.md`](relation-gap.md).

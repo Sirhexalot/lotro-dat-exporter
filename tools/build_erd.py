@@ -96,6 +96,10 @@ def node_count(catalogue):
     recipes = Path(catalogue) / 'recipes.json'
     if recipes.is_file():
         numbers['recipe'] = len(load(recipes).get('recipes') or [])
+    for key in ('race', 'profession'):
+        path = Path(catalogue) / (key + 's.json')
+        if path.is_file():
+            numbers[key] = len(load(path).get(key + 's') or {})
     vendors = Path(catalogue) / 'vendors.json'
     if vendors.is_file():
         numbers['vendor'] = len((load(vendors).get('vendors') or {}))
