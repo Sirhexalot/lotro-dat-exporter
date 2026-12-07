@@ -8,7 +8,9 @@ that is inside the client's data files, in German, English and French.
 
 This tool takes that knowledge out and writes it down as one complete dataset.
 Not a sample: every quest, every deed, every item, every recipe, every vendor,
-every place — and all the connections between them.
+every place — and all the connections between them. The built dataset is
+published at
+[Sirhexalot/lotro-data-catalogue](https://github.com/Sirhexalot/lotro-data-catalogue).
 
 So it can answer questions like these:
 

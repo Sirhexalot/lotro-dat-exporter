@@ -70,7 +70,8 @@ this run does not write them.
   checker compares it against the directory.
 - `tools/pack_dataset.py` packs a finished build into the data repository as one
   gzipped file per shard, with a manifest that names the group and both the
-  packed and the unpacked hash.
+  packed and the unpacked hash. The result is published at
+  [Sirhexalot/lotro-data-catalogue](https://github.com/Sirhexalot/lotro-data-catalogue).
 
 ## Still open
 
