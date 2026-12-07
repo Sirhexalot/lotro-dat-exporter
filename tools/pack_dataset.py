@@ -26,18 +26,21 @@ sys.path.insert(0, str(ROOT))
 from llb import __version__  # noqa: E402
 
 DATASET = ROOT.parent / 'lotro-data-catalogue'
+# Inputs of a stage, not build outputs: never published.
+EXCLUDE = {'barter-raw.json'}
 
 # Group per file name. Order is the order the README lists them in.
 GROUPS = {
-    'quests': ['catalogue.json', 'catalogue-details-', 'edges-'],
-    'items': ['items.json', 'item-edges.json', 'item-sets.json'],
+    'quests': ['catalogue.json', 'catalogue-details-', 'edges-', 'npcs.json'],
+    'items': ['items.json', 'item-edges.json', 'item-sets.json', 'item-stats.json',
+              'item-variants-'],
     'recipes': ['recipes.json', 'recipe-edges.json'],
     'vendors': ['vendors.json', 'vendor-edges.json'],
     'containers': ['containers.json', 'container-edges.json'],
     'instances': ['instances.json', 'instance-edges.json'],
     'landmarks': ['landmarks.json'],
     'classes': ['classes.json', 'class-enums.json', 'skills.json', 'effects.json',
-                'traits.json', 'trait-trees.json'],
+                'traits.json', 'trait-trees.json', 'races.json', 'professions.json'],
     'world': ['factions.json', 'travel.json', 'stats.json', 'mobs.json',
               'disenchantments.json', 'titles.json', 'virtues.json'],
 }
@@ -77,16 +80,18 @@ def pack(source, dataset, date, force=False):
     dataset = Path(dataset)
     if not (source / 'manifest.json').is_file():
         raise SystemExit('no manifest in %s; run llb.catalogue.all first' % source)
+    # One build per day: a new run replaces the day's build instead of adding
+    # a second directory. --force is kept for older builds.
     build_dir = dataset / date
     if build_dir.exists() and not force:
-        raise SystemExit('%s exists; pass --force to replace it' % build_dir)
+        print('replacing %s (one build per day)' % build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
     for old in build_dir.glob('*.json.gz'):
         old.unlink()
 
     rows = []
     for path in sorted(source.glob('*.json')):
-        if path.name == 'manifest.json':
+        if path.name == 'manifest.json' or path.name in EXCLUDE:
             continue
         rows.append(pack_file(path, build_dir / (path.name + '.gz')))
         print('  %-34s %7.1f MB -> %6.1f MB' % (
