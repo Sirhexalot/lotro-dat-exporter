@@ -5,7 +5,7 @@ renames the compact recipe keys and keeps every value. Item labels used by
 recipes stay in the same file, because they are the recipe's display names.
 
     python3 -m llb.catalogue.recipes \
-        --source ~/Developer/Lotro/lotro-data/rezepte-2026-12-06/recipes.json \
+        --source ~/Developer/Lotro/lotro-data/rezepte-2026-12-07/recipes.json \
         --output ~/.cache/llb-catalogue
 """
 from __future__ import annotations
@@ -162,7 +162,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data'
-                        / 'rezepte-2026-12-06/recipes.json')
+                        / 'rezepte-2026-12-07/recipes.json')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / '.cache/llb-catalogue')
     args = parser.parse_args()

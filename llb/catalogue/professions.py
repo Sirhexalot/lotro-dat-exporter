@@ -5,7 +5,7 @@ The client records are read by ``exporters/export_professions.py`` into
 as a fallback for a profession the client file does not carry.
 
     python3 -m llb.catalogue.professions \
-        --source ../lotro-data/rezepte-2026-12-06/recipes.json \
+        --source ../lotro-data/rezepte-2026-12-07/recipes.json \
         --client ../lotro-data/professions-client.json \
         --output ~/.cache/llb-catalogue/professions.json
 """
@@ -48,7 +48,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     data = Path.home() / 'Developer/Lotro/lotro-data'
     parser.add_argument('--source', type=Path,
-                        default=data / 'rezepte-2026-12-06/recipes.json')
+                        default=data / 'rezepte-2026-12-07/recipes.json')
     parser.add_argument('--client', type=Path,
                         default=data / 'professions-client.json')
     parser.add_argument('--output', type=Path,

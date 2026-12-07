@@ -4,6 +4,7 @@ The tables are 587202585 (QuestCategory), 587202588 (AccomplishmentUITab),
 587202775 (MapNoteType), 587203433 (TraitTreeType), 587203489
 (TraitTreeBranchType), 587203310 (TraitGroup), 587203438 (TraitTreeCell),
 587202663 (ItemQuality), 587202600 (DamageType), 587202810 (ItemSturdiness),
+587202659 (CraftTier), 587202661 (CraftingUICategory),
 587202614 (ItemClass), 587202636 (EquipmentCategory), 587202574 (CharacterClass,
 the client's agent class table), 587202586 (SkillCategory) and the creature
 classification 587202570 (Genus), 587202571 (Species), 587202572 (SubSpecies),
@@ -37,6 +38,8 @@ ENUMS = [
     (587202663, 'ItemQuality'),
     (587202600, 'DamageType'),
     (587202810, 'ItemSturdiness'),
+    (587202659, 'CraftTier'),
+    (587202661, 'CraftingUICategory'),
     (587202614, 'ItemClass'),
     (587202636, 'EquipmentCategory'),
     (587202574, 'CharacterClass'),

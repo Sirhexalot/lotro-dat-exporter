@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 18 of 18 edge kinds are emitted, with 2.182.497 edges in total (English file).
+- 18 of 18 edge kinds are emitted, with 2.182.536 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -54,8 +54,8 @@ erDiagram
     QUEST }|--o| NPC : "bestowed_by 10.498"
     DEED o|--o| NPC : "bestowed_by 10.498"
     QUEST }o--o| QUEST : "follows 3.417"
-    RECIPE }o--}| ITEM : "ingredient 29.008"
-    RECIPE }o--}| ITEM : "result 12.482"
+    RECIPE }o--}| ITEM : "ingredient 29.038"
+    RECIPE }o--}| ITEM : "result 12.491"
     ITEM }|--o| SET : "member_of 11.159"
     ITEM }o--}o VENDOR : "sold_by 91.818"
     ITEM }o--}o VENDOR : "bartered_for 103.111"
@@ -105,7 +105,7 @@ edges name. A dash means neither source knows the type.
 | `deed` | eight-digit hex id | 5.534 | A deed, including the class and race deeds. |
 | `npc` | eight-digit hex id | 5.321 | A named quest bestower from quest-giver-names.json. |
 | `item` | eight-digit hex id | 152.196 | An item of the client item table. |
-| `recipe` | eight-digit hex id | 7.925 | A crafting recipe of the client recipe table. |
+| `recipe` | eight-digit hex id | 7.930 | A crafting recipe of the client recipe table. |
 | `area` | key of the area tree, e.g. `zone:The Shire` | 218 | Region, landscape or sub-area; the tree names the parents. |
 | `class` | client class key, e.g. `Hunter` | 19 | A playable class or a monster-player class; the trait tree and the item binding use it. |
 | `level` | decimal number as text | 168 | A character level. Not an object of its own; it groups what a level requires. |

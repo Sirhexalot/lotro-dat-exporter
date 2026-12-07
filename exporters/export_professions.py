@@ -5,7 +5,7 @@ localized name and description as properties at `id + DBPROPERTIES_OFFSET` in
 `client_gamelogic.dat` (`CraftProfession_Name`, `CraftProfession_Description`).
 
     python3 exporters/export_professions.py \
-        --source ../lotro-data/rezepte-2026-12-06/recipes.json \
+        --source ../lotro-data/rezepte-2026-12-07/recipes.json \
         --output ../lotro-data/professions-client.json
 """
 from __future__ import annotations
@@ -44,11 +44,15 @@ def export(client: Path, source: Path, output: Path) -> dict:
             if data is None:
                 continue
             properties = dat.decoder.decode(data)
+            # Crafting professions carry CraftProfession_Name; the vocations
+            # (Armourer, Explorer …) carry CraftVocation_Name instead.
+            name = properties.get('CraftProfession_Name') or properties.get('CraftVocation_Name')
+            description = (properties.get('CraftProfession_Description')
+                           or properties.get('CraftVocation_Description'))
             rows[text_id] = {
                 'id': text_id,
-                'name': localized(dat.context, properties.get('CraftProfession_Name')),
-                'description': localized(dat.context,
-                                         properties.get('CraftProfession_Description')),
+                'name': localized(dat.context, name),
+                'description': localized(dat.context, description),
             }
     payload = {'schema': 1, 'kind': 'professions-client', 'count': len(rows),
                'professions': rows}
@@ -64,7 +68,7 @@ def main() -> int:
     parser.add_argument('--client', type=Path, default=CLIENT)
     parser.add_argument('--source', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data'
-                        / 'rezepte-2026-12-06/recipes.json')
+                        / 'rezepte-2026-12-07/recipes.json')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data'
                         / 'professions-client.json')

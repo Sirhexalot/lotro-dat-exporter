@@ -69,7 +69,7 @@ def stage_args(name, output):
                 '--output', str(output / 'races.json')]
     if name == 'professions':
         return ['llb.catalogue.professions',
-                '--source', str(DATA / 'rezepte-2026-12-06/recipes.json'),
+                '--source', str(DATA / 'rezepte-2026-12-07/recipes.json'),
                 '--client', str(DATA / 'professions-client.json'),
                 '--output', str(output / 'professions.json')]
     if name in ('effects', 'skills', 'factions', 'stats', 'mobs', 'disenchantments',

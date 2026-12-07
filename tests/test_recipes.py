@@ -6,7 +6,7 @@ from pathlib import Path
 
 from llb.catalogue import recipes
 
-SOURCE = Path.home() / 'Developer/Lotro/lotro-data/rezepte-2026-12-06/recipes.json'
+SOURCE = Path.home() / 'Developer/Lotro/lotro-data/rezepte-2026-12-07/recipes.json'
 
 
 class RecipeCatalogueTest(unittest.TestCase):
@@ -20,8 +20,8 @@ class RecipeCatalogueTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             catalogue = recipes.build(SOURCE, folder)
             written = json.loads((Path(folder) / 'recipes.json').read_text(encoding='utf-8'))
-        self.assertEqual(catalogue['count'], 7925)
-        self.assertEqual(written['count'], 7925)
+        self.assertEqual(catalogue['count'], 7930)
+        self.assertEqual(written['count'], 7930)
         recipe = written['recipes'][0]
         self.assertEqual(recipe['id'], '70001A60')
         self.assertEqual(recipe['result'], ['70001A64', 1])

@@ -764,7 +764,11 @@ lossless round trip over all 152,088 items.
 
 ### Recipe (`recipes.json`)
 
-Source: `rezepte-2026-12-06/recipes.json`, read by `llb.catalogue.recipes`.
+Source: `rezepte-2026-12-07/recipes.json`, read by `llb.catalogue.recipes`. The
+export itself (`exporters/export_recipes.py`) takes its profession, tier and
+category labels from `enums/enum-names.json` (`CraftTier`,
+`CraftingUICategory`) and `professions-client.json`; the Companion lore
+directory is no longer read.
 `export_recipes.py` lists a recipe's several outcomes
 (`CraftRecipe_MultiOutputArray`) as `mo`, with the single normal/critical pair
 as the first entry; the catalogue exposes it as `outputs`. 2,480 recipes carry

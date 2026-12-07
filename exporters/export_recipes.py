@@ -4,16 +4,19 @@ import _path  # noqa: F401  (repository root on sys.path)
 """Export crafting recipes with their results and ingredients from the DAT.
 
 Reads every class-1024 recipe from our own inventory, then resolves the item
-names it references. Professions, tiers and UI categories are named with the
-client's own labels (LOTRO Companion's lore data), the same source the site
-already uses for map names.
+names it references. Professions, tiers and UI categories are named from the
+neutral files: `lotro-data/enums/enum-names.json` (CraftTier,
+CraftingUICategory) and the client's profession records
+(`lotro-data/professions-client.json`). No Companion lore directory is read.
 
 Read-only. Writes a new directory with `recipes.json` and a manifest.
 
 Usage:
-    python3 exporters/export_recipes.py --client "/path/to/LOTRO" --libraries "/path/to/jars" \
-        --export ./full-dat-en-de-fr-2026-11-03 \
-        --lore "/path/to/lore" --languages de en fr --output ../rezeptexport-2026-11-06
+    python3 exporters/export_recipes.py --client "/path/to/LOTRO" \
+        --inventory ../lotro-data/inventory-2026-12-07.tsv \
+        --enums ../lotro-data/enums/enum-names.json \
+        --professions ../lotro-data/professions-client.json \
+        --languages de en fr --output ../lotro-data/rezepte-2026-12-07
 """
 import argparse
 import json
@@ -22,50 +25,42 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from export_rewards import is_placeholder, run_reader, text_of
+from llb.catalogue.names import clean_name
 
 RECIPE_CLASS = 1024
 
 
-def enum_names(lore, name, languages):
-    """Enum code -> label per language, from the client's enums and labels."""
-    source = lore / 'enums' / (name + '.xml')
-    if not source.is_file():
-        raise ValueError('Missing enum: %s' % source)
-    keys = {}
-    for code, key in re.findall(r'<entry code="(\d+)" name="([^"]*)"',
-                                source.read_text(encoding='utf-8')):
-        keys[int(code)] = key
+def enum_names(path, name, languages):
+    """Enum code -> label per language, from the neutral enum file."""
+    data = json.loads(Path(path).read_text(encoding='utf-8'))
+    table = data.get(name)
+    if not table:
+        raise ValueError('Missing enum %s in %s' % (name, path))
     names = {}
-    for language in languages:
-        labels = lore / 'labels' / language / ('enum-' + name + '.xml')
-        if not labels.is_file():
-            raise ValueError('Missing enum labels: %s' % labels)
-        found = dict(re.findall(r'<label key="([^"]*)" value="([^"]*)"',
-                                labels.read_text(encoding='utf-8')))
-        for code, key in keys.items():
-            value = found.get(key)
+    for code, entry in table.items():
+        if int(code) == 0:
+            continue  # the client's "Undef" placeholder
+        labels = {}
+        for language in languages:
+            value = (entry or {}).get(language)
             if value:
-                names.setdefault(code, {})[language] = value
+                labels[language] = clean_name(value, language)
+        # Count sentinels such as "NumTiers" are not labels.
+        if labels and not (labels.get('en') or '').startswith('Num'):
+            names[int(code)] = labels
     return names
 
 
-def profession_names(lore, languages):
-    """Profession id -> label per language. The labels file keys professions in
-    decimal, so both decimal and eight-digit hex are accepted."""
+def profession_names(path, languages):
+    """Profession id -> label per language, from the client's profession export."""
+    data = json.loads(Path(path).read_text(encoding='utf-8')).get('professions') or {}
     names = {}
-    for language in languages:
-        path = lore / 'labels' / language / 'crafting.xml'
-        if not path.is_file():
-            raise ValueError('Missing crafting labels: %s' % path)
-        for key, value in re.findall(r'<label key="([^"]*)" value="([^"]*)"',
-                                     path.read_text(encoding='utf-8')):
-            ident = None
-            if key.isdigit():
-                ident = '%08X' % (int(key) & 0xffffffff)
-            elif re.fullmatch(r'[0-9A-Fa-f]{8}', key):
-                ident = key.upper()
-            if ident:
-                names.setdefault(ident, {})[language] = value
+    for ident, entry in data.items():
+        label = entry.get('name') or {}
+        localized = {language: clean_name(label.get(language), language)
+                     for language in languages if label.get(language)}
+        if localized:
+            names[ident.upper()] = localized
     return names
 
 
@@ -148,9 +143,14 @@ def export(recipes, details, professions, tiers, categories, languages):
 def main():
     parser = argparse.ArgumentParser(description='Export crafting recipes from the client DAT.')
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--libraries', type=Path, required=True)
-    parser.add_argument('--export', type=Path, required=True, help='Export with inventory.tsv')
-    parser.add_argument('--lore', type=Path, required=True, help="Companion's data/lore directory")
+    parser.add_argument('--libraries', type=Path, default=None,
+                        help='Unused; the reader is Python now')
+    parser.add_argument('--inventory', type=Path, required=True,
+                        help='client inventory.tsv')
+    parser.add_argument('--enums', type=Path, required=True,
+                        help='neutral lotro-data/enums/enum-names.json')
+    parser.add_argument('--professions', type=Path, required=True,
+                        help="the client's professions-client.json")
     parser.add_argument('--languages', nargs='+', choices=['de', 'en', 'fr'], default=['de'])
     parser.add_argument('--output', type=Path, required=True, help='Must not exist')
     args = parser.parse_args()
@@ -158,9 +158,9 @@ def main():
         raise ValueError('Output directory already exists')
     languages = list(dict.fromkeys(args.languages))
 
-    inventory = args.export / 'inventory.tsv'
+    inventory = args.inventory
     if not inventory.is_file():
-        raise ValueError('inventory.tsv missing in %s' % args.export)
+        raise ValueError('inventory missing: %s' % inventory)
     ids = [row.split()[0] for row in inventory.read_text().splitlines()
            if len(row.split()) == 2 and int(row.split()[1]) == RECIPE_CLASS]
     if len(ids) < 1000:
@@ -192,18 +192,18 @@ def main():
         details = run_reader(args.client, args.libraries, languages, sorted(items), work)
 
     data = export(recipes, details,
-                  profession_names(args.lore, languages),
-                  enum_names(args.lore, 'CraftTier', languages),
-                  enum_names(args.lore, 'CraftingUICategory', languages),
+                  profession_names(args.professions, languages),
+                  enum_names(args.enums, 'CraftTier', languages),
+                  enum_names(args.enums, 'CraftingUICategory', languages),
                   languages)
     data['manifest'] = {
         'schema': 1,
         'created_utc': datetime.now(timezone.utc).isoformat(),
-        'export': args.export.name,
+        'inventory': args.inventory.name,
         'languages': languages,
         'recipes': len(data['recipes']),
         'items': len(data['items']),
-        'label_source': 'client enums and LOTRO Companion lore labels',
+        'label_source': 'client enums (enum-names.json) and professions-client.json',
         'backend': 'neutral catalogue inputs',
     }
     args.output.mkdir(parents=False)
