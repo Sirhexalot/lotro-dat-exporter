@@ -266,6 +266,22 @@ website only exchange files.
 Format, edge vocabulary and acceptance: [`docs/catalogue.schema.md`](catalogue.schema.md).
 The generated relation model sits next to it: [`docs/erd.md`](erd.md), the file set and its producer table: [`docs/catalogue-files.md`](catalogue-files.md); the gap against LOTRO Companion's model is [`docs/relation-gap.md`](relation-gap.md).
 
+## Tests
+
+Two lanes, because the heavy tests open the client DAT archives and read LOTRO
+Companion files (one streams four million map markers):
+
+```sh
+python3 tools/run_tests.py          # fast: 17 modules, ~1 minute
+python3 tools/run_tests.py --all    # everything incl. the client runs, ~22 minutes
+python3 tools/run_tests.py --list   # which module runs in which lane
+```
+
+A module counts as heavy when it imports the DAT reader, references the
+Companion directory or spawns a subprocess. The fast lane covers format, edges,
+the ERD, the file set and the fixture-based builders; run the full lane before a
+release, not on every commit.
+
 ## Limits
 
 - **Coverage is a selection, not the whole archive.** Supported quest, deed,
