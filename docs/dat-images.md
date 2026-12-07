@@ -199,7 +199,24 @@ Website entrypoints:
 - `exporters/export_map_images.py` exports landscape and interior images from
   their resource IDs without Java.
 
-Radar terrain remains a separate Java path. It first resolves a property
-record through `UI_Map_GameMap` → `UI_Map_MapImage`, then decodes that image.
-Selection, missing-tile bookkeeping, tile naming, coordinate orientation,
-pyramids, coverage and previews remain outside this map-image exporter.
+### Radar terrain without Java (`exporters/export_terrain.py`)
+
+The radar path is ported. Per block `(region, x, y)`:
+
+1. The block's properties live in `client_cell_<region>.dat` under the logical
+   id `0x80400000 + region*0x10000 + x*256 + y`, decoded with the same
+   `PropertyDecoder` as every other record.
+2. `UI_Map_GameMap.UI_Map_MapImage` gives the image id.
+3. That id is a surface record (format 500 JPEG) and is decoded by the same
+   function the map images use.
+
+Output and resume behaviour equal `ExportTerrain.java`: `r<region>/<y>_<x>.png`
+and one compact JSON object per request in `tiles.jsonl`
+(`key`, `region`, `x`, `y`, `available`, then `width`/`height` when present).
+A block whose properties or image are absent is written as
+`"available": false`; nothing is invented.
+
+A 50-tile sample was pixel-identical to the Java output, the dedicated test
+(`tests/test_terrain_tiles.py`) checks one tile and one absent block. The
+pyramid, coverage and preview build stay in the website
+(`tools/build_gelaende.py`), which can read the same `raw/` directory.
