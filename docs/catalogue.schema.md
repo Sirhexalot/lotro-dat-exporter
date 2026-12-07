@@ -24,7 +24,8 @@ writer.
 
 The catalogue layer is more than `catalogue.json`: every entity has its own
 file, built by an exporter in `exporters/` and, where needed, a
-`llb/catalogue/` module. The field-level source of every file is in
+`llb/catalogue/` module. The complete list of files, producers and readers is
+[`catalogue-files.md`](catalogue-files.md); one command builds them all. The field-level source of every file is in
 [`sources.md`](sources.md). By area:
 
 - **Items:** `items.json`, `item-details.json`, `item-stats.json`,

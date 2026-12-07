@@ -1,0 +1,78 @@
+# The neutral catalogue file set
+
+One build, one directory. `python3 -m llb.catalogue.all --output DIR` runs every
+stage in dependency order and writes the manifest; nothing is assembled by hand.
+Before this entry existed, stages wrote into `~/.cache/llb-catalogue` and
+`lotro-data` as their own defaults chose, and a stale file could survive a run.
+
+```sh
+python3 -m llb.catalogue.all --output ~/.cache/llb-catalogue
+python3 -m llb.catalogue.all --output /tmp/build --skip-catalogue
+python3 -m llb.catalogue.all --output /tmp/build --only items,vendors
+```
+
+A full run takes about 2.5 minutes and writes 31 files (~670 MB). The raw
+exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
+inputs, not part of the set, as are the DAT-derived tables `enums/enum-names.json`,
+`map-definitions.json` and `geo-areas.json` that `exporters/` build once per
+client update.
+
+## Files
+
+| File | Kind | Producer | Read by |
+|---|---|---|---|
+| `catalogue.json` | catalogue | `llb.catalogue` | website `build_daten.py`, plugin Lua writer |
+| `catalogue-details-<lang>.json` | catalogue details | `llb.catalogue` | website quest/deed pages, map shards |
+| `edges-<lang>.json` | edges | `llb.catalogue` | ERD, data repo |
+| `items.json` | items | `llb.catalogue.items` | website item pages, vendor/barter joins |
+| `item-edges.json` | edges | `llb.catalogue.items` | ERD, data repo |
+| `item-stats.json` | item stats | `llb.catalogue.item_stats` | advisor values (`build_ratwerte.py`) |
+| `item-sets.json` | item sets | `llb.catalogue.item_sets` | website set pages |
+| `recipes.json` | recipes | `llb.catalogue.recipes` | website recipe pages |
+| `recipe-edges.json` | edges | `llb.catalogue.recipes` | ERD, data repo |
+| `vendors.json` | vendors | `llb.catalogue.vendors` | website vendor/barter pages |
+| `vendor-edges.json` | edges | `llb.catalogue.vendors` | ERD, data repo |
+| `containers.json` | containers | `llb.catalogue.containers` | instance chest pages |
+| `container-edges.json` | edges | `llb.catalogue.containers` | ERD, data repo |
+| `instances.json` | instances | `llb.catalogue.instances` | instance browser |
+| `instance-edges.json` | edges | `llb.catalogue.instances` | ERD, data repo |
+| `landmarks.json` | landmarks | `llb.catalogue.landmarks` | map shards, landmark pages |
+| `effects.json` | effects | `llb.catalogue.effects` | skills, traits |
+| `skills.json` | skills | `llb.catalogue.skills` | class pages, traits |
+| `traits.json` | traits | `llb.catalogue.traits` | class pages |
+| `trait-trees.json` | trait trees | `llb.catalogue.traits` | class pages |
+| `classes.json` | classes | `llb.catalogue.classes` | class pages, containers |
+| `titles.json` | titles | `llb.catalogue.titles` | title pages |
+| `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
+| `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |
+| `stats.json` | stats | `llb.catalogue.stats` | item values |
+| `mobs.json` | mobs | `llb.catalogue.mobs` | instance enemies |
+| `disenchantments.json` | disenchantments | `llb.catalogue.disenchantments` | item pages |
+| `enums/enum-names.json` | enums | `exporters/export_enums.py` | every stage that names a client enum |
+| `map-definitions.json` | maps | `exporters/export_map_definitions.py` | map app, landmarks, vendors |
+| `geo-areas.json` | areas | `exporters/export_geo_areas.py` | place resolution |
+| `manifest.json` | manifest | `llb.catalogue.all` | the data repo, the checker |
+
+`enums/enum-names.json`, `map-definitions.json` and `geo-areas.json` come from
+`exporters/` and are inputs to this build; they are not in the manifest, because
+this run does not write them.
+
+## What the build guarantees
+
+- Stages run in dependency order (`effects` before `skills`, `skills` before
+  `traits`, `items` before `vendors` and `containers`, `factions` before
+  `travel`).
+- Every stage reads the file of this build, not a default elsewhere: the
+  orchestrator passes explicit `--items`, `--classes`, `--factions` paths.
+- `manifest.json` names size, SHA-256, kind and count of every file, so a
+  consumer can verify a download and the data repo can pin a build.
+- A stale file cannot survive: the manifest lists what this run wrote, and a
+  checker compares it against the directory.
+
+## Still open
+
+- `item-stats.json` is built by `llb.catalogue.item_stats`, which is not yet in
+  the stage list because its source (`items-stats`) comes from a separate
+  export.
+- Icons are not part of this set: the website still takes them from LOTRO
+  Companion's `itemIcons.zip`.
