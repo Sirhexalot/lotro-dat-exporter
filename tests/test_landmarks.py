@@ -1,0 +1,52 @@
+"""Landmark records: names, targets and the pin, at parity with the website."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from llb.catalogue import landmarks
+
+EXPORT = Path.home() / 'Developer/Lotro/lotro-data/full-dat-en-de-fr-2026-11-03'
+POSITIONS = Path.home() / 'Developer/Lotro/lotro-data/did-positions-2026-11-03/positions.jsonl'
+MAPS = Path.home() / 'Developer/Lotro/lotro-data/map-definitions.json'
+
+
+class LandmarkBuildTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not (EXPORT / 'landmarks.json').is_file() or not POSITIONS.is_file():
+            raise unittest.SkipTest('DAT export or positions not present')
+        with tempfile.TemporaryDirectory() as folder:
+            payload = landmarks.build(EXPORT, POSITIONS, MAPS, folder)
+        cls.payload = payload
+        cls.pages = payload['landmarks']
+
+    def test_counts_match_the_website_build(self):
+        counts = self.payload['counts']
+        self.assertEqual(self.payload['count'], 2809)
+        self.assertEqual(counts['with_map'], 2505)
+        self.assertEqual(counts['with_target'], 1874)
+        self.assertEqual(counts['without_place'], 48)
+
+    def test_a_named_landmark_keeps_name_and_pin(self):
+        page = self.pages['70000617']
+        self.assertEqual(page['name']['en'], "Goldberry's Spring")
+        self.assertEqual(page['map'], 268441569)
+        self.assertAlmostEqual(page['x'], 45.2)
+        self.assertAlmostEqual(page['y'], 19.32)
+
+    def test_a_room_gets_no_world_map(self):
+        """The client's landblock says "inside"; no frame is invented."""
+        page = self.pages['7000007C']
+        self.assertEqual(page['name']['en'], "Thorin's Hall - The Great Hall")
+        self.assertIsNone(page.get('map'))
+        self.assertNotIn('x', page)
+
+    def test_targets_come_from_the_location_export(self):
+        page = next(page for page in self.pages.values() if page['targets'])
+        self.assertTrue(page['targets'])
+        self.assertTrue(all(len(ident) == 8 for ident in page['targets']))
+
+
+if __name__ == '__main__':
+    unittest.main()

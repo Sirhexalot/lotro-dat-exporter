@@ -256,6 +256,23 @@ of reading `quests.xml`/`deeds.xml`.
   position used for character progress comes from the same catalogue, so page
   and shard agree.
 
+## Landmarks (`landmarks.json`)
+
+`llb/catalogue/landmarks.py` joins the client's landmark records and location
+targets from the DAT export, the position export and the catalogue's map table.
+Ported from the website's `tools/build_landmarken.py`, with the same rules:
+
+- World position first; a landmark the world layer does not carry uses its
+  first non-instance placement, and only a map that holds *every* recorded point
+  may carry the pin.
+- The most detailed map of the landmark's game region wins.
+- The landblock resolver marks rooms and dungeons: a point whose block is an
+  interior keeps its coordinates but no world map, whatever frame it falls into.
+- `targets` lists the quests and deeds that lead there, from `locations.json`.
+
+2,809 landmarks, 2,505 with a map, 1,874 with a target, 48 without a place;
+every field equals the website's build (`tests/test_landmarks.py`).
+
 ## Geo areas (`geo-areas.json`)
 
 The client's area records carry the whole hierarchy: regions (class 180,

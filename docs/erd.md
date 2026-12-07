@@ -92,7 +92,7 @@ edges name. A dash means neither source knows the type.
 | `virtue` | eight-digit hex id | 20 | A virtue granted by a quest or deed. |
 | `trait` | eight-digit hex id | 194 | A class or racial trait granted by a quest or deed. |
 | `emote` | eight-digit hex id | — | An emote granted by a quest or deed. |
-| `landmark` | eight-digit hex id | 1.793 | A landmark the client names as a detection target. |
+| `landmark` | eight-digit hex id | 2.809 | A landmark the client names as a detection target. |
 | `container` | eight-digit hex id | 5.736 | A loot chest or other container an item drops from. |
 | `instance` | eight-digit hex id | 167 | A private encounter template; the instance browser starts from it. |
 | `cluster` | numeric finder category | 36 | The finder category an instance belongs to (Defensive, Raid, …). |
