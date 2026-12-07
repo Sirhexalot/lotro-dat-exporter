@@ -43,6 +43,7 @@ from pathlib import Path
 
 from . import barter as barter_source
 from . import places as place_resolution
+from .edges import vocabulary
 from .game_maps import DEFAULT_LORE, GameMaps
 from .places import DEFAULT_LANDBLOCKS_REPO
 
@@ -361,6 +362,52 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
     }
 
 
+def write_edges(catalogue: dict, output) -> list:
+    """`sold_by` and `bartered_for` edges from the vendor stocks.
+
+    Both point from the item to the vendor: a vendor sells an item, a vendor
+    hands an item out for barter. The price is not an edge attribute; it stays
+    with the vendor row and in the barter profiles, where one item can have
+    several offers.
+    """
+    output = Path(output)
+    rows = []
+    for ident, vendor in sorted(catalogue['vendors'].items()):
+        for item in vendor.get('stock') or []:
+            rows.append({'from': {'type': 'item', 'id': item},
+                         'to': {'type': 'vendor', 'id': ident},
+                         'kind': 'sold_by',
+                         'attributes': {},
+                         'source': 'stock'})
+    profiles = (catalogue.get('barter') or {}).get('profiles') or {}
+    for ident, profile_ids in sorted(((catalogue.get('barter') or {}).get('vendors') or {}).items()):
+        if ident not in catalogue['vendors']:
+            continue  # A barterer without a name has no page and no edges.
+        for profile_id in profile_ids:
+            for offer in (profiles.get(profile_id) or {}).get('offers') or []:
+                for item, _ in offer.get('receive') or []:
+                    rows.append({'from': {'type': 'item', 'id': item},
+                                 'to': {'type': 'vendor', 'id': ident},
+                                 'kind': 'bartered_for',
+                                 'attributes': {},
+                                 'source': 'barter'})
+    seen, unique = set(), []
+    for row in rows:
+        key = (row['from']['id'], row['to']['id'], row['kind'])
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    target = output / 'vendor-edges.json'
+    temp = target.with_name(target.name + '.new')
+    with temp.open('w', encoding='utf-8') as handle:
+        json.dump({'schema': SCHEMA, 'kind': 'vendor-edges', 'count': len(unique),
+                   'vocabulary': vocabulary(), 'edges': unique},
+                  handle, ensure_ascii=False, separators=(',', ':'))
+        handle.write('\n')
+    temp.replace(target)
+    return unique
+
+
 def _sources(*paths) -> dict:
     """sha256 per input file, so a catalogue names the state it was built from."""
     out = {}
@@ -415,9 +462,11 @@ def main() -> int:
                       args.items, args.maps, args.interiors, args.lore, args.landblocks,
                       args.barter_export)
     target = write(catalogue, args.output)
+    edges = write_edges(catalogue, args.output)
     if not args.still:
         vendors = catalogue['vendors']
         print('vendors: %d -> %s' % (catalogue['count'], target))
+        print('  edges:', len(edges), '->', args.output / 'vendor-edges.json')
         print('  with a place:', sum(bool(row['places']) for row in vendors.values()),
               ' with a map:', sum(any(place['map_id'] is not None for place in row['places'])
                                   for row in vendors.values()),

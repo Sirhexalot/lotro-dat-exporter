@@ -225,7 +225,7 @@ def reward_entries(props, rewards, locale):
         record = virtues.get(str(ident))
         name = reward_text((record or {}).get('n', {}).get(locale, (record or {}).get('n', {}).get('en')))
         if name:
-            entries.append(['v', name])
+            entries.append(['v', name, str(ident)])
     for key, kind in (('titles', 't'), ('traits', 'tr'), ('emotes', 'e')):
         pool = rewards.get(key) or {}
         for ident in table.get(key, []):
@@ -235,7 +235,7 @@ def reward_entries(props, rewards, locale):
             name = (record or {}).get('n', {}).get(locale, (record or {}).get('n', {}).get('en'))
             name = title_text(name) if kind == 't' else reward_text(name)
             if name:
-                entries.append([kind, name])
+                entries.append([kind, name, ident])
     return entries
 
 

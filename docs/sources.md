@@ -718,11 +718,16 @@ classes; the advisor's derived main stat is identical
 |---|---|---|---|
 | `requires_level` | item | level | `ml` |
 | `requires_class` | item | class | `rc` |
-| `part_of` | item | set | `set` |
+| `member_of` | item | set | `set` |
 
-192,099 edges; one direction, ids only, vocabulary closed. `sold_by`,
-`bartered_for`, `dropped_in` and `grants` follow with the vendor, barter, chest
-and title stages.
+192,099 edges; one direction, ids only, vocabulary closed. `member_of` is the
+set membership (`part_of` is reserved for instance → cluster). `sold_by` and
+`bartered_for` sit in `vendor-edges.json` (194,929 edges), `grants` in
+`edges-<language>.json`; `dropped_in` waits for the chest stage.
+
+The vocabulary and the entity directory live in `llb/catalogue/edges.py`; the
+generated [`erd.md`](erd.md) is built from them with the counts of a real
+build (`tools/build_erd.py`, drift test `tests/test_erd.py`).
 
 ### Consumers moved to the neutral item file
 

@@ -18,6 +18,8 @@ import argparse
 import json
 from pathlib import Path
 
+from .edges import vocabulary
+
 SCHEMA = 1
 
 # compact export key -> readable catalogue key
@@ -96,7 +98,7 @@ def write_edges(catalogue, output):
     """Item edges that the item export evidences itself.
 
     One direction, every edge names its source field. `requires_level` and
-    `requires_class` come from `ml`/`rc`, `part_of` from the set membership.
+    `requires_class` come from `ml`/`rc`, `member_of` from the set membership.
     Source edges (`sold_by`, `bartered_for`, `dropped_in`) and `grants` need the
     vendor, barter, chest and title stages.
     """
@@ -122,17 +124,14 @@ def write_edges(catalogue, output):
         if set_id:
             rows.append({'from': source,
                          'to': {'type': 'set', 'id': str(set_id)},
-                         'kind': 'part_of',
+                         'kind': 'member_of',
                          'attributes': {},
                          'source': 'set'})
     target = Path(output) / 'item-edges.json'
     temp = target.with_name(target.name + '.new')
     with temp.open('w', encoding='utf-8') as handle:
         json.dump({'schema': SCHEMA, 'kind': 'item-edges', 'count': len(rows),
-                   'vocabulary': ['prerequisite', 'reward', 'grants', 'ingredient',
-                                  'result', 'member_of', 'sold_by', 'bartered_for',
-                                  'dropped_in', 'detects', 'located_in', 'part_of',
-                                  'same_as', 'requires_class', 'requires_level'],
+                   'vocabulary': vocabulary(),
                    'edges': rows}, handle, ensure_ascii=False, separators=(',', ':'))
         handle.write('\n')
     temp.replace(target)

@@ -41,7 +41,7 @@ class ItemCatalogueTest(unittest.TestCase):
             items.build(SOURCE, folder)
             edges = json.loads((Path(folder) / 'item-edges.json').read_text(encoding='utf-8'))
         kinds = {edge['kind'] for edge in edges['edges']}
-        self.assertTrue({'requires_level', 'requires_class', 'part_of'} <= kinds)
+        self.assertTrue({'requires_level', 'requires_class', 'member_of'} <= kinds)
         self.assertLessEqual(kinds, set(edges['vocabulary']))
         sample = next(edge for edge in edges['edges']
                       if edge['from']['id'] == '70000411' and edge['kind'] == 'requires_level')

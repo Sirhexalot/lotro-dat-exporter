@@ -14,6 +14,8 @@ import argparse
 import json
 from pathlib import Path
 
+from .edges import vocabulary
+
 SCHEMA = 1
 
 
@@ -147,10 +149,7 @@ def write_edges(catalogue, output):
     temp = target.with_name(target.name + '.new')
     with temp.open('w', encoding='utf-8') as handle:
         json.dump({'schema': SCHEMA, 'kind': 'recipe-edges', 'count': len(rows),
-                   'vocabulary': ['prerequisite', 'reward', 'grants', 'ingredient',
-                                  'result', 'member_of', 'sold_by', 'bartered_for',
-                                  'dropped_in', 'detects', 'located_in', 'part_of',
-                                  'same_as', 'requires_class', 'requires_level'],
+                   'vocabulary': vocabulary(),
                    'edges': rows}, handle, ensure_ascii=False, separators=(',', ':'))
         handle.write('\n')
     temp.replace(target)

@@ -20,9 +20,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .edges import vocabulary
+
 SCHEMA = 1
 LOCALES = ('en', 'de', 'fr')
-
 # Reward kinds: compact letter -> readable name.
 REWARD_KINDS = {'i': 'item', 'c': 'choice', 't': 'title', 'v': 'virtue',
                 'tr': 'trait', 'e': 'emote'}
@@ -98,7 +99,7 @@ def rewards_to_json(entries):
                 item['item_id'] = entry[5]
             out.append(item)
         else:
-            out.append({'kind': kind, 'name': entry[1]})
+            out.append({'kind': kind, 'name': entry[1], 'reward_id': entry[2]})
     return out
 
 
@@ -227,16 +228,22 @@ def write_edges(directory, records, details):
     """Project the finished catalogue fields into one edge list per language.
 
     This is a projection only: no field is changed or duplicated in the other
-    direction. Vocabulary (closed): prerequisite | reward | ingredient |
-    sold_by | member_of | located_in | detects. This builder emits the three
-    it can evidence from its own scope (quests, deeds, areas); ingredient,
-    sold_by and detects belong to the item, recipe and vendor generators.
+    direction. The vocabulary is closed and lives in `llb.catalogue.edges`;
+    this builder emits the kinds it can evidence from its own scope (quests,
+    deeds, areas, rewards, detections); ingredient, result, member_of,
+    requires_*, sold_by and bartered_for belong to the other exporters.
 
     Edges are written for visible entries only, like the Lua and web writers.
     """
     directory = Path(directory)
     for locale in LOCALES:
         rows = []
+        # Quests and deeds share one id space, so a prerequisite names no target
+        # type of its own: the catalogue records decide it. A target that is in
+        # neither set stays out of the edges and is listed in `unresolved`.
+        quest_ids = {entry['id'] for entry in records[locale]['quests']}
+        deed_ids = {entry['id'] for entry in records[locale]['deeds']}
+        unresolved = set()
         for kind in ('quests', 'deeds'):
             node = 'deed' if kind == 'deeds' else 'quest'
             for entry in records[locale][kind]:
@@ -245,23 +252,43 @@ def write_edges(directory, records, details):
                 source = {'type': node, 'id': entry['id']}
                 for key, operator in (('requires_quests', 'and'), ('requires_any', 'or')):
                     for target in entry.get(key) or []:
+                        target_type = ('deed' if target in deed_ids else
+                                       'quest' if target in quest_ids else None)
+                        if target_type is None:
+                            unresolved.add(target)
+                            continue
                         rows.append({'from': source,
-                                     'to': {'type': 'quest', 'id': target},
+                                     'to': {'type': target_type, 'id': target},
                                      'kind': 'prerequisite',
                                      'attributes': {'operator': operator},
                                      'source': 'v' if operator == 'and' else 'vo'})
                 detail = details[locale].get(entry['id']) or {}
                 for reward in detail.get('rewards') or []:
-                    if reward.get('kind') not in ('item', 'choice') or not reward.get('item_id'):
-                        continue
-                    rows.append({
-                        'from': source,
-                        'to': {'type': 'item', 'id': reward['item_id']},
-                        'kind': 'reward',
-                        'attributes': {'quantity': reward.get('count', 1)
-                                       if reward['kind'] == 'item' else 1,
-                                       'selectable': reward['kind'] == 'choice'},
-                        'source': 'rw'})
+                    if reward.get('kind') in ('item', 'choice') and reward.get('item_id'):
+                        rows.append({
+                            'from': source,
+                            'to': {'type': 'item', 'id': reward['item_id']},
+                            'kind': 'reward',
+                            'attributes': {'quantity': reward.get('count', 1)
+                                           if reward['kind'] == 'item' else 1,
+                                           'selectable': reward['kind'] == 'choice'},
+                            'source': 'rw'})
+                    elif reward.get('kind') in ('title', 'virtue', 'trait', 'emote') \
+                            and reward.get('reward_id'):
+                        rows.append({
+                            'from': source,
+                            'to': {'type': reward['kind'], 'id': reward['reward_id']},
+                            'kind': 'grants',
+                            'attributes': {},
+                            'source': 'rw'})
+                for step in detail.get('steps') or []:
+                    for position, landmark in step.get('detections') or []:
+                        rows.append({
+                            'from': source,
+                            'to': {'type': 'landmark', 'id': landmark},
+                            'kind': 'detects',
+                            'attributes': {'condition': int(position)},
+                            'source': 's'})
                 for part in entry['path']:
                     level = part['key'].split(':', 1)[0]
                     if level not in ('region', 'zone', 'area'):
@@ -272,16 +299,18 @@ def write_edges(directory, records, details):
                                  'attributes': {'level': level},
                                  'source': 'p'})
         rows = _unique_edges(rows)
-        write_json(directory / ('edges-%s.json' % locale), {
+        payload = {
             'schema': SCHEMA,
             'kind': 'edges',
             'locale': locale,
-            'vocabulary': ['prerequisite', 'reward', 'grants', 'ingredient',
-                           'result', 'member_of', 'sold_by', 'bartered_for',
-                           'dropped_in', 'detects', 'located_in', 'part_of',
-                           'same_as', 'requires_class', 'requires_level'],
+            'vocabulary': vocabulary(),
             'edges': rows,
-        })
+        }
+        if unresolved:
+            # Prerequisite targets the catalogue does not hold. Kept visible so
+            # a consumer can report the gap instead of a silent drop.
+            payload['unresolved'] = sorted(unresolved)
+        write_json(directory / ('edges-%s.json' % locale), payload)
 
 
 def _unique_edges(rows):

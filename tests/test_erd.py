@@ -1,0 +1,130 @@
+"""The edge vocabulary, the edge files and the generated ERD must agree."""
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from llb.catalogue import format as fmt
+from llb.catalogue.edges import (
+    EDGE_KINDS, EDGE_KIND_BY_NAME, ENTITIES, emitted, vocabulary)
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOGUE = Path.home() / '.cache' / 'llb-catalogue'
+ERD = ROOT / 'docs' / 'erd.md'
+
+
+def load_builder():
+    spec = importlib.util.spec_from_file_location(
+        'build_erd', ROOT / 'tools' / 'build_erd.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class VocabularyTest(unittest.TestCase):
+    def test_order_is_stable_and_unique(self):
+        names = vocabulary()
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(names, [kind.name for kind in EDGE_KINDS])
+        self.assertIn('member_of', names)
+        self.assertNotIn('part_of', [k.name for k in emitted()])
+
+    def test_every_source_and_target_is_a_known_entity(self):
+        known = {entity.key for entity in ENTITIES}
+        for kind in EDGE_KINDS:
+            self.assertTrue(set(kind.source) <= known, kind.name)
+            self.assertTrue(set(kind.target) <= known, kind.name)
+
+    def test_an_edge_file_name_belongs_to_an_emitted_kind(self):
+        artifacts = {kind.artifact for kind in emitted()}
+        self.assertEqual(artifacts, {'edges-<language>.json', 'item-edges.json',
+                                     'recipe-edges.json', 'vendor-edges.json'})
+        self.assertIsNone(EDGE_KIND_BY_NAME['dropped_in'].artifact)
+        self.assertIsNone(EDGE_KIND_BY_NAME['same_as'].artifact)
+
+
+class RewardProjectionTest(unittest.TestCase):
+    """A granted reward keeps the id, so the edge can point at it."""
+
+    def test_non_item_rewards_keep_their_id(self):
+        self.assertEqual(fmt.rewards_to_json([['t', 'Erkunder', '70000CFD']]),
+                         [{'kind': 'title', 'name': 'Erkunder',
+                           'reward_id': '70000CFD'}])
+        self.assertEqual(fmt.rewards_to_json([['v', 'Mitgefühl', '268438077']]),
+                         [{'kind': 'virtue', 'name': 'Mitgefühl',
+                           'reward_id': '268438077'}])
+        # The Lua row stays two fields: the id is a JSON detail only.
+        self.assertEqual(fmt.rewards_to_lua(
+            [{'kind': 'title', 'name': 'Erkunder', 'reward_id': '70000CFD'}]),
+            [['t', 'Erkunder']])
+
+    def test_prerequisite_target_type_comes_from_the_catalogue(self):
+        """Quests and deeds share one id space; the target decides the type."""
+        records = {language: {
+            'quests': [{'id': '70000001', 'name': 'A', 'level': 1, 'path': [],
+                        'requires_quests': ['70000002', '70000003', '70000009']},
+                       {'id': '70000002', 'name': 'C', 'level': 1, 'path': []}],
+            'deeds': [{'id': '70000003', 'name': 'B', 'level': 1, 'path': []}],
+        } for language in fmt.LOCALES}
+        with tempfile.TemporaryDirectory() as folder:
+            fmt.write_edges(folder, records, {language: {} for language in fmt.LOCALES})
+            data = json.loads((Path(folder) / 'edges-en.json').read_text(encoding='utf-8'))
+        targets = {row['to']['id']: row['to']['type'] for row in data['edges']
+                   if row['kind'] == 'prerequisite'}
+        self.assertEqual(targets['70000002'], 'quest')
+        self.assertEqual(targets['70000003'], 'deed')
+        # A target the catalogue does not hold is reported, not guessed.
+        self.assertNotIn('70000009', targets)
+        self.assertEqual(data['unresolved'], ['70000009'])
+
+    def test_reward_and_grants_edges_from_one_detail(self):
+        records = {language: {'quests': [{'id': '70000001', 'name': 'A',
+                                          'level': 1, 'path': [], 'rewards': []}],
+                              'deeds': []} for language in fmt.LOCALES}
+        details = {language: ({'70000001': {'rewards': [
+            {'kind': 'item', 'name': 'Ring', 'item_id': '70000003', 'count': 2},
+            {'kind': 'trait', 'name': 'Novize', 'reward_id': '70000555'}],
+            'steps': [{'index': '1', 'detections': [[0, '70000617']],
+                       'conditions': 1, 'required': 0}]}}
+                    if language == 'en' else {}) for language in fmt.LOCALES}
+        with tempfile.TemporaryDirectory() as folder:
+            fmt.write_edges(folder, records, details)
+            data = json.loads((Path(folder) / 'edges-en.json').read_text(encoding='utf-8'))
+        kinds = {row['kind']: row for row in data['edges']}
+        self.assertEqual(kinds['reward']['to'], {'type': 'item', 'id': '70000003'})
+        self.assertEqual(kinds['grants']['to'], {'type': 'trait', 'id': '70000555'})
+        self.assertEqual(kinds['detects']['to'], {'type': 'landmark', 'id': '70000617'})
+        self.assertEqual(kinds['detects']['attributes'], {'condition': 0})
+        self.assertEqual(data['vocabulary'], vocabulary())
+
+
+class BuiltCatalogueTest(unittest.TestCase):
+    """The built files must stay inside the vocabulary and the document."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not (CATALOGUE / 'catalogue.json').is_file():
+            raise unittest.SkipTest('catalogue not built')
+        cls.builder = load_builder()
+
+    def test_edge_files_name_only_emitted_kinds(self):
+        for path in sorted(CATALOGUE.glob('*-edges*.json')):
+            data = json.loads(path.read_text(encoding='utf-8'))
+            self.assertEqual(data['vocabulary'], vocabulary(), path.name)
+            for row in data['edges']:
+                kind = EDGE_KIND_BY_NAME[row['kind']]
+                self.assertIsNotNone(kind.artifact, '%s: %s' % (path.name, row['kind']))
+                self.assertEqual(kind.artifact,
+                                 'edges-<language>.json'
+                                 if path.name.startswith('edges-')
+                                 else path.name)
+
+    def test_generated_document_is_current(self):
+        expected = self.builder.document(CATALOGUE)
+        self.assertEqual(ERD.read_text(encoding='utf-8'), expected,
+                         'docs/erd.md is stale, run tools/build_erd.py')
+
+
+if __name__ == '__main__':
+    unittest.main()
