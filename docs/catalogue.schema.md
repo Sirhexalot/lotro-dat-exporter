@@ -241,6 +241,9 @@ The item, recipe and vendor stages write `item-edges.json`,
 emote keeps its client id as `reward_id` in the detail file, which is what the
 edge points at.
 
+The comparison with LOTRO Companion's model — which relations it has that we do
+not emit, and which are ours alone — is in [`relation-gap.md`](relation-gap.md).
+
 Quests and deeds share one id space, so a prerequisite edge names its target
 type from the target's own record, never from the source. A requirement that
 points at an id the catalogue does not hold is not written as an edge; the id
