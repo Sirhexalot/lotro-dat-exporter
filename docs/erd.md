@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 18 of 18 edge kinds are emitted, with 2.182.181 edges in total (English file).
+- 18 of 18 edge kinds are emitted, with 2.182.497 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -58,16 +58,16 @@ erDiagram
     RECIPE }o--}| ITEM : "result 12.482"
     ITEM }|--o| SET : "member_of 11.159"
     ITEM }o--}o VENDOR : "sold_by 91.818"
-    ITEM }o--}o VENDOR : "bartered_for 103.082"
+    ITEM }o--}o VENDOR : "bartered_for 103.111"
     ITEM }|--}o CONTAINER : "dropped_in 1.601.101"
     QUEST }o--}o LANDMARK : "detects 2.430"
     DEED }o--}o LANDMARK : "detects 2.430"
-    QUEST }o--}o AREA : "located_in 33.254"
-    DEED }o--}o AREA : "located_in 33.254"
+    QUEST }o--}o AREA : "located_in 33.407"
+    DEED }o--}o AREA : "located_in 33.407"
     INSTANCE }|--|| CLUSTER : "part_of 166"
-    ITEM }o--o| ITEM : "same_as 62.439"
-    ITEM }|--}o CLASS : "requires_class 32.504"
-    ITEM }o--o| LEVEL : "requires_level 149.595"
+    ITEM }o--o| ITEM : "same_as 62.447"
+    ITEM }|--}o CLASS : "requires_class 32.522"
+    ITEM }o--o| LEVEL : "requires_level 149.703"
 ```
 
 ## Edge kinds
@@ -104,9 +104,9 @@ edges name. A dash means neither source knows the type.
 | `quest` | eight-digit hex id | 15.692 | A quest or epic book chapter of the client quest table. |
 | `deed` | eight-digit hex id | 5.534 | A deed, including the class and race deeds. |
 | `npc` | eight-digit hex id | 5.321 | A named quest bestower from quest-giver-names.json. |
-| `item` | eight-digit hex id | 152.088 | An item of the client item table. |
+| `item` | eight-digit hex id | 152.196 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.925 | A crafting recipe of the client recipe table. |
-| `area` | key of the area tree, e.g. `zone:The Shire` | 214 | Region, landscape or sub-area; the tree names the parents. |
+| `area` | key of the area tree, e.g. `zone:The Shire` | 218 | Region, landscape or sub-area; the tree names the parents. |
 | `class` | client class key, e.g. `Hunter` | 19 | A playable class or a monster-player class; the trait tree and the item binding use it. |
 | `level` | decimal number as text | 168 | A character level. Not an object of its own; it groups what a level requires. |
 | `set` | set id from the item export | 2.223 | An armour or jewellery set the items name as their set. |
@@ -125,3 +125,12 @@ edges name. A dash means neither source knows the type.
 | `container` | eight-digit hex id | 5.736 | A loot chest or other container an item drops from. |
 | `instance` | eight-digit hex id | 167 | A private encounter template; the instance browser starts from it. |
 | `cluster` | numeric finder category | 36 | The finder category an instance belongs to (Defensive, Raid, …). |
+
+## Language note
+
+The English file is the reference. Edge counts of de differ because a reward or
+detection without a name in that language is not written.
+
+| Kind | en | de |
+|---|---|---|
+| `reward` | 23.201 | 23.205 |
