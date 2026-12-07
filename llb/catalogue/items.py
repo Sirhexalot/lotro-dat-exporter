@@ -93,6 +93,7 @@ def build(source, output):
         handle.write('\n')
     temp.replace(target)
     write_edges(catalogue, output)
+    write_variants(catalogue, output)
     return catalogue
 
 
@@ -115,6 +116,47 @@ def same_as_groups(items):
         groups.setdefault((primary, entry.get('category'),
                            entry.get('slot')), []).append(ident)
     return groups
+
+
+def display_name(name):
+    """Normalize a localized display name the same way the website does."""
+    import re
+    value = str(name or '').replace('\\q', '"').replace('\u00a0', ' ')
+    value = re.sub(r'\[[A-Za-z]{1,4}\]', '', value).strip('[]')
+    return re.sub(r'\s+', ' ', value).strip().casefold()
+
+
+def item_variant_groups(items, language):
+    """Website display aid only, not an edge, equivalence, or ER fact.
+
+    Groups follow the website's localized-name picker and intentionally ignore
+    category and slot. Items without a name in this language are not included.
+    """
+    groups = {}
+    for ident in sorted(items):
+        names = items[ident].get('name') or {}
+        name = display_name(names.get(language))
+        if name:
+            groups.setdefault(name, []).append(ident)
+    return {members[0]: members for members in groups.values() if len(members) > 1}
+
+
+def write_variants(catalogue, output):
+    """Write localized display groups, never as edges or ER facts."""
+    output = Path(output)
+    result = {}
+    for language in ('de', 'en', 'fr'):
+        groups = item_variant_groups(catalogue['items'], language)
+        document = {'schema': SCHEMA, 'kind': 'item-variants',
+                    'language': language, 'groups': groups}
+        target = output / ('item-variants-%s.json' % language)
+        temp = target.with_name(target.name + '.new')
+        with temp.open('w', encoding='utf-8') as handle:
+            json.dump(document, handle, ensure_ascii=False, separators=(',', ':'))
+            handle.write('\n')
+        temp.replace(target)
+        result[language] = groups
+    return result
 
 
 def write_edges(catalogue, output):

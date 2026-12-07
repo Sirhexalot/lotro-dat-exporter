@@ -20,6 +20,7 @@ class ItemCatalogueTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             catalogue = items.build(SOURCE, folder)
             written = json.loads((Path(folder) / 'items.json').read_text(encoding='utf-8'))
+            variants = json.loads((Path(folder) / 'item-variants-de.json').read_text(encoding='utf-8'))
         self.assertEqual(catalogue['count'], 152088)
         self.assertEqual(written['count'], 152088)
         entry = written['items']['70000411']
@@ -30,6 +31,8 @@ class ItemCatalogueTest(unittest.TestCase):
         self.assertEqual(entry['slot'], 'HAND')
         self.assertEqual(entry['armour_type'], 'LIGHT')
         self.assertEqual(entry['icon'], 1090520031)
+        self.assertEqual(variants['kind'], 'item-variants')
+        self.assertEqual(variants['language'], 'de')
 
     def test_every_field_round_trips(self):
         for ident, record in self.raw.items():
@@ -75,6 +78,25 @@ class ItemCatalogueTest(unittest.TestCase):
         self.assertEqual(groups[('Shield', 'ARMOUR', 'OFF_HAND')],
                          ['70000005', '70000007'])
         self.assertEqual(groups[('Bouclier', 'ARMOUR', 'OFF_HAND')], ['70000006'])
+
+    def test_display_groups_are_per_language_and_ignore_category_and_slot(self):
+        source = {
+            '70000002': {'name': {'de': 'Gleicher Name', 'en': 'Same Name'}, 'category': 'ARMOUR', 'slot': 'HEAD'},
+            '70000001': {'name': {'de': 'Gleicher Name', 'en': 'Same Name'}, 'category': 'ITEM', 'slot': 'HAND'},
+            '70000003': {'name': {'en': 'Same Name'}, 'category': 'ARMOUR', 'slot': 'HEAD'},
+        }
+        groups = items.item_variant_groups(source, 'de')
+        self.assertEqual(groups, {'70000001': ['70000001', '70000002']})
+        self.assertEqual(items.item_variant_groups(source, 'en'),
+                         {'70000001': ['70000001', '70000002', '70000003']})
+        self.assertEqual(items.item_variant_groups(source, 'fr'), {})
+        self.assertEqual(items.display_name('A\u00a0Name[[p]'), 'a name')
+
+    def test_large_display_group_has_218_members(self):
+        groups = items.item_variant_groups(
+            {ident: items.item_to_catalogue(record) for ident, record in self.raw.items()},
+            'de')
+        self.assertEqual(max(map(len, groups.values())), 218)
 
     def test_large_same_as_group_has_218_members(self):
         groups = items.same_as_groups({

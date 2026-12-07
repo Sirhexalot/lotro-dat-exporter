@@ -824,7 +824,7 @@ The pairs behind a class's main stat equal `statContribs.xml` for all 12
 classes; the advisor's derived main stat is identical
 (`tests/test_class_stats.py`).
 
-### Item edges (`item-edges.json`)
+### Item edges (`item-edges.json`) and display groups (`item-variants-<language>.json`)
 
 | kind | from | to | source |
 |---|---|---|---|
@@ -839,9 +839,19 @@ hex, as the set table stores it; an item bound to several classes gives one
 same object at different levels: the first non-empty name in DE, EN, FR order
 plus category and slot, and every member points at the group's lowest id. The
 rule groups by the primary name only, not by agreement across all three
-languages; missing translations do not prevent grouping. The rebuilt catalogue
-has 62,439 directed `same_as` edges in 13,312 groups (75,751 members; largest
-group 218). `member_of` is the
+languages; missing translations do not prevent grouping. This is the strict
+ER relation: its category and slot constraints are intentional.
+
+`item-variants-<language>.json` is separate display support for the website,
+not an edge, equivalence relation, or ER fact. `llb.catalogue.items` groups
+items with a name in that language by the website's normalized displayed name
+alone, deliberately ignoring category and slot; the lowest id represents each
+multi-item group. An item without a name in that language is omitted. This
+allows the site's localized variant picker to match what it displays without
+weakening `same_as`.
+
+The rebuilt catalogue has 62,439 directed `same_as` edges in 13,312 groups
+(75,751 members; largest group 218). `member_of` is the
 set membership (`part_of` is reserved for instance → cluster). `sold_by` and
 `bartered_for` sit in `vendor-edges.json` (194,900 edges; an item the item
 catalogue does not hold gets no edge), `grants` in
