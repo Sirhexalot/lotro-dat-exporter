@@ -5,7 +5,7 @@ of them a record so the edge points at something the dataset holds. There are
 20 virtues and nothing else to store.
 
     python3 -m llb.catalogue.virtues \
-        --source ../lotro-data/rewards-2026-11-06/rewards.json \
+        --source ../lotro-data/rewards-2026-12-07/rewards.json \
         --output ~/.cache/llb-catalogue
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 from .. import __version__
 
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
-SOURCE = DATA / 'rewards-2026-11-06/rewards.json'
+SOURCE = DATA / 'rewards-2026-12-07/rewards.json'
 LANGUAGES = ('de', 'en', 'fr')
 SCHEMA = 1
 

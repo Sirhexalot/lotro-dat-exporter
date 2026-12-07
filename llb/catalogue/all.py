@@ -35,7 +35,7 @@ CATALOGUE_ARGS = (
     '--npcs', str(DATA / 'npcs-2026-11-03'),
     '--did-positions', str(DATA / 'did-positions-2026-11-03/positions.jsonl'),
     '--placed-entities', str(DATA / 'placed-2026-11-03/raw.jsonl'),
-    '--rewards', str(DATA / 'rewards-2026-11-06/rewards.json'),
+    '--rewards', str(DATA / 'rewards-2026-12-07/rewards.json'),
     '--no-lua',
 )
 
