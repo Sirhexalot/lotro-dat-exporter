@@ -110,6 +110,10 @@ def entry_to_json(core, kind, hidden_reason=None):
            'name': core['name'],
            'level': core['l'] if core['l'] != '' else None,
            'path': path_to_json(core['p'])}
+    if kind == 'quests':
+        out['shareable'] = bool(core.get('shareable'))
+        if core.get('raid'):
+            out['raid'] = True
     if 'replaced_by' in core:
         out['replaced_by'] = core['replaced_by']
     if 'mp' in core:

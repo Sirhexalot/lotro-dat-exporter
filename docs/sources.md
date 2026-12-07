@@ -135,6 +135,16 @@ keeps `Effect_Name` in DE/EN/FR.
 
 ## Quest giver names (`quest-giver-names.json`)
 
+Quest records read `Quest_IsShareable` and `Quest_IsRaidQuest` as the catalogue
+booleans `shareable` and `raid`. `shareable` follows the client default-yes
+semantics: it is true when the property is absent or nonzero, and false only
+for an explicit `0` (7,301 explicit zeroes; 8,391 absent properties in this
+export). `raid` is true only for `Quest_IsRaidQuest == 1` (1,139 quests).
+Neither flag is read on deed records.
+Other quest flags not read here: `Quest_ContainsInstanceQuest` (506),
+`Quest_CanBestowInsideInstance` (355), `Quest_ShowRaidInJournal` (307),
+`Quest_PayToRepeatNow_Cost` (1052), and `Quest_AutoShare` (61).
+
 A quest's bestower is the dispenser role at objective 0 with action 6
 (`Quest_RoleArray`), with `Quest_BestowalRoles` as the fallback. Most bestowers
 are NPC records, but some are quest objects that no other neutral export

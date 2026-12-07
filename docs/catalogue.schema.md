@@ -60,6 +60,9 @@ Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
 `lotro_points`, `reputation` (`faction_id`, `tier`), `giver`,
 `requires_quests`, `requires_any`, `min_level`, `requires_other`,
 `requirements`, `session_play`, `mutually_exclusive`.
+Quest-only Boolean fields `shareable` and `raid` are present on quest records.
+`shareable` is true by default and false only when `Quest_IsShareable` is
+explicitly `0`; `raid` is true only when `Quest_IsRaidQuest` is `1`.
 
 Deeds: the same core without quest-only fields, plus `replaced_by`.
 

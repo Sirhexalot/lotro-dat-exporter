@@ -130,6 +130,12 @@ def clean(text):
     return text.strip()
 
 
+def quest_flags(props):
+    """Quest-only flags with the defaults encoded by the client."""
+    return {'shareable': props.get('Quest_IsShareable') != 0,
+            **({'raid': True} if props.get('Quest_IsRaidQuest') == 1 else {})}
+
+
 REWARD_TAG = re.compile(r'\[[A-Za-z]{1,4}\]')
 
 
@@ -939,6 +945,8 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             path = thematic_path(category_en, category_loc, code, is_story, path)
         core = {'id': ident, 'name': name,
                 'l': level if level is not None else '', 'p': path}
+        if kind == 'quests':
+            core.update(quest_flags(props))
         if kind == 'deeds' and ident in replaced:
             core['replaced_by'] = replaced[ident]
         if monster_play:
