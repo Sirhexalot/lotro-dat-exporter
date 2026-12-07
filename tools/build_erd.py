@@ -54,6 +54,24 @@ def counts(catalogue, language):
     return result, seen
 
 
+def relation_grades(rows, sources=None, targets=None):
+    """Return max degree and coverage for a set of source/target identifiers."""
+    outgoing, incoming = Counter(), Counter()
+    for row in rows:
+        outgoing[row['from']['id']] += 1
+        incoming[row['to']['id']] += 1
+    sources = set(sources) if sources is not None else set(outgoing)
+    targets = set(targets) if targets is not None else set(incoming)
+    return (max(outgoing.values(), default=0), bool(sources) and all(outgoing[x] for x in sources),
+            max(incoming.values(), default=0), bool(targets) and all(incoming[x] for x in targets))
+
+
+def cardinality(maximum, covered):
+    if maximum <= 1:
+        return '||' if covered else 'o|'
+    return '}|' if covered else '}o'
+
+
 def language_counts(catalogue):
     """Edge counts per language, so a language-dependent kind can be flagged."""
     per_language = {}
@@ -134,12 +152,20 @@ def edge_lines():
     return lines
 
 
-def diagram(per_language):
+def diagram(catalogue, per_language):
     """A type-level Mermaid erDiagram; labels carry the English count.
 
-    Cardinalities are not decided yet, so every relation is drawn many-to-many
-    and the text above the diagram says so."""
+    Grades are measured from edge endpoint degree in the current build."""
     reference = per_language[REFERENCE_LANGUAGE]
+    universes = {}
+    rows_by_kind = {}
+    for kind in emitted():
+        path = artifact_path(catalogue, kind.artifact, REFERENCE_LANGUAGE)
+        rows = load(path).get('edges', []) if path.is_file() else []
+        rows_by_kind[kind.name] = [row for row in rows if row['kind'] == kind.name]
+        for row in rows:
+            for side in ('from', 'to'):
+                universes.setdefault(row[side]['type'], set()).add(row[side]['id'])
     lines = ['```mermaid', 'erDiagram']
     for kind in emitted():
         label = kind.name
@@ -147,8 +173,14 @@ def diagram(per_language):
             label += ' ' + number(reference[kind.name])
         for source in kind.source:
             for target in kind.target:
-                lines.append('    %s }o--o{ %s : "%s"' % (
-                    source.upper(), target.upper(), label))
+                pair_rows = [r for r in rows_by_kind[kind.name]
+                             if r['from']['type'] == source and r['to']['type'] == target]
+                out_max, out_covered, in_max, in_covered = relation_grades(
+                    pair_rows, universes.get(source, ()), universes.get(target, ()))
+                lines.append('    %s %s--%s %s : "%s"' % (
+                    source.upper(), cardinality(in_max, in_covered),
+                    cardinality(out_max, out_covered),
+                    target.upper(), label))
     lines.append('```')
     return lines
 
@@ -177,11 +209,12 @@ def document(catalogue):
         '',
         '## Types and relations',
         '',
-        'Cardinalities are not decided yet. The diagram therefore draws every',
-        'relation as many-to-many and carries no claim about optionality.',
+        'Cardinalities are measured from the current build, not declared.',
+        'Optionality reflects whether every source or target entity observed',
+        'in the build has at least one edge of that kind.',
         '',
     ]
-    lines += diagram(per_language)
+    lines += diagram(catalogue, per_language)
     lines += [
         '',
         '## Edge kinds',

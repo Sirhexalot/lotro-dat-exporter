@@ -99,6 +99,28 @@ class RewardProjectionTest(unittest.TestCase):
         self.assertEqual(data['vocabulary'], vocabulary())
 
 
+class CardinalityTest(unittest.TestCase):
+    def test_degree_and_optional_cardinalities(self):
+        builder = load_builder()
+        def edge(source, target):
+            return {'from': {'id': source}, 'to': {'id': target}}
+
+        one_to_one = [edge('a', 'x')]
+        self.assertEqual(builder.relation_grades(one_to_one, {'a'}, {'x'}),
+                         (1, True, 1, True))
+        many_to_one = [edge('a', 'x'), edge('b', 'x')]
+        self.assertEqual(builder.relation_grades(many_to_one, {'a', 'b'}, {'x'}),
+                         (1, True, 2, True))
+        many_to_many = [edge('a', 'x'), edge('a', 'y'), edge('b', 'x')]
+        self.assertEqual(builder.relation_grades(
+            many_to_many, {'a', 'b', 'c'}, {'x', 'y'}),
+            (2, False, 2, True))
+        self.assertEqual(builder.cardinality(1, True), '||')
+        self.assertEqual(builder.cardinality(1, False), 'o|')
+        self.assertEqual(builder.cardinality(2, True), '}|')
+        self.assertEqual(builder.cardinality(2, False), '}o')
+
+
 class BuiltCatalogueTest(unittest.TestCase):
     """The built files must stay inside the vocabulary and the document."""
 

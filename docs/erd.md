@@ -15,36 +15,37 @@ exporter stage changes this page in the same commit.
 
 ## Types and relations
 
-Cardinalities are not decided yet. The diagram therefore draws every
-relation as many-to-many and carries no claim about optionality.
+Cardinalities are measured from the current build, not declared.
+Optionality reflects whether every source or target entity observed
+in the build has at least one edge of that kind.
 
 ```mermaid
 erDiagram
-    QUEST }o--o{ QUEST : "prerequisite 7.979"
-    QUEST }o--o{ DEED : "prerequisite 7.979"
-    DEED }o--o{ QUEST : "prerequisite 7.979"
-    DEED }o--o{ DEED : "prerequisite 7.979"
-    QUEST }o--o{ ITEM : "reward 23.201"
-    DEED }o--o{ ITEM : "reward 23.201"
-    QUEST }o--o{ TITLE : "grants 3.450"
-    QUEST }o--o{ VIRTUE : "grants 3.450"
-    QUEST }o--o{ TRAIT : "grants 3.450"
-    QUEST }o--o{ EMOTE : "grants 3.450"
-    DEED }o--o{ TITLE : "grants 3.450"
-    DEED }o--o{ VIRTUE : "grants 3.450"
-    DEED }o--o{ TRAIT : "grants 3.450"
-    DEED }o--o{ EMOTE : "grants 3.450"
-    RECIPE }o--o{ ITEM : "ingredient 29.008"
-    RECIPE }o--o{ ITEM : "result 12.482"
-    ITEM }o--o{ SET : "member_of 11.159"
-    ITEM }o--o{ VENDOR : "sold_by 91.818"
-    ITEM }o--o{ VENDOR : "bartered_for 103.111"
-    QUEST }o--o{ LANDMARK : "detects 2.430"
-    DEED }o--o{ LANDMARK : "detects 2.430"
-    QUEST }o--o{ AREA : "located_in 33.196"
-    DEED }o--o{ AREA : "located_in 33.196"
-    ITEM }o--o{ CLASS : "requires_class 31.345"
-    ITEM }o--o{ LEVEL : "requires_level 149.595"
+    QUEST }o--}o QUEST : "prerequisite 7.979"
+    QUEST }o--}o DEED : "prerequisite 7.979"
+    DEED o|--o| QUEST : "prerequisite 7.979"
+    DEED o|--o| DEED : "prerequisite 7.979"
+    QUEST }o--}o ITEM : "reward 23.201"
+    DEED }o--}o ITEM : "reward 23.201"
+    QUEST }o--}o TITLE : "grants 3.450"
+    QUEST o|--o| VIRTUE : "grants 3.450"
+    QUEST }o--}o TRAIT : "grants 3.450"
+    QUEST o|--o| EMOTE : "grants 3.450"
+    DEED }o--o| TITLE : "grants 3.450"
+    DEED }|--}o VIRTUE : "grants 3.450"
+    DEED }o--o| TRAIT : "grants 3.450"
+    DEED o|--o| EMOTE : "grants 3.450"
+    RECIPE }o--}| ITEM : "ingredient 29.008"
+    RECIPE }o--}| ITEM : "result 12.482"
+    ITEM }|--o| SET : "member_of 11.159"
+    ITEM }o--}o VENDOR : "sold_by 91.818"
+    ITEM }o--}o VENDOR : "bartered_for 103.111"
+    QUEST }o--}o LANDMARK : "detects 2.430"
+    DEED }o--}o LANDMARK : "detects 2.430"
+    QUEST }o--}o AREA : "located_in 33.196"
+    DEED }o--}o AREA : "located_in 33.196"
+    ITEM }|--o| CLASS : "requires_class 31.345"
+    ITEM }|--o| LEVEL : "requires_level 149.595"
 ```
 
 ## Edge kinds
