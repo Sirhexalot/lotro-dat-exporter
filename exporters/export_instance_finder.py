@@ -75,6 +75,10 @@ def build(control_rows, template_rows, labels, languages=('en', 'de', 'fr')):
         group = group_for.get(ident)
         cluster = (localized_label('WJEncounterCategory', category)
                    if category is not None else {})
+        quest = props.get('PrivateEncounterTemplate_InstanceQuest')
+        bestow = props.get('PrivateEncounterTemplate_QuestToBestow_Array') or []
+        description = (props.get('PrivateEncounterTemplate_Description') or {}).get('texts') or {}
+        duration = props.get('PrivateEncounterTemplate_LengthDefault')
         instances.append({
             'id': '%08X' % ident,
             'name': {lang: name[lang] for lang in languages},
@@ -90,6 +94,12 @@ def build(control_rows, template_rows, labels, languages=('en', 'de', 'fr')):
             'level_min': props.get('Skirmish_Template_MinLevelScale'),
             'level_max': props.get('Skirmish_Template_MaxLevelScale'),
             'difficulties': props.get('Skirmish_Template_DifficultyTierArray', []),
+            'quest': '%08X' % (int(quest) & 0xffffffff) if quest else None,
+            'quests': ['%08X' % (int(value) & 0xffffffff) for value in bestow if value],
+            'description': {lang: description.get(lang) or '' for lang in languages},
+            'duration_minutes': (int(duration)
+                                 if isinstance(duration, (int, float)) and duration > 0
+                                 else None),
         })
     return {'schema': 1, 'source': 'client DAT WorldJoinControl',
             'control_id': controls[0]['id'], 'available_count': len(set(available)),

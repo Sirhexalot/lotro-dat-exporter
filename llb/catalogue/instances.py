@@ -10,8 +10,20 @@ from .edges import vocabulary
 LANGUAGES = ('de', 'en', 'fr')
 
 
-def build(source, output):
+def quest_paths(catalogue_path):
+    """Quest id -> its area path keys, from the catalogue index."""
+    path = Path(catalogue_path)
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding='utf-8'))
+    rows = (data.get('quests') or {}).get('de') or []
+    return {row['id']: [part['key'] for part in row.get('path') or []]
+            for row in rows}
+
+
+def build(source, output, catalogue_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))
+    paths = quest_paths(catalogue_path) if catalogue_path else {}
     instances, edges = [], []
     seen = set()
     for entry in raw['instances']:
@@ -27,6 +39,11 @@ def build(source, output):
             'group_sizes': entry['group_sizes'], 'max_players': entry['max_players'],
             'levels': [entry['level_min'], entry['level_max']],
             'difficulties': entry['difficulties'],
+            'quest': entry.get('quest'),
+            'quests': entry.get('quests') or [],
+            'description': entry.get('description') or {},
+            'duration_minutes': entry.get('duration_minutes'),
+            'path': paths.get(entry.get('quest')) or [],
         }
         if category is None:
             record['cluster_id'] = None
@@ -55,8 +72,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--output', type=Path, default=Path.home() / '.cache/llb-catalogue')
+    parser.add_argument('--catalogue', type=Path, default=None,
+                        help='catalogue.json of this build, for the quest path')
     args = parser.parse_args()
-    instances, edges = build(args.source, args.output)
+    catalogue_path = args.catalogue or (args.output / 'catalogue.json')
+    instances, edges = build(args.source, args.output, catalogue_path)
     print('instances: %d, clusters: %d, part_of edges: %d -> %s' %
           (len(instances), len({row['cluster_id'] for row in instances
                                if row['cluster_id'] is not None}),

@@ -432,7 +432,21 @@ export. `llb.catalogue.instances` writes localized names and labels, group
 sizes, player limit, level range and difficulty values in `instances.json`.
 `instance-edges.json` contains one `part_of` edge per instance to its encounter
 category (cluster id is the category code as text), with empty attributes and
-source `wj`. Finder entry 7002C452 (“Muckle: Moria”) has no
+source `wj`.
+
+The same template records give the fields the instance page needs:
+`PrivateEncounterTemplate_InstanceQuest` (`quest`),
+`_QuestToBestow_Array` (`quests`), `_Description` (`description`, client markup
+kept) and `_LengthDefault` (`duration_minutes`, non-positive values dropped).
+`llb.catalogue.instances` adds the area `path` of the instance quest from the
+build's `catalogue.json`, so the page can name the landscape without a second
+lookup. 25 of 167 instances have an `InstanceQuest`, 147 a duration.
+
+Against the website's Java-built `daten/instanzen.json`, 166 of 167 instances
+are field-identical; `70075AB1` carries a newer German description string in the
+client ("der Schwarze Dorn" instead of "die Festung des Schwarzen Dorns").
+
+Finder entry 7002C452 (“Muckle: Moria”) has no
 `WorldJoin_EncounterCategory`; it remains in `instances.json` with an empty
 cluster and `cluster_missing: true`, and has no `part_of` edge.
 
