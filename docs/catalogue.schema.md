@@ -224,12 +224,12 @@ key. `area_names` maps an English area name to its three languages.
 
 Closed vocabulary and entity directory: `llb/catalogue/edges.py`.
 
-`prerequisite`, `reward`, `grants`, `ingredient`, `result`, `member_of`,
+`prerequisite`, `reward`, `grants`, `bestowed_by`, `follows`, `ingredient`, `result`, `member_of`,
 `sold_by`, `bartered_for`, `dropped_in`, `detects`, `located_in`, `part_of`,
 `same_as`, `requires_class`, `requires_level`, `requires`.
 
 One direction only; the inverse is derived. Every edge names its `source`
-field. Sixteen kinds are emitted. These stages
+field. Eighteen kinds are emitted. These stages
 write their respective edge files:
 
 | kind | from | to | source | attributes |
@@ -237,6 +237,8 @@ write their respective edge files:
 | `prerequisite` | quest, deed | quest, deed | `v` / `vo` | `operator`: `and` / `or` |
 | `reward` | quest, deed | item | `rw` | `quantity`, `selectable` |
 | `grants` | quest, deed | title, virtue, trait, emote | `rw` | — |
+| `bestowed_by` | quest, deed | npc | `Quest_RoleArray` / `Quest_BestowalRoles` | — |
+| `follows` | quest | quest | `nq` (`Quest_NextQuest`) | — |
 | `detects` | quest, deed | landmark | `s` | `condition` |
 | `located_in` | quest, deed | area | `p` | `level`: `region` / `zone` / `area` |
 | `requires` | quest, deed | race, faction, profession, trait, effect, rank, level, world_event | `DefaultPermissionBlobStruct` | `kind`; optional `operator`, `tier`, `proficiency`, `conditions` |

@@ -100,6 +100,41 @@ class RewardProjectionTest(unittest.TestCase):
         self.assertEqual(kinds['detects']['attributes'], {'condition': 0})
         self.assertEqual(data['vocabulary'], vocabulary())
 
+    def test_bestowed_by_follows_and_deduplication(self):
+        records = {language: {
+            'quests': [{'id': '70000001', 'name': 'A', 'level': 1, 'path': [],
+                        'next_quest': '70000002'},
+                       {'id': '70000002', 'name': 'B', 'level': 1, 'path': []}],
+            'deeds': [{'id': '70000003', 'name': 'C', 'level': 1, 'path': []}],
+        } for language in fmt.LOCALES}
+        details = {language: {} for language in fmt.LOCALES}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            source = path / 'giver-source.json'
+            source.write_text(json.dumps(_giver_source()), encoding='utf-8')
+            fmt.write_npcs(path, source)
+            ids = {'70000001': '70000010', '70000003': '70000010',
+                   '70000002': '70000099'}
+            fmt.write_edges(path, records, details, ids)
+            data = json.loads((path / 'edges-en.json').read_text(encoding='utf-8'))
+        rows = data['edges']
+        self.assertEqual([row for row in rows if row['kind'] == 'follows'], [{
+            'from': {'type': 'quest', 'id': '70000001'},
+            'to': {'type': 'quest', 'id': '70000002'},
+            'kind': 'follows', 'attributes': {}, 'source': 'nq'}])
+        bestowers = [row for row in rows if row['kind'] == 'bestowed_by']
+        self.assertEqual(len(bestowers), 2)
+        self.assertEqual({row['from']['id'] for row in bestowers},
+                         {'70000001', '70000003'})
+        self.assertEqual({row['to']['id'] for row in bestowers}, {'70000010'})
+        duplicate = bestowers[0]
+        self.assertEqual(fmt._unique_edges([duplicate, dict(duplicate)]), [duplicate])
+
+
+def _giver_source():
+    return {'givers': {'70000010': {'name': {'de': 'Geber', 'en': 'Giver',
+                                             'fr': 'Donneur'}}}}
+
 
 class CardinalityTest(unittest.TestCase):
     def test_degree_and_optional_cardinalities(self):

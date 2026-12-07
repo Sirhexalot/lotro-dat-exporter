@@ -154,6 +154,14 @@ records — the gender from the name's `[m]`/`[f]` tag.
 
 - 5,321 bestowers with names in all three languages.
 
+`llb.catalogue.build` projects these localized names to `npcs.json` (id plus
+DE/EN/FR `name`) and uses the corresponding id for `bestowed_by` edges. The
+edge uses the first named NPC from the objective-0/action-6
+`Quest_RoleArray`, falling back to `Quest_BestowalRoles`, matching the
+catalogue's `giver` field. Missing ids or names do not produce an edge.
+`next_quest` produces the directed `follows` edge; `previous_quests` is its
+derived reverse and is not written as a second edge kind.
+
 ## Deed requirements (`deed-requirements.json`)
 
 A class or race deed does not carry its requirement on its own record. The

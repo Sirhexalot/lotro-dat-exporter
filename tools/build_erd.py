@@ -83,6 +83,9 @@ def language_counts(catalogue):
 def node_count(catalogue):
     """Named entities whose count the built catalogue states itself."""
     numbers = {}
+    npcs = Path(catalogue) / 'npcs.json'
+    if npcs.is_file():
+        numbers['npc'] = len(load(npcs).get('npcs') or {})
     index = Path(catalogue) / 'catalogue.json'
     if index.is_file():
         data = load(index)

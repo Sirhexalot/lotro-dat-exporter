@@ -26,7 +26,7 @@ import shutil
 import tempfile
 
 from .game_maps import GameMaps, DEFAULT_LORE, moormap_index
-from .format import entry_to_json, detail_to_json, write_catalogue, write_edges
+from .format import entry_to_json, detail_to_json, write_catalogue, write_edges, write_npcs
 from .requirements import extract as extract_requirements
 from ..writers.lua_writer import write_lua
 from .. import __version__
@@ -376,7 +376,7 @@ class Source:
 def build(export_dir, enums_path, output, moormap_path=None, overrides=None, landblocks_path=None,
           npcs_dir=None, did_positions=None, lore_dir=None, placed_entities=None, rewards_path=None,
           only='all', catalogue_dir=None, write_lua_files=True,
-          map_definitions_path=None):
+          map_definitions_path=None, quest_giver_names_path=None):
     source = Source(export_dir)
     rewards = json.loads(Path(rewards_path).read_text(encoding='utf-8')) if rewards_path else {}
     overrides = overrides or {}
@@ -515,8 +515,14 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                 npc_names[npc['id']] = {locale: re.sub(r'\[[^\]]*\]', '', text or '').strip()
                                         for locale, text in (name.get('texts') or {}).items()}
     giver_of = {}
-    for entry in source.quests:
-        for role in (entry.get('properties') or {}).get('Quest_BestowalRoles') or []:
+    for entry in (*source.quests, *source.deeds):
+        properties = entry.get('properties') or {}
+        role_rows = [role for role in properties.get('Quest_RoleArray') or []
+                     if isinstance(role, dict) and role.get('Quest_ObjectiveIndex') == 0
+                     and role.get('QuestDispenser_Action') == 6]
+        role_rows += [role for role in properties.get('Quest_BestowalRoles') or []
+                      if isinstance(role, dict)]
+        for role in role_rows:
             if isinstance(role, dict) and role.get('QuestDispenser_NPC'):
                 npc = '%08X' % (int(role['QuestDispenser_NPC']) & 0xffffffff)
                 if npc in npc_names:
@@ -1178,9 +1184,15 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             parent = 'zone:' + key.split(':', 2)[1]
         area_tree.append({'key': key, 'labels': dict(area_labels[key]), 'parent': parent})
 
+    giver_names_path = (Path(quest_giver_names_path) if quest_giver_names_path else
+                        Path(export_dir).parent / 'quest-giver-names.json')
+    if giver_names_path.is_file():
+        write_npcs(catalogue_dir, giver_names_path)
+        manifest['sources']['quest-giver-names.json'] = hashlib.sha256(
+            giver_names_path.read_bytes()).hexdigest()
     write_catalogue(catalogue_dir, entries_by_locale, details_by_locale, manifest,
                     area_names, area_tree)
-    write_edges(catalogue_dir, entries_by_locale, details_by_locale)
+    write_edges(catalogue_dir, entries_by_locale, details_by_locale, giver_of)
     # The Lua files are built from the JSON, never from the builder's records
     # directly. That is what makes the JSON a proven, lossless interface.
     if write_lua_files:

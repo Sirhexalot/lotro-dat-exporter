@@ -237,7 +237,7 @@ def write_catalogue(directory, records, details, manifest, area_names, area_tree
     write_json(directory / 'catalogue.json', catalogue)
 
 
-def write_edges(directory, records, details):
+def write_edges(directory, records, details, giver_ids=None):
     """Project the finished catalogue fields into one edge list per language.
 
     This is a projection only: no field is changed or duplicated in the other
@@ -249,6 +249,8 @@ def write_edges(directory, records, details):
     Edges are written for visible entries only, like the Lua and web writers.
     """
     directory = Path(directory)
+    npcs = _load_npcs(directory)
+    giver_ids = giver_ids or {}
     for locale in LOCALES:
         rows = []
         # Quests and deeds share one id space, so a prerequisite names no target
@@ -263,6 +265,17 @@ def write_edges(directory, records, details):
                 if entry.get('hidden'):
                     continue
                 source = {'type': node, 'id': entry['id']}
+                npc_id = giver_ids.get(entry['id'])
+                if npc_id and npc_id in npcs:
+                    rows.append({'from': source,
+                                 'to': {'type': 'npc', 'id': npc_id},
+                                 'kind': 'bestowed_by', 'attributes': {},
+                                 'source': 'Quest_RoleArray/Quest_BestowalRoles'})
+                if kind == 'quests' and entry.get('next_quest'):
+                    rows.append({'from': source,
+                                 'to': {'type': 'quest', 'id': entry['next_quest']},
+                                 'kind': 'follows', 'attributes': {},
+                                 'source': 'nq'})
                 for key, operator in (('requires_quests', 'and'), ('requires_any', 'or')):
                     for target in entry.get(key) or []:
                         target_type = ('deed' if target in deed_ids else
@@ -331,6 +344,29 @@ def write_edges(directory, records, details):
             # a consumer can report the gap instead of a silent drop.
             payload['unresolved'] = sorted(unresolved)
         write_json(directory / ('edges-%s.json' % locale), payload)
+
+
+def _load_npcs(directory):
+    """Return ids represented by the neutral NPC entity file, if available."""
+    path = Path(directory) / 'npcs.json'
+    if not path.is_file():
+        return set()
+    data = json.loads(path.read_text(encoding='utf-8'))
+    return set(data.get('npcs') or {})
+
+
+def write_npcs(directory, source_path):
+    """Project quest-giver names into the small localized NPC entity file."""
+    source = json.loads(Path(source_path).read_text(encoding='utf-8'))
+    npcs = {}
+    for ident, record in (source.get('givers') or {}).items():
+        names = record.get('name') or {}
+        if any(names.get(locale) for locale in LOCALES):
+            npcs[ident] = {'name': {locale: names.get(locale) or names.get('en') or ''
+                                    for locale in LOCALES}}
+    payload = {'schema': SCHEMA, 'generator_version': __version__,
+               'kind': 'npcs', 'count': len(npcs), 'npcs': npcs}
+    write_json(Path(directory) / 'npcs.json', payload)
 
 
 def _unique_edges(rows):
