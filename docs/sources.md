@@ -29,6 +29,22 @@ conditions; it is true when a supported `requires` condition exists, and also
 continues to flag unsupported non-quest conditions. The blob contains no
 difficulty condition, so difficulty requirements are not inferred.
 
+## Locale archives: what is a string table
+
+`client_local_<LANG>.dat` holds one record per id above `0x25`. Only entries in
+the `0x25` range are string tables (`llb/dat/strings.py`, `is_string_table`).
+The rest are other records, and every one of them starts with its own id and a
+length: `0A000754` begins `54 07 00 0A 12 DD 00 00` — id `0x0A000754`, then
+`0x0000DD12` = 56.594 bytes, then `OggS`. Reading such an entry as a table gives
+"Unexpected string table marker: 56594", because the marker position holds that
+length.
+
+Measured in `client_local_English.dat` (318.059 entries): 286.762 string tables,
+30.707 Ogg audio records (`0x0A`), 303 records of `0x22`, 228 of `0x41`, 45 of
+`0x42` and a handful of singletons (`0x0E`, `0x1D`, `0x30`, `0x40`, `0x58`,
+`0x78`, `0xFF`). The second field of a table is 1 in the English archive and 0
+in the German and French ones; `load_string_table` accepts 0–2.
+
 ## Skills (`skills.json`)
 
 `exporters/export_skills.py` reads the class 827 records from the client inventory;
