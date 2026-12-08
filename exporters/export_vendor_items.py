@@ -91,7 +91,7 @@ def main():
         },
     }
     args.output.mkdir(parents=True)
-    (args.output / 'vendor-items.json').write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    (args.output / 'vendor-items.json').write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
     print('written: %s (%d vendors, %d items)' % (args.output / 'vendor-items.json', len(vendors), len(by_item)))
 
 

@@ -26,7 +26,7 @@ JARS = ('delta-lotro-dat-utils', 'delta-common', 'delta-json', 'slf4j-api')
 
 
 def write_json(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 
 
 def normalize(record):
@@ -150,7 +150,7 @@ def main():
                 if args.discover:
                     rows, _ = wstate_inventory(source.archive)
                     (work / 'inventory.tsv').write_text(
-                        ''.join('%08X\t%d\n' % row for row in rows), encoding='utf-8')
+                        ''.join('%08X\t%d\n' % row for row in rows), encoding='utf-8', newline='\n')
                     ids = ['%08X' % file_id for file_id, class_index in rows
                            if class_index in CLASSES]
                     if not ids:
@@ -167,7 +167,7 @@ def main():
             if source_stamp() != initial_stamp:
                 raise ValueError('Client archives changed during export; stop the launcher and retry')
             (work / 'raw.jsonl').write_text(
-                ''.join(line + '\n' for line in lines), encoding='utf-8')
+                ''.join(line + '\n' for line in lines), encoding='utf-8', newline='\n')
 
             # Prepare in temporary storage; publish only a complete export.
             staged = work / 'export'

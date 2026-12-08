@@ -59,7 +59,7 @@ def export(client: Path, source: Path, output: Path) -> dict:
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')),
-                      encoding='utf-8')
+                      encoding='utf-8', newline='\n')
     return payload
 
 

@@ -208,7 +208,7 @@ def main():
     }
     args.output.mkdir(parents=False)
     (args.output / 'recipes.json').write_text(
-        json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
     print(json.dumps(data['manifest'], ensure_ascii=False, indent=2))
 
 

@@ -249,7 +249,7 @@ def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + '.new')
     temp.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(path)
 
 

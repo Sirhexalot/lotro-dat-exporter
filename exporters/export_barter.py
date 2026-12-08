@@ -126,7 +126,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = args.output.with_name(args.output.name + '.new')
     temporary.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
-                         encoding='utf-8')
+                         encoding='utf-8', newline='\n')
     temporary.replace(args.output)
     offers = sum(len(profile['offers']) for profile in profiles.values())
     print('barterers: %d, profiles: %d, offers: %d -> %s'

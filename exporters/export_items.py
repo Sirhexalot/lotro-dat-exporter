@@ -373,8 +373,8 @@ def main():
             'languages': args.languages,
         },
     }
-    (args.output / 'items.json').write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    (args.output / 'manifest.json').write_text(json.dumps(payload['manifest'], ensure_ascii=False, indent=2), encoding='utf-8')
+    (args.output / 'items.json').write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
+    (args.output / 'manifest.json').write_text(json.dumps(payload['manifest'], ensure_ascii=False, indent=2), encoding='utf-8', newline='\n')
     print('written: %s (%d items)' % (args.output / 'items.json', len(out)))
 
 

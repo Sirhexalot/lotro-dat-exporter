@@ -135,6 +135,21 @@ matter for anything built on top of it:
 - A partial run is counted, never called complete: `errors.json` and
   `manifest.json` name what was skipped.
 
+## Windows and other platforms
+
+The reader runs on Windows: `os.pread` does not exist there (the archive falls
+back to seek + read under a lock) and `os.open` needs `O_BINARY`, otherwise
+0x1A ends a read. Both are handled in `llb/dat/archive.py`.
+
+Written files use `\n`, never the platform's line ending, so a build on Windows
+produces byte-identical output to one on macOS — the manifest hashes and the
+published dataset depend on that.
+
+Verified on 08.12.2026 with Wine 11.23 and the Windows embeddable Python 3.11
+(`sys.platform == 'win32'`, no `os.pread`): the locale archive listed 318.059
+entries and 286.762 string tables, table bytes hashed identical to the macOS
+run, and `export_enums.py` produced a byte-identical file.
+
 ## Checks
 
 The unit tests need no data — they build their own fixtures in a temporary

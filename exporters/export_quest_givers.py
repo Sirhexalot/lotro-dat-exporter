@@ -123,7 +123,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp = args.output.with_name(args.output.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(args.output)
     print('quest giver names: %d givers -> %s' % (result['count'], args.output))
     return 0

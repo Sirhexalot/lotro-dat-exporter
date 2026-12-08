@@ -207,7 +207,7 @@ def build(export, positions_path, maps_path, output):
     path = output / 'landmarks.json'
     temp = path.with_name(path.name + '.new')
     temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(path)
     return payload
 

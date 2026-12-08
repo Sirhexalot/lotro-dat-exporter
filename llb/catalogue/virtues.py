@@ -51,7 +51,7 @@ def build(source, output):
     path = output / 'virtues.json'
     temp = path.with_name(path.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(path)
     return result
 

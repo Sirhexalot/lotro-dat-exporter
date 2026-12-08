@@ -103,7 +103,7 @@ def write_lua(catalogue_dir, output, only='all', catalogue=None, details=None):
                         (staging / ('QuestDetails_%s_%d.lua' % (locale, number))).write_text(
                             MARKER + 'MagicQuestLog = MagicQuestLog or {};\nMagicQuestLog.Data = MagicQuestLog.Data or {};\n'
                             'MagicQuestLog.Data.%s = {};\n' % ('questDetails_%s_%d' % (locale, number))
-                            + '\n'.join(parts) + '\n', encoding='utf-8')
+                            + '\n'.join(parts) + '\n', encoding='utf-8', newline='\n')
                 # Lua 5.1 allows about 262,000 constants per function; one table
                 # constructor for the whole catalog runs over it. Each block of
                 # records gets its own function and with it its own constant table.
@@ -117,9 +117,9 @@ def write_lua(catalogue_dir, output, only='all', catalogue=None, details=None):
                 (staging / ('%s_%s.lua' % (kind.capitalize(), locale))).write_text(
                     MARKER + 'MagicQuestLog = MagicQuestLog or {};\nMagicQuestLog.Data = MagicQuestLog.Data or {};\n'
                     'MagicQuestLog.Data.%s = {};\n' % name
-                    + '\n'.join(blocks) + '\n', encoding='utf-8')
+                    + '\n'.join(blocks) + '\n', encoding='utf-8', newline='\n')
         (staging / 'manifest.json').write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n')
         # A rebuild may need fewer detail blocks; stale ones would stay importable.
         expected = {path.name for path in staging.glob('QuestDetails_*.lua')}
         for stale in output.glob('QuestDetails_*.lua'):

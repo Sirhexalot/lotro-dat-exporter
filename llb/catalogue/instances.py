@@ -61,11 +61,11 @@ def build(source, output, catalogue_path=None):
     (output / 'instances.json').write_text(json.dumps({
         'schema': 1, 'generator_version': __version__, 'kind': 'instances', 'count': len(instances),
         'instances': instances,
-    }, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    }, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
     (output / 'instance-edges.json').write_text(json.dumps({
         'schema': 1, 'generator_version': __version__, 'kind': 'instance-edges', 'vocabulary': vocabulary(),
         'edges': edges,
-    }, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    }, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
     return instances, edges
 
 

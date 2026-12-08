@@ -37,7 +37,7 @@ def main():
         text = positions_jsonl(geo)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(text, encoding='utf-8')
+    args.output.write_text(text, encoding='utf-8', newline='\n')
     count = text.count('\n')
     print('positions: %d, content layers: %d' % (count, len(geo.layers)),
           file=sys.stderr)

@@ -146,13 +146,13 @@ def main():
         'created_utc': datetime.now(timezone.utc).isoformat(),
         'recipes_with_source': len(quellen),
         'sources': quellen,
-    }, ensure_ascii=False), encoding='utf-8')
+    }, ensure_ascii=False), encoding='utf-8', newline='\n')
     (args.output / 'manifest.json').write_text(json.dumps({
         'vendors': len(haendler), 'barterers': len(tauscher),
         'sell_lists': len(listen), 'barter_profiles': len(profile),
         'candidate_items': len(kandidaten), 'recipe_scrolls': len(rolle_zu_rezept),
         'recipes_with_source': len(quellen),
-    }, ensure_ascii=False, indent=1), encoding='utf-8')
+    }, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
     print('vendors %d, barterers %d, candidate items %d, scrolls %d, recipes with source %d'
           % (len(haendler), len(tauscher), len(kandidaten), len(rolle_zu_rezept), len(quellen)))
 

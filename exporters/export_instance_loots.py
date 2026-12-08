@@ -78,7 +78,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp = args.output.with_name(args.output.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(args.output)
     print('instance loot: %d tables, %d entries, %d parameter sets -> %s'
           % (len(tables), len(entries), len(parameters), args.output))

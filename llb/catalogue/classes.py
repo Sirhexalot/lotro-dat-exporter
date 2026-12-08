@@ -243,12 +243,12 @@ def build(source, output, enums_path, traits_path, trees_path, tables_path=TABLE
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(output)
     enum_output = output.with_name('class-enums.json')
     enum_output.write_text(json.dumps(build_derived_enums(enums, tables),
                                       ensure_ascii=False, separators=(',', ':')),
-                           encoding='utf-8')
+                           encoding='utf-8', newline='\n')
     return result
 
 

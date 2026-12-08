@@ -216,7 +216,7 @@ def manifest(output, stages, pfade=None):
     if pfade:
         payload.update(datumsstand(pfade))
     (output / 'manifest.json').write_text(
-        json.dumps(payload, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        json.dumps(payload, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
     return payload
 
 

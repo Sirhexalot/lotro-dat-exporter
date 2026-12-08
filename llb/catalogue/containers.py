@@ -167,11 +167,11 @@ def build_dropped_in(containers_path, loot_path, items_path, classes_path, outpu
                'containers': records}
     (output / 'containers.json').write_text(
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')) + '\n',
-        encoding='utf-8')
+        encoding='utf-8', newline='\n')
     (output / 'container-edges.json').write_text(
         json.dumps({'schema': 1, 'generator_version': __version__, 'kind': 'container-edges',
                     'vocabulary': vocabulary(), 'edges': list(edges.values())},
-                   ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+                   ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
     return payload, list(edges.values())
 
 
@@ -297,7 +297,7 @@ def build(source, loot_path, output, inventory_path=None, items_path=None):
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(output)
     return result
 

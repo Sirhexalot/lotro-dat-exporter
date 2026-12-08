@@ -265,7 +265,7 @@ def baue(lore, ziel_ordner):
                  'strecken': strecken_liste,
                  'skills': skills}
         (ziel_ordner / ('reise-%s.json' % sprache)).write_text(
-            json.dumps(daten, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+            json.dumps(daten, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
         zusammenfassung[sprache] = {'knoten': len(knoten_liste), 'strecken': len(strecken_liste),
                                     'skills': len(skills),
                                     'schnell': sum(1 for s in strecken_liste if s['schnell']),

@@ -204,7 +204,7 @@ def main() -> int:
     if options.target is not None:
         options.target.parent.mkdir(parents=True, exist_ok=True)
         options.target.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')),
-                                  encoding='utf-8')
+                                  encoding='utf-8', newline='\n')
         print('Geschrieben: %s' % options.target)
     return 0
 

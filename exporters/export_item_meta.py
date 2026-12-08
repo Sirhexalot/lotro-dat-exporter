@@ -91,7 +91,7 @@ def main():
             args.tables_output.write_text(
                 json.dumps({'schema': 1, 'kind': 'dps-tables', 'tables': tables},
                            ensure_ascii=False, separators=(',', ':')),
-                encoding='utf-8')
+                encoding='utf-8', newline='\n')
             print('dps tables: %d' % len(tables))
         if args.field_icons:
             recipes = dump(recipe_ids, args.client, args.libraries, args.languages,
@@ -116,7 +116,7 @@ def main():
             args.field_icons.write_text(
                 json.dumps({'schema': 1, 'kind': 'field-icons', 'icons': icons},
                            ensure_ascii=False, separators=(',', ':')),
-                encoding='utf-8')
+                encoding='utf-8', newline='\n')
             print('field icons: %d' % len(icons))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         temp = args.output.with_name(args.output.name + '.new')

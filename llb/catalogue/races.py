@@ -58,7 +58,7 @@ def build(source, output):
     target.parent.mkdir(parents=True, exist_ok=True)
     temp = target.with_name(target.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')) + '\n',
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     temp.replace(target)
     return result
 
