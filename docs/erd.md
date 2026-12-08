@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 18 of 18 edge kinds are emitted, with 2.182.536 edges in total (English file).
+- 18 of 18 edge kinds are emitted, with 2.182.567 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -21,10 +21,10 @@ in the build has at least one edge of that kind.
 
 ```mermaid
 erDiagram
-    QUEST }o--}o QUEST : "prerequisite 7.979"
-    QUEST }o--}o DEED : "prerequisite 7.979"
-    DEED o|--o| QUEST : "prerequisite 7.979"
-    DEED o|--o| DEED : "prerequisite 7.979"
+    QUEST }o--}o QUEST : "prerequisite 7.980"
+    QUEST }o--}o DEED : "prerequisite 7.980"
+    DEED o|--o| QUEST : "prerequisite 7.980"
+    DEED o|--o| DEED : "prerequisite 7.980"
     QUEST }|--}o RACE : "requires 4.598"
     QUEST }|--o| FACTION : "requires 4.598"
     QUEST }|--o| PROFESSION : "requires 4.598"
@@ -41,8 +41,8 @@ erDiagram
     DEED o|--o| RANK : "requires 4.598"
     DEED }o--o| LEVEL : "requires 4.598"
     DEED }o--}o WORLD_EVENT : "requires 4.598"
-    QUEST }o--}o ITEM : "reward 23.201"
-    DEED }o--}o ITEM : "reward 23.201"
+    QUEST }o--}o ITEM : "reward 23.205"
+    DEED }o--}o ITEM : "reward 23.205"
     QUEST }o--}o TITLE : "grants 3.450"
     QUEST o|--o| VIRTUE : "grants 3.450"
     QUEST }o--}o TRAIT : "grants 3.450"
@@ -62,8 +62,8 @@ erDiagram
     ITEM }|--}o CONTAINER : "dropped_in 1.601.101"
     QUEST }o--}o LANDMARK : "detects 2.430"
     DEED }o--}o LANDMARK : "detects 2.430"
-    QUEST }o--}o AREA : "located_in 33.407"
-    DEED }o--}o AREA : "located_in 33.407"
+    QUEST }o--}o AREA : "located_in 33.433"
+    DEED }o--}o AREA : "located_in 33.433"
     INSTANCE }|--|| CLUSTER : "part_of 166"
     ITEM }o--o| ITEM : "same_as 62.447"
     ITEM }|--}o CLASS : "requires_class 32.522"
@@ -102,7 +102,7 @@ edges name. A dash means neither source knows the type.
 | Entity | Identifier in the data | Count | Meaning |
 |---|---|---|---|
 | `quest` | eight-digit hex id | 15.692 | A quest or epic book chapter of the client quest table. |
-| `deed` | eight-digit hex id | 5.534 | A deed, including the class and race deeds. |
+| `deed` | eight-digit hex id | 5.535 | A deed, including the class and race deeds. |
 | `npc` | eight-digit hex id | 5.321 | A named quest bestower from quest-giver-names.json. |
 | `item` | eight-digit hex id | 152.196 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.930 | A crafting recipe of the client recipe table. |
@@ -111,7 +111,7 @@ edges name. A dash means neither source knows the type.
 | `level` | decimal number as text | 168 | A character level. Not an object of its own; it groups what a level requires. |
 | `set` | set id from the item export | 2.223 | An armour or jewellery set the items name as their set. |
 | `vendor` | eight-digit hex id | 2.293 | A vendor or barterer; the NPC and barter records share the id. |
-| `title` | eight-digit hex id | 2.539 | A character title granted by a quest or deed. |
+| `title` | eight-digit hex id | 2.540 | A character title granted by a quest or deed. |
 | `virtue` | decimal client id | 20 | A virtue granted by a quest or deed. |
 | `trait` | eight-digit hex id | 206 | A class or racial trait granted by a quest or deed. |
 | `race` | client race id | 8 | A playable race. |
@@ -125,12 +125,3 @@ edges name. A dash means neither source knows the type.
 | `container` | eight-digit hex id | 5.736 | A loot chest or other container an item drops from. |
 | `instance` | eight-digit hex id | 167 | A private encounter template; the instance browser starts from it. |
 | `cluster` | numeric finder category | 36 | The finder category an instance belongs to (Defensive, Raid, …). |
-
-## Language note
-
-The English file is the reference. Edge counts of de differ because a reward or
-detection without a name in that language is not written.
-
-| Kind | en | de |
-|---|---|---|
-| `reward` | 23.201 | 23.205 |
