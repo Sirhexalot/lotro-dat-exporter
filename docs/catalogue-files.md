@@ -9,7 +9,16 @@ Before this entry existed, stages wrote into `~/.cache/llb-catalogue` and
 python3 -m llb.catalogue.all --output ~/.cache/llb-catalogue
 python3 -m llb.catalogue.all --output /tmp/build --skip-catalogue
 python3 -m llb.catalogue.all --output /tmp/build --only items,vendors
+python3 -m llb.catalogue.all --data ../lotro-data --zeigen
 ```
+
+The dated inputs (`full-dat-*`, `npcs-*`, `did-positions-*`, `placed-*`,
+`rewards-*`, `rezepte-*`, `items-*`, `vendor-items-*`) are resolved to the newest
+matching directory under `--data` (default `~/Developer/Lotro/lotro-data`, or
+`MQL_DATA`), and the stages that pin a date receive that path explicitly. A
+fresh export therefore needs no edit here; `--zeigen` prints every resolved
+input, `--export` names the quest/deed export. `barter-raw.json` and
+`travel-raw.json` sit at the top of the data root and are passed the same way.
 
 A full run takes about 2.5 minutes and writes 32 files (~670 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are

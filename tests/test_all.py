@@ -7,6 +7,24 @@ from pathlib import Path
 from llb.catalogue import all as build
 
 
+def pfade(**ersatz) -> dict:
+    """A resolved-input record without touching the real data folder."""
+    base = {'data': Path('/daten'),
+            'export': Path('/daten/full-dat-2026-01-02'),
+            'npcs': Path('/daten/npcs-2026-01-02'),
+            'positions': Path('/daten/did-positions-2026-01-02'),
+            'placed': Path('/daten/placed-2026-01-02'),
+            'rewards': Path('/daten/rewards-2026-01-02'),
+            'recipes': Path('/daten/rezepte-2026-01-02'),
+            'items': Path('/daten/items-2026-01-02'),
+            'vendor_items': Path('/daten/vendor-items-2026-01-02'),
+            'barters': Path('/daten/barter-raw.json'),
+            'travel_raw': Path('/daten/travel-raw.json'),
+            'inventory': Path('/daten/full-dat-2026-01-02/inventory.tsv')}
+    base.update(ersatz)
+    return base
+
+
 class StageOrderTest(unittest.TestCase):
     def test_stages_are_unique_and_in_dependency_order(self):
         stages = list(build.STAGES)
@@ -22,7 +40,7 @@ class StageOrderTest(unittest.TestCase):
         output = Path('/tmp/x')
         for name in ('effects', 'skills', 'traits', 'classes', 'titles', 'factions',
                      'stats', 'mobs', 'disenchantments', 'item-sets'):
-            args = build.stage_args(name, output)
+            args = build.stage_args(name, output, pfade())
             self.assertIn('--output' if name not in ('traits',) else '--traits', args)
             target = args[args.index('--traits' if name == 'traits' else '--output') + 1]
             self.assertTrue(target.endswith('.json'), '%s: %s' % (name, target))
@@ -31,9 +49,41 @@ class StageOrderTest(unittest.TestCase):
         output = Path('/tmp/x')
         for name in ('catalogue', 'items', 'recipes', 'vendors', 'containers',
                      'instances', 'landmarks'):
-            args = build.stage_args(name, output)
+            args = build.stage_args(name, output, pfade())
             self.assertIn('/tmp/x', ' '.join(args), name)
             self.assertNotIn('/tmp/x.json', ' '.join(args), name)
+
+
+class InputTest(unittest.TestCase):
+    def test_newest_dated_directory_wins_per_family(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, datei in (('items-2026-01-02', 'items.json'),
+                                ('items-2026-03-04', 'items.json'),
+                                ('items-stats-2026-05-06', 'items.json'),
+                                ('rewards-2026-01-02', 'rewards.json'),
+                                ('rewards-stats-2026-05-06', 'rewards.json')):
+                (root / name).mkdir()
+                (root / name / datei).write_text('{}', encoding='utf-8')
+            self.assertEqual(build.neueste(root, 'items-[0-9]*', 'items.json', 'items'),
+                             root / 'items-2026-03-04')
+            self.assertEqual(build.neueste(root, 'rewards-[0-9]*', 'rewards.json', 'rewards'),
+                             root / 'rewards-2026-01-02')
+
+    def test_a_family_without_any_directory_is_named(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(SystemExit) as fehler:
+                build.neueste(Path(folder), 'rewards-[0-9]*', 'rewards.json', 'rewards')
+        self.assertIn('rewards', str(fehler.exception))
+
+    def test_resolved_inputs_reach_the_stages_that_pin_a_date(self):
+        p = pfade()
+        self.assertIn('/daten/items-2026-01-02/items.json',
+                      ' '.join(build.stage_args('items', Path('/out'), p)))
+        self.assertIn('/daten/barter-raw.json',
+                      ' '.join(build.stage_args('vendors', Path('/out'), p)))
+        self.assertIn('/daten/travel-raw.json',
+                      ' '.join(build.stage_args('travel', Path('/out'), p)))
 
 
 class CheckTest(unittest.TestCase):

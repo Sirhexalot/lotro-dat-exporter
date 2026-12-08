@@ -8,6 +8,12 @@ stages write.
     python3 -m llb.catalogue.all --output ~/.cache/llb-catalogue
     python3 -m llb.catalogue.all --output /tmp/build --only items,vendors
     python3 -m llb.catalogue.all --output DIR --skip-catalogue
+    python3 -m llb.catalogue.all --output DIR --data ../lotro-data --zeigen
+
+The dated inputs (export, NPCs, positions, placed entities, rewards, recipes,
+items, vendor stock) are the newest matching directory under `--data`, so a
+fresh export needs no edit here. `--export` names the quest/deed export
+explicitly; `--zeigen` prints what would be read and stops.
 
 The manifest lists every written file with its size and SHA-256, plus the counts
 the files state themselves.
@@ -17,25 +23,65 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 from .. import __version__
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = Path.home() / 'Developer/Lotro/lotro-data'
-EXPORT = DATA / 'full-dat-en-de-fr-2026-11-03'
+DATA = Path(os.environ.get('MQL_DATA', Path.home() / 'Developer/Lotro/lotro-data'))
 
-CATALOGUE_ARGS = (
-    '--export', str(EXPORT),
-    '--enums', str(DATA / 'enums/enum-names.json'),
-    '--landblocks', str(DATA / 'landblock-areas.json'),
-    '--map-definitions', str(DATA / 'map-definitions.json'),
-    '--moormap', str(DATA / 'moormap/Defaults.lua'),
-    '--npcs', str(DATA / 'npcs-2026-11-03'),
-    '--did-positions', str(DATA / 'did-positions-2026-11-03/positions.jsonl'),
-    '--placed-entities', str(DATA / 'placed-2026-11-03/raw.jsonl'),
-    '--rewards', str(DATA / 'rewards-2026-12-07/rewards.json'),
+# One dated directory per input family is the project's convention; the newest
+# name wins. A name sorts by date, so no manifest has to be maintained.
+EINGABEN = (
+    ('export', 'full-dat-*', 'quests.json', 'catalogue export'),
+    ('npcs', 'npcs-[0-9]*', 'raw.jsonl', 'quest-giving NPCs'),
+    ('positions', 'did-positions-[0-9]*', 'positions.jsonl', 'object positions'),
+    ('placed', 'placed-[0-9]*', 'raw.jsonl', 'placed entities'),
+    ('rewards', 'rewards-[0-9]*', 'rewards.json', 'reward export'),
+    ('recipes', 'rezepte-[0-9]*', 'recipes.json', 'recipe export'),
+    ('items', 'items-[0-9]*', 'items.json', 'item export'),
+    ('vendor_items', 'vendor-items-[0-9]*', 'vendor-items.json', 'vendor stock'),
+)
+
+
+def neueste(data, muster, datei, was):
+    """The newest dated input directory that actually holds the file."""
+    treffer = sorted(p for p in Path(data).glob(muster) if (p / datei).is_file())
+    if not treffer:
+        raise SystemExit('missing %s: no %s/%s containing %s'
+                         % (was, data, muster, datei))
+    return treffer[-1]
+
+
+def eingaben(data=None, export=None):
+    """Resolve every dated input once, for the stages that need an explicit path."""
+    data = Path(data) if data else DATA
+    pfade = {'data': data}
+    for schluessel, muster, datei, was in EINGABEN:
+        pfade[schluessel] = neueste(data, muster, datei, was)
+    if export:
+        pfade['export'] = Path(export)
+    pfade['inventory'] = pfade['export'] / 'inventory.tsv'
+    # Not a dated directory: one barter export is always the current one.
+    pfade['barters'] = data / 'barter-raw.json'
+    return pfade
+
+
+def catalogue_args(pfade):
+    data = pfade['data']
+    return (
+    '--export', str(pfade['export']),
+    '--enums', str(data / 'enums/enum-names.json'),
+    '--landblocks', str(data / 'landblock-areas.json'),
+    '--map-definitions', str(data / 'map-definitions.json'),
+    '--moormap', str(data / 'moormap/Defaults.lua'),
+    '--npcs', str(pfade['npcs']),
+    '--did-positions', str(pfade['positions'] / 'positions.jsonl'),
+    '--placed-entities', str(pfade['placed'] / 'raw.jsonl'),
+    '--rewards', str(pfade['rewards'] / 'rewards.json'),
     '--no-lua',
 )
 
@@ -47,11 +93,12 @@ STAGES = (
 )
 
 
-def stage_args(name, output):
+def stage_args(name, output, pfade):
     """The module and its arguments for one stage, writing into `output`."""
     output = Path(output)
+    data = pfade['data']
     if name == 'catalogue':
-        return ['llb.catalogue', *CATALOGUE_ARGS, '--catalogue', str(output)]
+        return ['llb.catalogue', *catalogue_args(pfade), '--catalogue', str(output)]
     if name == 'traits':
         return ['llb.catalogue.traits',
                 '--skills', str(output / 'skills.json'),
@@ -65,12 +112,12 @@ def stage_args(name, output):
     if name == 'item-sets':
         return ['llb.catalogue.item_sets', '--output', str(output / 'item-sets.json')]
     if name == 'races':
-        return ['llb.catalogue.races', '--source', str(DATA / 'races-raw.json'),
+        return ['llb.catalogue.races', '--source', str(data / 'races-raw.json'),
                 '--output', str(output / 'races.json')]
     if name == 'professions':
         return ['llb.catalogue.professions',
-                '--source', str(DATA / 'rezepte-2026-12-07/recipes.json'),
-                '--client', str(DATA / 'professions-client.json'),
+                '--source', str(pfade['recipes'] / 'recipes.json'),
+                '--client', str(pfade['data'] / 'professions-client.json'),
                 '--output', str(output / 'professions.json')]
     if name in ('effects', 'skills', 'factions', 'stats', 'mobs', 'disenchantments',
                 'titles'):
@@ -78,25 +125,41 @@ def stage_args(name, output):
                 '--output', str(output / (name + '.json'))]
     if name == 'vendors':
         return ['llb.catalogue.vendors', '--items', str(output / 'items.json'),
+                '--vendor-items', str(pfade['vendor_items'] / 'vendor-items.json'),
+                '--positions', str(pfade['positions'] / 'positions.jsonl'),
+                '--npcs', str(pfade['npcs'] / 'raw.jsonl'),
+                '--barters', str(pfade['barters']),
                 '--output', str(output)]
     if name == 'containers':
         return ['llb.catalogue.containers', '--items', str(output / 'items.json'),
                 '--classes', str(output / 'classes.json'), '--output', str(output)]
     if name == 'instances':
         return ['llb.catalogue.instances',
-                '--source', str(DATA / 'instance-finder.json'),
+                '--source', str(data / 'instance-finder.json'),
                 '--output', str(output)]
     if name == 'landmarks':
         return ['llb.catalogue.landmarks', '--output', str(output)]
     if name == 'travel':
-        return ['llb.catalogue.travel', '--factions', str(output / 'factions.json'),
+        return ['llb.catalogue.travel', '--source', str(data / 'travel-raw.json'),
+                '--factions', str(output / 'factions.json'),
+                '--positions', str(pfade['positions'] / 'positions.jsonl'),
                 '--output', str(output / 'travel.json')]
+    if name == 'items':
+        return ['llb.catalogue.items', '--source', str(pfade['items'] / 'items.json'),
+                '--output', str(output)]
+    if name == 'landmarks':
+        return ['llb.catalogue.landmarks', '--export', str(pfade['export']),
+                '--positions', str(pfade['positions'] / 'positions.jsonl'),
+                '--output', str(output)]
+    if name == 'virtues':
+        return ['llb.catalogue.virtues', '--source', str(pfade['rewards'] / 'rewards.json'),
+                '--output', str(output)]
     return ['llb.catalogue.%s' % name.replace('-', '_'), '--output', str(output)]
 
 
-def run(name, output):
+def run(name, output, pfade):
     """Run one stage in the repository, so its relative inputs resolve."""
-    command = [sys.executable, '-m', *stage_args(name, output)]
+    command = [sys.executable, '-m', *stage_args(name, output, pfade)]
     result = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True)
     if result.returncode:
         sys.stderr.write(result.stdout)
@@ -105,7 +168,31 @@ def run(name, output):
     return name
 
 
-def manifest(output, stages):
+DATUM = re.compile(r'(\d{4}-\d{2}-\d{2})')
+
+
+def datumsstand(pfade):
+    """The date of the newest client export the catalogue was built from.
+
+    Every input is a dated directory, so the catalogue knows how old its data
+    is without anyone typing a date. The website shows it as "data as of".
+    """
+    datiert = []
+    for schluessel, wert in pfade.items():
+        if schluessel == 'data':
+            continue
+        treffer = DATUM.search(Path(wert).name)
+        if treffer:
+            datiert.append((treffer.group(1), schluessel))
+    if not datiert:
+        return {}
+    newest = max(datum for datum, _ in datiert)
+    return {'data_date': newest,
+            'data_inputs': {name: Path(pfade[name]).name
+                            for datum, name in datiert if datum == newest}}
+
+
+def manifest(output, stages, pfade=None):
     """Files, sizes and hashes, plus the counts the files state themselves."""
     output = Path(output)
     rows = []
@@ -126,6 +213,8 @@ def manifest(output, stages):
         })
     payload = {'schema': 1, 'generator_version': __version__, 'kind': 'manifest', 'stages': list(stages),
                'files': rows}
+    if pfade:
+        payload.update(datumsstand(pfade))
     (output / 'manifest.json').write_text(
         json.dumps(payload, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     return payload
@@ -171,18 +260,33 @@ def main():
     parser.add_argument('--skip-catalogue', action='store_true')
     parser.add_argument('--check', action='store_true',
                         help='compare the directory against its manifest')
+    parser.add_argument('--data', type=Path, default=None,
+                        help='root of the dated inputs (default %s or MQL_DATA)' % DATA)
+    parser.add_argument('--export', type=Path, default=None,
+                        help='quest/deed export explicitly (default: newest full-dat-*)')
+    parser.add_argument('--zeigen', action='store_true',
+                        help='print the resolved inputs and stop')
     args = parser.parse_args()
     output = args.output
     if args.check:
         return check(output)
+    pfade = eingaben(args.data, args.export)
+    if args.zeigen:
+        for schluessel, wert in sorted(pfade.items()):
+            print('%-12s %s' % (schluessel, wert))
+        return 0
+    if 'vendors' in args.only.split(',') or not args.only:
+        if not Path(pfade['barters']).is_file():
+            raise SystemExit('missing barter export: %s (exporters/export_barter.py)'
+                             % pfade['barters'])
     output.mkdir(parents=True, exist_ok=True)
     stages = [stage for stage in STAGES
               if (not args.only or stage in args.only.split(','))
               and not (args.skip_catalogue and stage == 'catalogue')]
     for name in stages:
         print('== %s' % name, flush=True)
-        run(name, output)
-    payload = manifest(output, stages)
+        run(name, output, pfade)
+    payload = manifest(output, stages, pfade)
     print('manifest: %d files -> %s' % (len(payload['files']), output / 'manifest.json'))
     return 0
 
