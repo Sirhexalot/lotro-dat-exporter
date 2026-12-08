@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import struct
+import threading
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -87,6 +88,10 @@ class DatArchive:
         self.engine_version = 0
         self.root: Directory | None = None
         self._entries: dict[int, FileEntry] | None = None
+        # Windows has no os.pread, so the fallback seeks and reads; one lock
+        # keeps concurrent readers from moving the file pointer underneath
+        # each other.
+        self._lesesperre = threading.Lock()
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -125,7 +130,12 @@ class DatArchive:
             raise RuntimeError('Archive is not open')
         if length <= 0:
             return b''
-        data = os.pread(self._fd, length, offset)
+        if hasattr(os, 'pread'):
+            data = os.pread(self._fd, length, offset)
+        else:
+            with self._lesesperre:
+                os.lseek(self._fd, offset, os.SEEK_SET)
+                data = os.read(self._fd, length)
         if len(data) != length:
             raise ValueError(
                 'Short read at %d: %d of %d bytes' % (offset, len(data), length))

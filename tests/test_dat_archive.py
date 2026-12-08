@@ -117,6 +117,23 @@ class DatArchiveTest(unittest.TestCase):
                 entry = archive.entry(0x70000004)
                 self.assertEqual(archive.read_prefix(entry, 8), payload[:8])
 
+    def test_reads_without_pread(self):
+        """Windows has no os.pread; the seek fallback must decode the same bytes."""
+        import os
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'client_gamelogic.dat'
+            build_archive(path, [(0x70000001, b'ohne pread', False, 0)])
+            hatte = hasattr(os, 'pread')
+            vorher = getattr(os, 'pread', None)
+            if hatte:
+                del os.pread
+            try:
+                with DatArchive(path) as archive:
+                    self.assertEqual(archive.read(0x70000001), b'ohne pread')
+            finally:
+                if hatte:
+                    os.pread = vorher
+
     def test_lists_every_entry(self):
         entries = [(0x70000010 + i, b'x' * (i + 1), False, 0) for i in range(3)]
         with tempfile.TemporaryDirectory() as folder:
