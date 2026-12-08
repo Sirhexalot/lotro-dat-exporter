@@ -17,10 +17,11 @@ The dated inputs (`full-dat-*`, `npcs-*`, `did-positions-*`, `placed-*`,
 matching directory under `--data` (default `~/Developer/Lotro/lotro-data`, or
 `MQL_DATA`), and the stages that pin a date receive that path explicitly. A
 fresh export therefore needs no edit here; `--zeigen` prints every resolved
-input, `--export` names the quest/deed export. `barter-raw.json` and
-`travel-raw.json` sit at the top of the data root and are passed the same way.
+input, `--export` names the quest/deed export. `barter-raw.json`,
+`travel-raw.json` and `mounts-raw.json` sit at the top of the data root and are
+passed the same way.
 
-A full run takes about 2.5 minutes and writes 32 files (~670 MB). The raw
+A full run takes about 2.5 minutes and writes 41 files (~800 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
 inputs, not part of the set, as are the DAT-derived tables `enums/enum-names.json`,
 `map-definitions.json` and `geo-areas.json` that `exporters/` build once per
@@ -53,6 +54,8 @@ client update.
 | `classes.json` | classes | `llb.catalogue.classes` | class pages, containers |
 | `virtues.json` | virtues | `llb.catalogue.virtues` | `grants` targets |
 | `titles.json` | titles | `llb.catalogue.titles` | title pages |
+| `mounts.json` | mounts | `llb.catalogue.mounts` | mount pages (planned) |
+| `tasks.json` | tasks | `llb.catalogue.tasks` | task pages (planned) |
 | `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
 | `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |
 | `stats.json` | stats | `llb.catalogue.stats` | item values |

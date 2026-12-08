@@ -975,3 +975,63 @@ The website's `daten/tausch.json` is gone: `build_php_data.py` and
 lore run, `tauschwaren.json` differs only in the 5,565 curve prices (a row keeps
 `qty: null` and the page says "price rises with level") and five profiles the
 client extended since November.
+
+## Mounts (`mounts.json`)
+
+`exporters/export_mounts.py` reads record `70048B29`, the mount directory. It
+carries one property, `Mount_SkillList`, with the skill of every mount: 688
+entries on the 08.12.2026 client. Every entry is a class-827 skill record with
+`Skill_Name`, `Skill_Desc`, `Collection_Piece_SourceDesc` (where the mount comes
+from), `Collection_Hide_Entry`, `Collection_Webstore_Item`,
+`Collection_Piece_DisplayEntDID` (the model), `Collection_Piece_CustomCamera` and
+`Skill_Icon`. The export keeps every property; `llb.catalogue.mounts` publishes
+what a mount page reads.
+
+- **One mount is a size pair, not a skill.** A mount that exists for both rider
+  sizes has two records, linked by `Skill_MountRacialConversionAnalog` in both
+  directions (669 of 669 on this client). The link, not the name, is the
+  grouping: "Yule Festival Pony" occurs in two different pairs, and in 76 pairs
+  the two sizes carry different names ("Brauner" / "Braunes Pony").
+- **The 19 war-steed skills are left out.** They carry the `Skill_Warsteed…`
+  conversion properties and have no collection fields; they are the legendary
+  war-steed's light/medium/heavy forms and its summon, not collectible mounts.
+- Result: 335 mounts (334 pairs, one single) from 669 collection entries; 293
+  visible, 42 retired. A mount is hidden when every variant carries
+  `Collection_Hide_Entry = 1`, and sold in the store when any variant has a
+  `Collection_Webstore_Item` (79 mounts).
+- **Sizes are read from the English name only.** Descriptions are unusable: the
+  Redhorn goats say "no horse could go", and German calls both sizes "Pferd"
+  ("Pferd der Nacht"). A pair that names one size names the other by
+  complement; a pair that carries the same word twice ("Hobby-horse", "Steed of
+  the Horse-lords") names the mount, not a size, and stays unlabelled.
+- The displayed name is the tall-rider variant's, so "Brauner" shows instead of
+  "Braunes Pony"; both names stay in `variants`. The client text is cleaned the
+  usual way (French `[m]`, `\q` quotes, collapsed spaces).
+- The data has no level, region, price, speed or morale as a field. The source
+  is one free sentence per mount (140 different sentences on this client); the
+  description sometimes names morale and speed in prose. Consumers group the
+  sentences; the catalogue does not guess.
+- Icons decode like item symbols (32×32 surface records), so a mount page can
+  show the skill's own icon. The model id (`Collection_Piece_DisplayEntDID`)
+  names a record the export does not read.
+
+## Tasks (`tasks.json`)
+
+`llb.catalogue.tasks` reads the client export's `quests.json` and keeps the
+records with `Quest_Category = 112`: 551 of 15,691 quests on the 08.12.2026
+client. A task is a quest record, so it stays in `quests.json`; this file is a
+view, and nothing that counts, lists or maps quests changes.
+
+- The game word is "Task" (English), "Auftrag" (German) and "Tâche" (French) —
+  an ordinary quest is an "Aufgabe". A task is taken from a task board, hands in
+  trophies and pays experience and reputation; it has no dialogue, no chain and
+  no item reward, and usually no repeat limit.
+- Fields: `name` and `description` (DE/EN/FR), `level`
+  (`Quest_ChallengeLevel`), `hand_in` (item id, name and number from
+  `QuestEvent_ItemDID`/`QuestEvent_Number`, the same item appearing twice in the
+  objective block is one entry), `faction` (`Quest_PositiveFaction`: id, name
+  and reputation tier), `max_times` (`-1` = unlimited) and the client's whole
+  `objectives` block with the board's texts (progress, billboard, role success
+  and failure).
+- 549 tasks name exactly one hand-in item, two name none; the usual number is 10.
+  539 name a faction, nearly all at tier 2. 548 have no repeat limit.
