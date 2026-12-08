@@ -10,9 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from llb.dat.strings import (KnownVariables, StringTableEntry,
-                                            build_format, extract_tags,
-                                            hash_name, parse_options, render)
+from llb.dat.strings import (is_string_table, load_string_table, KnownVariables,
+                            StringTableEntry, build_format, extract_tags,
+                            hash_name, parse_options, render)
 
 
 class HashTest(unittest.TestCase):
@@ -91,3 +91,34 @@ class RenderTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class StringTableDiagnosticsTest(unittest.TestCase):
+    """A failed table names the entry, the offset and the bytes it saw."""
+
+    def test_non_table_reports_entry_and_first_bytes(self):
+        roh = bytes.fromhex('39000000') + bytes.fromhex('0A000000') + b'\x00' * 8
+        with self.assertRaises(ValueError) as fehler:
+            load_string_table(roh, '0x0A000754')
+        text = str(fehler.exception)
+        self.assertIn('in 0x0A000754', text)
+        self.assertIn('first bytes 39 00 00 00 0A 00 00 00', text)
+
+    def test_wrong_entry_marker_names_token_and_offset(self):
+        # table id, marker 0, one entry: token, marker 1 instead of 0
+        roh = (bytes.fromhex('6A530125') + bytes.fromhex('00000000')
+               + bytes([1, 3]) + bytes.fromhex('00000000') + bytes.fromhex('01000000'))
+        with self.assertRaises(ValueError) as fehler:
+            load_string_table(roh)
+        text = str(fehler.exception)
+        self.assertIn('marker 1 at offset 10', text)
+
+    def test_short_record_is_named(self):
+        with self.assertRaises(ValueError) as fehler:
+            load_string_table(b'\x01\x02')
+        self.assertIn('only 2 bytes', str(fehler.exception))
+
+    def test_only_the_25_range_counts_as_table(self):
+        self.assertTrue(is_string_table(0x2501536A))
+        self.assertFalse(is_string_table(0x0A000754))
+        self.assertFalse(is_string_table(0xFF000000))
+

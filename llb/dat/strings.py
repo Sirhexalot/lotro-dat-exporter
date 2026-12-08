@@ -73,6 +73,17 @@ class KnownVariables:
 
 # -- string tables ---------------------------------------------------------
 
+# Only entries in this range of a locale archive are string tables. Everything
+# else the client stores there (0x0A, 0x22, 0x41, 0x42, 0xFF …) is another kind
+# of record and must not reach `load_string_table`.
+STRING_TABLE_TOP_BYTE = 0x25
+
+
+def is_string_table(file_id: int) -> bool:
+    """Whether an archive entry id can hold a string table."""
+    return (file_id >> 24) == STRING_TABLE_TOP_BYTE
+
+
 @dataclass
 class StringTableEntry:
     parts: list[str]
@@ -86,16 +97,39 @@ class StringTable:
     entries: dict[int, StringTableEntry] = field(default_factory=dict)
 
 
-def load_string_table(data: bytes) -> StringTable:
+def _first_bytes(data: bytes, count: int = 16) -> str:
+    """The head of a record as hex, for an error that names what it saw."""
+    return ' '.join('%02X' % byte for byte in data[:count])
+
+
+def load_string_table(data: bytes, hint: str = '') -> StringTable:
+    """One string table from the raw bytes of an archive entry.
+
+    Only entries in the client's `0x25` range are string tables; everything else
+    in a locale archive (0x0A, 0x22, 0x41, 0x42, 0xFF …) raises here. Every
+    message carries the entry (`hint`), the offset and the first bytes, because
+    "Unexpected string table marker" alone says nothing about where it happened.
+    """
+    wo = (' in %s' % hint) if hint else ''
+    if len(data) < 8:
+        raise ValueError('String table%s: only %d bytes, first bytes %s'
+                         % (wo, len(data), _first_bytes(data)))
     reader = Reader(data)
     table = StringTable(reader.u32())
-    unknown = reader.u32()
-    if unknown < 0 or unknown > 2:
-        raise ValueError('Unexpected string table marker: %d' % unknown)
-    for _ in range(reader.tsize()):
+    marker = reader.u32()
+    if not 0 <= marker <= 2:
+        raise ValueError('String table %08X%s: marker %d at offset 4, first bytes %s'
+                         % (table.data_id, wo, marker, _first_bytes(data)))
+    count = reader.tsize()
+    for index in range(count):
+        offset = reader.pos
         token = reader.u32()
-        if reader.u32() != 0:
-            raise ValueError('Unexpected string entry marker')
+        entry_marker = reader.u32()
+        if entry_marker != 0:
+            raise ValueError('String table %08X%s: entry %d of %d (token %08X) has '
+                             'marker %d at offset %d'
+                             % (table.data_id, wo, index + 1, count, token,
+                                entry_marker, offset))
         parts = [reader.utf16() for _ in range(reader.u32())]
         variable_ids = [reader.u32() for _ in range(reader.u32())]
         variable_names = None
@@ -116,7 +150,8 @@ class StringsManager:
     def table(self, table_id: int) -> StringTable | None:
         if table_id not in self.tables:
             data = self.archive.read(table_id)
-            self.tables[table_id] = load_string_table(data) if data else None
+            self.tables[table_id] = (load_string_table(data, '0x%08X' % table_id)
+                                     if data else None)
         return self.tables[table_id]
 
     def entry(self, table_id: int, token_id: int) -> StringTableEntry | None:
