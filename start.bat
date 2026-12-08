@@ -60,7 +60,7 @@ if not defined CLIENT (
         pause
         exit /b 1
     )
-    > "client.txt" echo !CLIENT!
+    echo !CLIENT! > "client.txt"
     echo Folder saved to client.txt
 )
 echo LOTRO folder: !CLIENT!
