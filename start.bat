@@ -47,10 +47,13 @@ if not defined CLIENT (
     )
 )
 
+rem The example path holds parentheses, and an unquoted ")" inside an if block
+rem ends the block early and fails with an error that says nothing.
+set "BEISPIEL=C:\Program Files (x86)\StandingStoneGames\The Lord of the Rings Online"
 if not defined CLIENT (
     echo The LOTRO folder was not found.
     echo Enter the folder that contains client_gamelogic.dat.
-    echo Example: C:\Program Files (x86)\StandingStoneGames\The Lord of the Rings Online
+    echo Example: !BEISPIEL!
     echo.
     set /p "CLIENT=Folder: "
     set "CLIENT=!CLIENT:"=!"
