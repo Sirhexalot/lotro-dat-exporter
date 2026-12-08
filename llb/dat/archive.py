@@ -96,7 +96,10 @@ class DatArchive:
     # -- lifecycle ---------------------------------------------------------
 
     def open(self) -> 'DatArchive':
-        self._fd = os.open(self.path, os.O_RDONLY)
+        # O_BINARY matters on Windows: without it the handle is in text mode,
+        # where 0x1A counts as end of file and CR LF pairs get translated — a
+        # read then stops after a few hundred bytes of binary data.
+        self._fd = os.open(self.path, os.O_RDONLY | getattr(os, 'O_BINARY', 0))
         header = self._read_at(SUPERBLOCK_OFFSET, SUPERBLOCK_SIZE)
         magic = _u32(header, 0)
         if magic != MAGIC:
