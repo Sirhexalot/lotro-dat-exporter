@@ -32,7 +32,7 @@ HEAVY = {
     'test_item_sets', 'test_item_stats', 'test_landblocks', 'test_loot',
     'test_map_definitions', 'test_map_images', 'test_map_markers', 'test_mobs',
     'test_baubles', 'test_collections', 'test_milestones_client', 'test_mounts',
-    'test_progressions',
+    'test_npcs_client', 'test_progressions',
     'test_python_backend', 'test_quest_givers',
     'test_resource_markers', 'test_skill_effects', 'test_skills', 'test_stats',
     'test_tasks', 'test_titles', 'test_traits', 'test_travel', 'test_wstate',

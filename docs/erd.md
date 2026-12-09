@@ -103,7 +103,7 @@ edges name. A dash means neither source knows the type.
 |---|---|---|---|
 | `quest` | eight-digit hex id | 15.692 | A quest or epic book chapter of the client quest table. |
 | `deed` | eight-digit hex id | 5.535 | A deed, including the class and race deeds. |
-| `npc` | eight-digit hex id | 5.321 | A named quest bestower from quest-giver-names.json. |
+| `npc` | eight-digit hex id | 17.544 | An NPC of the client NPC table with its services and placements; a quest bestower that is not an NPC shares the id. |
 | `item` | eight-digit hex id | 152.196 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.930 | A crafting recipe of the client recipe table. |
 | `area` | key of the area tree, e.g. `zone:The Shire` | 218 | Region, landscape or sub-area; the tree names the parents. |

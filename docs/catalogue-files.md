@@ -18,9 +18,9 @@ matching directory under `--data` (default `~/Developer/Lotro/lotro-data`, or
 `MQL_DATA`), and the stages that pin a date receive that path explicitly. A
 fresh export therefore needs no edit here; `--zeigen` prints every resolved
 input, `--export` names the quest/deed export. `barter-raw.json`,
-`travel-raw.json`, `mounts-raw.json`, `baubles-raw.json`, `milestones-raw.json` and
-`collections-raw.json` sit at the top of the data root and are passed the same
-way.
+`travel-raw.json`, `mounts-raw.json`, `baubles-raw.json`, `milestones-raw.json`,
+`npcs-raw.json` and `collections-raw.json` sit at the top of the data root and
+are passed the same way.
 
 A full run takes about 2.5 minutes and writes 45 files (~800 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
@@ -49,6 +49,7 @@ client update.
 | `instance-edges.json` | edges | `llb.catalogue.instances` | ERD, data repo |
 | `landmarks.json` | landmarks | `llb.catalogue.landmarks` | map shards, landmark pages |
 | `milestones.json` | milestones | `llb.catalogue.milestones` | map app |
+| `npcs.json` | npcs | `llb.catalogue.npcs` | quest pages, map app (planned) |
 | `effects.json` | effects | `llb.catalogue.effects` | skills, traits |
 | `skills.json` | skills | `llb.catalogue.skills` | class pages, traits |
 | `traits.json` | traits | `llb.catalogue.traits` | class pages |
@@ -69,6 +70,10 @@ client update.
 | `map-definitions.json` | maps | `exporters/export_map_definitions.py` | map app, landmarks, vendors |
 | `geo-areas.json` | areas | `exporters/export_geo_areas.py` | place resolution |
 | `manifest.json` | manifest | `llb.catalogue.all` | the data repo, the checker |
+
+`npcs.json` is first written by the catalogue stage as a name-only projection of
+`quest-giver-names.json` and then replaced by the NPC directory stage, which
+keeps every one of those names.
 
 `enums/enum-names.json`, `map-definitions.json` and `geo-areas.json` come from
 `exporters/` and are inputs to this build; they are not in the manifest, because

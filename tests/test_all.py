@@ -39,7 +39,8 @@ class StageOrderTest(unittest.TestCase):
     def test_file_stages_write_a_json_path(self):
         output = Path('/tmp/x')
         for name in ('effects', 'skills', 'traits', 'classes', 'titles', 'factions',
-                     'stats', 'mobs', 'disenchantments', 'item-sets', 'milestones'):
+                     'stats', 'mobs', 'disenchantments', 'item-sets', 'milestones',
+                     'npcs'):
             args = build.stage_args(name, output, pfade())
             self.assertIn('--output' if name not in ('traits',) else '--traits', args)
             target = args[args.index('--traits' if name == 'traits' else '--output') + 1]
@@ -87,6 +88,9 @@ class InputTest(unittest.TestCase):
         milestones_args = ' '.join(build.stage_args('milestones', Path('/out'), p))
         self.assertIn('/daten/milestones-raw.json', milestones_args)
         self.assertIn('/daten/did-positions-2026-01-02/positions.jsonl', milestones_args)
+        npc_args = ' '.join(build.stage_args('npcs', Path('/out'), p))
+        self.assertIn('/daten/npcs-raw.json', npc_args)
+        self.assertIn('/out/classes.json', npc_args)
 
 
 class CheckTest(unittest.TestCase):

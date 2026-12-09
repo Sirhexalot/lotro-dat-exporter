@@ -31,7 +31,8 @@ ENTITIES = (
     Entity('deed', 'Deed', 'eight-digit hex id',
            'A deed, including the class and race deeds.'),
     Entity('npc', 'NPC', 'eight-digit hex id',
-           'A named quest bestower from quest-giver-names.json.'),
+           'An NPC of the client NPC table with its services and placements; '
+           'a quest bestower that is not an NPC shares the id.'),
     Entity('item', 'Item', 'eight-digit hex id',
            'An item of the client item table.'),
     Entity('recipe', 'Recipe', 'eight-digit hex id',

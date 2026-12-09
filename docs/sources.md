@@ -178,6 +178,48 @@ catalogue's `giver` field. Missing ids or names do not produce an edge.
 `next_quest` produces the directed `follows` edge; `previous_quests` is its
 derived reverse and is not written as a second edge kind.
 
+## NPC directory (`npcs.json`)
+
+```sh
+python3 exporters/export_npcs.py \
+    --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
+    --inventory ../lotro-data/full-dat-en-de-fr-2026-12-08/inventory.tsv \
+    --output ../lotro-data/npcs-raw.json
+python3 -m llb.catalogue.all --output ~/.cache/llb-catalogue
+```
+
+`exporters/export_npcs.py` reads every class-1724 record and writes the fields a
+directory page needs: the localized `Name`, `OccupationTitle` and
+`NPC_ActionPicker_GreetingString`, the gender from the name tag, the
+`QuestDispenser_ActiveQuests` roles, the `Vendor_ItemList` (a JSON string in
+some records, a list in others), `Barter_ProfileArray`,
+`Travel_Stablemaster_MustBeDiscovered`, the `NPC_Is_*Banker` flags and
+`SkillTrainer_Class`.
+
+`llb.catalogue.npcs` then writes `npcs.json`, replacing the name-only projection
+of the catalogue stage:
+
+- `roles`: `quest_giver`, `vendor`, `barterer`, `stable_master`, `vault`,
+  `shared_storage`, `wardrobe`, `trainer`. A quest with a `bestow*` role wins
+  over the `npctalk`/`npccomment`/`npcitemcollection`/`detect` roles that put it
+  in `part_of`.
+- `trainer`: the class code and its DE/EN/FR class name from `classes.json`
+  (Thorin's Hall's Champion trainer is code 172).
+- `positions`: every placement from `positions.jsonl` with region, instance,
+  cell, block, map coordinates, content layer and the `area_id` from
+  `landblock-areas.json`. A position without a landblock assignment keeps no
+  `area_id`; it is not dropped.
+- Quest bestowers that are not NPCs (bulletin boards, creatures, objects) stay
+  as entries with `bestower: true` and their client `class`, so every
+  `bestowed_by` edge target has a name. They carry no `gives`: the quest-side
+  edge is the authoritative relation there.
+
+On the 08.12.2026 client: 16,919 NPCs plus 625 non-NPC bestowers, 17,181 placed,
+59,758 positions (50,827 of them in content layers) and 59,756 with an area.
+5,323 entries give quests, 1,428 are vendors, 1,098 barterers, 443 stable
+masters, 266 trainers, 29 vault-keepers, 27 offer shared storage and 27 a
+wardrobe.
+
 ## Deed requirements (`deed-requirements.json`)
 
 A class or race deed does not carry its requirement on its own record. The
