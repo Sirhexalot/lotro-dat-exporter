@@ -59,6 +59,17 @@ match the labels after unescaping. Drift: two skills the client dropped
 (1879534307, 1879534313), one newer skill (1879411297) and one German
 description updated after the lore file (`tests/test_skills.py`).
 
+## Icons (`item-icons/`)
+
+`exporters/export_item_icons.py` decodes the 32×32 surface records the
+catalogue references. It reads item icons by default; `--kind mounts` reads
+`mounts.json` instead, including the icon of each rider-size variant, so the
+website can show mount tiles from the same folder. Existing files are skipped.
+
+    python3 exporters/export_item_icons.py \
+        --items "$HOME/.cache/llb-catalogue/mounts.json" --kind mounts \
+        --output ../lotro-data/item-icons
+
 ## Classes (`classes.json`, `class-enums.json`)
 
 `export_classes.py` reads the class directory `0x7900020E` and the 12 class

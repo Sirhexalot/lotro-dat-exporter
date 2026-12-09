@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / 'exporters'))
 
-from export_item_icons import DEFAULT_CLIENT, decode_surface, icon_archives
+from export_item_icons import DEFAULT_CLIENT, decode_surface, icon_archives, load_icon_ids
 from llb.dat.archive import DatArchive
 
 ICON_ID = 1090519170
@@ -21,6 +21,19 @@ COMPANION_ZIP = Path(
 
 
 class ItemIconTest(unittest.TestCase):
+    def test_mount_catalogue_contributes_its_skill_icons(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'mounts.json'
+            path.write_text(json.dumps({'mounts': [
+                {'id': 1, 'icon': 1091564742,
+                 'variants': [{'id': 1, 'icon': 1091564742},
+                              {'id': 2, 'icon': 1091564743}]},
+                {'id': 3, 'icon': None, 'variants': []},
+            ]}), encoding='utf-8')
+            self.assertEqual(load_icon_ids(path, 'mounts'), [1091564742, 1091564743])
+
     def test_decoded_pixels_match_companion_reference(self):
         self.assert_icon_matches_companion(ICON_ID)
 

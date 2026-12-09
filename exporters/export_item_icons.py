@@ -49,15 +49,25 @@ def decode_surface(data: bytes) -> Image.Image:
     raise ValueError('unsupported LOTRO surface format %d' % image_format)
 
 
-def load_icon_ids(items_path: Path) -> list[int]:
+def load_icon_ids(items_path: Path, kind: str = 'items') -> list[int]:
     catalogue = json.loads(items_path.read_text(encoding='utf-8'))
+    if kind == 'mounts':
+        # A mount entry is one collectible with its size variants; each variant
+        # may name another skill icon, but the entry's own icon is what the
+        # collection panel shows.
+        rows = catalogue.get('mounts') or []
+        return sorted({int(icon) for entry in rows
+                       for icon in (entry.get('icon'),
+                                    *[variant.get('icon') for variant in entry.get('variants') or []])
+                       if icon})
     items = catalogue.get('items', catalogue)
     return sorted({int(item['icon']) for item in items.values()
                    if isinstance(item, dict) and item.get('icon')})
 
 
-def export(client: Path, items_path: Path, output: Path, limit: int | None = None) -> int:
-    ids = load_icon_ids(items_path)
+def export(client: Path, items_path: Path, output: Path, limit: int | None = None,
+           kind: str = 'items') -> int:
+    ids = load_icon_ids(items_path, kind)
     if limit is not None:
         ids = ids[:limit]
     output.mkdir(parents=True, exist_ok=True)
@@ -105,11 +115,13 @@ def main() -> int:
     parser.add_argument('--client', type=Path, default=DEFAULT_CLIENT)
     parser.add_argument('--items', type=Path, default=DEFAULT_ITEMS)
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument('--kind', choices=('items', 'mounts'), default='items',
+                        help='which catalogue file --items names')
     parser.add_argument('--limit', type=int, help='export only the first N distinct icon IDs')
     args = parser.parse_args()
     if args.limit is not None and args.limit < 0:
         parser.error('--limit must be non-negative')
-    export(args.client, args.items, args.output, args.limit)
+    export(args.client, args.items, args.output, args.limit, args.kind)
     return 0
 
 

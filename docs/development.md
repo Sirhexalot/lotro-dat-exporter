@@ -58,6 +58,7 @@ column: [`sources.md`](sources.md).
 | `exporters/export_deed_requirements.py` | `deed-requirements.json` | class and race requirements of deeds, from the client's own directories |
 | `exporters/export_milestones.py` | `milestones.json` (via `catalogue/milestones.py`) | milestone and hunter camp site names, placements, content layers and area IDs |
 | `exporters/export_npcs.py` | `npcs.json` (via `catalogue/npcs.py`) | every NPC with services, quests, placements and area IDs |
+| `exporters/export_item_icons.py` | `../lotro-data/item-icons/*.png` | decoded 32×32 icons for items; `--kind mounts` adds the mount skill icons |
 
 ### Items
 
