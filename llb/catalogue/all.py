@@ -90,7 +90,7 @@ STAGES = (
     'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'landmarks', 'mobs', 'disenchantments',
-    'mounts', 'tasks',
+    'mounts', 'baubles', 'tasks', 'collections',
 )
 
 
@@ -158,6 +158,13 @@ def stage_args(name, output, pfade):
     if name == 'mounts':
         return ['llb.catalogue.mounts', '--source', str(data / 'mounts-raw.json'),
                 '--output', str(output / 'mounts.json')]
+    if name == 'baubles':
+        return ['llb.catalogue.baubles', '--source', str(data / 'baubles-raw.json'),
+                '--output', str(output / 'baubles.json')]
+    if name == 'collections':
+        return ['llb.catalogue.collections', '--source', str(data / 'collections-raw.json'),
+                '--titles', str(data / 'titles-raw.json'),
+                '--output', str(output / 'collections.json')]
     if name == 'tasks':
         return ['llb.catalogue.tasks',
                 '--export', str(pfade['export']),

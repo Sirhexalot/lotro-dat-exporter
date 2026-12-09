@@ -104,6 +104,8 @@ no exporter of its own.
 | `exporters/export_classes.py` | `classes.json`, `class-enums.json` (via `catalogue/classes.py`) | the 12 classes and the derived armour/weapon/damage enums |
 | `exporters/export_skills.py` | `skills.json` (via `catalogue/skills.py`) | skills, mounts, pets and travel skills |
 | `exporters/export_mounts.py` | `mounts.json` (via `catalogue/mounts.py`) | the mount directory with one entry per collectible mount |
+| `exporters/export_baubles.py` | `baubles.json` (via `catalogue/baubles.py`) | the bauble directory with one entry per panel bauble |
+| `exporters/export_collections.py` | `collections.json` (via `catalogue/collections.py`) | the Collections panel's title sets |
 | `exporters/export_skill_effects.py` | `skill-effects.json` | names of the effects a skill applies |
 | `exporters/export_traits.py` | `traits.json`, `trait-trees.json` (via `catalogue/traits.py`) | traits, trait trees and their progressions |
 | `exporters/export_effects.py` | `effects.json` (via `catalogue/effects.py`) | the effect records item sets and traits reference |

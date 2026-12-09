@@ -45,6 +45,8 @@ GROUPS = {
               'disenchantments.json', 'titles.json', 'virtues.json'],
     'mounts': ['mounts.json'],
     'tasks': ['tasks.json'],
+    'baubles': ['baubles.json'],
+    'collections': ['collections.json'],
 }
 
 

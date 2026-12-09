@@ -1035,3 +1035,52 @@ view, and nothing that counts, lists or maps quests changes.
   and failure).
 - 549 tasks name exactly one hand-in item, two name none; the usual number is 10.
   539 name a faction, nearly all at tier 2. 548 have no repeat limit.
+
+## Baubles (`baubles.json`)
+
+`exporters/export_baubles.py` reads the bauble directory. Falcon's Red Book
+cites `7006CBA0` for it; in this client that record is a mob ("Gorthorog
+Berserker"), and the directory with `Bauble_SkillList` sits at `7006CB0A`
+(class 5734). 98 entries on the 08.12.2026 client. `llb.catalogue.baubles`
+publishes one entry per bauble.
+
+- A bauble is the third family of the Collections panel next to mounts and the
+  title sets: fireworks, candles, placeable decorations, garden plots, sounds.
+  All are class-827 skills filed under skill category 166 ("Standard Baubles");
+  the panel membership comes from the directory, not the category.
+- The client knows two more category-166 skills that no directory lists
+  ("Foe-shot Fireworks", "Blue Fireworks", one with a nonsense source line).
+  They are placeholders and stay out.
+- Unlike a mount, a bauble has one record: no size pair, no
+  `Skill_MountRacialConversionAnalog`. Fields: `name`, `description`, `source`
+  (DE/EN/FR), `hidden`, `store`, `icon`.
+- The source line is left out where it only repeats the description ("Places a
+  blue dwarf-candle."), as the panel does. The sandstorm's source starts with
+  the description and then names the vendor and reputation tier; it stays.
+- On this client every panel bauble is visible (the one hidden entry was one of
+  the two placeholders) and six are sold in the store.
+
+## Collections (`collections.json`)
+
+`exporters/export_collections.py` reads record `700400A9` (class 3994), the
+directory whose `CollectionControl_CollectionList` names every set in the game's
+Collections panel, and the class-3996 records behind it. 29 sets on the
+08.12.2026 client, 22 for mounts and 7 for pets, 131 pieces in total.
+`llb.catalogue.collections` publishes one entry per set.
+
+- A set bundles mounts or pets; collecting every piece earns its title. The
+  pieces are mount or pet skill ids, the same ids the mount catalogue's
+  variants carry, so a consumer joins them directly.
+- `titles` renders the reward's client template (`Collection_TreasureDID` →
+  class-1406 QuestTreasure → `QuestTreasure_FixedTitleArray` → title record)
+  the same way the title catalogue does: "Spring in His / Her step",
+  "Freund / Freundin düsterer Kumpanen". Two sets ("Festliche Rösser 2015")
+  grant no title.
+- The client files the two rider sizes as two sets with the same name — eleven
+  pairs, once for hobbit/dwarf, once for man/elf/beorning/high-elf
+  (`Usage_RequiredRaces` as the race keys `races`). The race codes are the
+  races export's (81 hobbit, 73 dwarf, 23 man, 65 elf, 114 beorning, 117
+  high-elf).
+- The title records are not part of this export; the catalogue stage joins
+  `titles-raw.json` for their names, like `tasks.json` joins items and
+  factions.

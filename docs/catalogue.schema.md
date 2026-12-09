@@ -48,6 +48,8 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **Virtues:** `virtues.json` (20 records: id and name, the `grants` targets)
 - **Mounts:** `mounts.json` (one entry per collectible mount, its size variants)
 - **Tasks:** `tasks.json` (the task-board quests with hand-in item and faction)
+- **Baubles:** `baubles.json` (one entry per panel bauble: fireworks, decorations)
+- **Collections:** `collections.json` (the panel's title sets with pieces and races)
 - **Quest metadata:** `quest-giver-names.json`, `deed-requirements.json`
 
 The detailed sections below cover the core quest/deed catalogue and the
