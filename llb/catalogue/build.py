@@ -40,6 +40,21 @@ HIDDEN_CATEGORIES = {'Test', 'Level Up'}
 DETAIL_BLOCK = 1000
 
 
+def pick_text(texts, locale):
+    """The best available text for one locale.
+
+    The client can ship content untranslated: the German slot then carries the
+    English text and the English and French slots are empty (the festival content
+    of 09.12.2026 is such a case). Fall back across the languages instead of
+    showing the record id as a name; the game has no other text either.
+    """
+    for key in (locale, 'en', 'de', 'fr'):
+        value = (texts or {}).get(key)
+        if value:
+            return value
+    return ''
+
+
 def is_placeholder(titles):
     """A developer placeholder: "DNT" (do not translate) as a word, or "HIDING
     CONTENT", in any language's title. Takes one title or a dict of them."""
@@ -863,7 +878,7 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         for objective in entry.get('objectives') or []:
             narrative, goals = [], []
             description = (objective.get('Quest_ObjectiveDescription') or {}).get('texts') or {}
-            line = clean(description.get(locale) or description.get('en'))
+            line = clean(pick_text(description, locale))
             if line:
                 if locale != 'en' and not description.get(locale):
                     fallback[kind] += 1
@@ -889,7 +904,7 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                     texts = (event.get('QuestEvent_ProgressOverride') or
                              event.get('QuestEvent_BillboardProgressOverride') or {}).get('texts') or {}
                     english = clean(texts.get('en'))
-                    text = clean(texts.get(locale) or texts.get('en'))
+                    text = clean(pick_text(texts, locale))
                     if not text or (english or text) in seen_goals:
                         continue
                     seen_goals.add(english or text)
@@ -968,7 +983,7 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             quest_point[ident] = {key: first[key] for key in ('gm', 'lat', 'lon', 'map') if key in first}
 
         title = ((entry.get('title') or {}).get('texts') or {})
-        name = clean(title.get(locale) or title.get('en'))
+        name = clean(pick_text(title, locale))
         if not name:
             name = ident
         elif locale != 'en' and not title.get(locale):
@@ -982,7 +997,7 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         # The core holds what tree, search, filters and counters need, plus the first
         # objective (the quest giver's map button). Description, steps and all
         # objectives live in a detail block and are imported when an entry is opened.
-        text = clean(description.get(locale) or description.get('en'))
+        text = clean(pick_text(description, locale))
         thematic = is_story or category_en in CLASS_CATEGORIES or category_en in ORIGIN_CATEGORIES
         if kind == 'quests' and (thematic or not zone or zone not in region_of):
             path = thematic_path(category_en, category_loc, code, is_story, path)
@@ -1167,7 +1182,8 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                     npc = giver_of.get(record['id'])
                     if npc:
                         names = npc_names[npc]
-                        giver = names.get(locale) or names.get('en')
+                        giver = (names.get(locale) or names.get('en')
+                                 or names.get('de') or names.get('fr'))
                         if giver:
                             record['g'] = giver
                             stats['quests_with_giver'] += 1

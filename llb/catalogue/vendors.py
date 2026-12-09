@@ -45,6 +45,7 @@ from . import barter as barter_source
 from . import places as place_resolution
 from .edges import vocabulary
 from .game_maps import DEFAULT_LORE, GameMaps
+from .names import clean_name
 from .places import DEFAULT_LANDBLOCKS_REPO
 from .. import __version__
 
@@ -307,7 +308,8 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
             'id': ident,
             'name': vendor.get('n') or {},
             'type': 'both' if ident in barterers else 'vendor',
-            'title': {language: (texts or {}).get(language, '') for language in LANGUAGES},
+            'title': {language: clean_name((texts or {}).get(language, ''), language)
+                      for language in LANGUAGES},
             'places': place_rows(ident),
             'stock': stock.get(ident) or [],
         }
