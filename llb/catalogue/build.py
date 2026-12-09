@@ -222,7 +222,7 @@ def reward_entries(props, rewards, locale):
         record = items.get(ident)
         if not record:
             return None
-        name = reward_text(record.get('n', {}).get(locale, record.get('n', {}).get('en')))
+        name = reward_text(pick_text(record.get('n') or {}, locale))
         if not name:
             return None
         entry = [kind, name]
@@ -246,7 +246,7 @@ def reward_entries(props, rewards, locale):
     virtues = rewards.get('virtues') or {}
     for ident, _ in table.get('virtues', []):
         record = virtues.get(str(ident))
-        name = reward_text((record or {}).get('n', {}).get(locale, (record or {}).get('n', {}).get('en')))
+        name = reward_text(pick_text((record or {}).get('n') or {}, locale))
         if name:
             entries.append(['v', name, str(ident)])
     for key, kind in (('titles', 't'), ('traits', 'tr'), ('emotes', 'e')):
@@ -255,7 +255,7 @@ def reward_entries(props, rewards, locale):
             if not isinstance(ident, str):
                 continue
             record = pool.get(ident)
-            name = (record or {}).get('n', {}).get(locale, (record or {}).get('n', {}).get('en'))
+            name = pick_text((record or {}).get('n') or {}, locale)
             name = title_text(name) if kind == 't' else reward_text(name)
             if name:
                 entries.append([kind, name, ident])
