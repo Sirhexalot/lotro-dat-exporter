@@ -42,7 +42,7 @@ GROUPS = {
     'classes': ['classes.json', 'class-enums.json', 'skills.json', 'effects.json',
                 'traits.json', 'trait-trees.json', 'races.json', 'professions.json'],
     'world': ['factions.json', 'travel.json', 'stats.json', 'mobs.json',
-              'disenchantments.json', 'titles.json', 'virtues.json'],
+              'disenchantments.json', 'titles.json', 'virtues.json', 'milestones.json'],
     'mounts': ['mounts.json'],
     'tasks': ['tasks.json'],
     'baubles': ['baubles.json'],

@@ -56,6 +56,7 @@ column: [`sources.md`](sources.md).
 | `exporters/export_rewards.py` | `rewards.json` | what quests and deeds grant: items, titles, virtues, traits, emotes |
 | `exporters/export_quest_givers.py` | `quest-giver-names.json` | name, class, occupation and gender of every quest bestower |
 | `exporters/export_deed_requirements.py` | `deed-requirements.json` | class and race requirements of deeds, from the client's own directories |
+| `exporters/export_milestones.py` | `milestones.json` (via `catalogue/milestones.py`) | milestone and hunter camp site names, placements, content layers and area IDs |
 
 ### Items
 

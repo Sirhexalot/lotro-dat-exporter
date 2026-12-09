@@ -350,6 +350,30 @@ Ported from the website's `tools/build_landmarken.py`, with the same rules:
 2,809 landmarks, 2,505 with a map, 1,874 with a target, 48 without a place;
 every field equals the website's build (`tests/test_landmarks.py`).
 
+## Milestones and hunter camp sites (`milestones.json`)
+
+```sh
+python3 exporters/export_milestones.py \
+    --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
+    --inventory ../lotro-data/full-dat-en-de-fr-2026-12-08/inventory.tsv \
+    --output ../lotro-data/milestones-raw.json
+python3 -m llb.catalogue.all --output ~/.cache/llb-catalogue
+```
+
+Class 804 holds both kinds. The catalogue keeps one entry per game ID with its
+DE/EN/FR name and the original `Milestone_TravelLink`: `3` is a `milestone`,
+`12` is a `camp_site`, and other values remain `unknown`.
+
+The positions come from `export_positions.py` and retain the world region,
+instance, cell, map coordinates and content layer (`0` means world). Identical
+coordinates in different layers remain separate. `landblock-areas.json` gives the
+area ID where the client has a block assignment; unmapped positions are retained
+without an `area_id`. Generate the inventory, positions and landblocks from the
+same client version.
+
+On the 08.12.2026 client, 18 IDs give 351 milestone and 129 camp site positions,
+including 92 layer-specific positions.
+
 ## Geo areas (`geo-areas.json`)
 
 The client's area records carry the whole hierarchy: regions (class 180,
