@@ -875,6 +875,7 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             path = added[ident]
 
         steps = []
+        monsters, completes = [], []
         for objective in entry.get('objectives') or []:
             narrative, goals = [], []
             description = (objective.get('Quest_ObjectiveDescription') or {}).get('texts') or {}
@@ -893,6 +894,25 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             conditions = []
             for group in objective.get('Quest_CompletionConditionArray') or []:
                 conditions.extend(group if isinstance(group, list) else [group])
+
+            # Targets of this objective for the edge projection: a creature it
+            # names (`QuestEvent_MonsterDID`) and a quest it wants completed
+            # (`QuestEvent_QuestComplete`). Both are read from every event kind,
+            # not only from the defeat event, and keep the objective index so an
+            # edge can say which objective it comes from.
+            step_id = objective.get('Quest_ObjectiveIndex', '')
+            step_key = int(step_id) if str(step_id).isdigit() else str(step_id)
+
+            def collect_targets(event, step_key=step_key):
+                creature = event.get('QuestEvent_MonsterDID')
+                if isinstance(creature, int) and creature > 0:
+                    monsters.append((step_key, '%08X' % (creature & 0xffffffff)))
+                done = event.get('QuestEvent_QuestComplete')
+                if isinstance(done, int) and done > 0:
+                    completes.append((step_key, '%08X' % (done & 0xffffffff)))
+
+            for condition in conditions:
+                walk_events(condition, collect_targets)
 
             for position, condition in enumerate(conditions):
                 found = []
@@ -1003,6 +1023,15 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             path = thematic_path(category_en, category_loc, code, is_story, path)
         core = {'id': ident, 'name': name,
                 'l': level if level is not None else '', 'p': path}
+        # wg: a warband is no object of the client data — no property, quest arc
+        # or map-note type names one. The English title prefix is the only marker
+        # there is, so it stays a candidate hint with its evidence and never
+        # becomes a group id or a membership claim.
+        english_title = clean(title.get('en')) or ''
+        if kind == 'quests' and re.match(r'^Warband( II)?:', english_title):
+            core['wg'] = 'Warband'
+        elif kind == 'deeds' and re.match(r'^Warbands( II)?:', english_title):
+            core['wg'] = 'Warbands'
         if kind == 'quests':
             core.update(quest_flags(props))
         if kind == 'deeds' and ident in replaced:
@@ -1010,6 +1039,15 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         if monster_play:
             core['mp'] = 1
         detail = {'d': text, 's': steps, 't': targets}
+        if monsters or completes:
+            # Kept as [objective index, id] rows: the edge projection turns them
+            # into `targets` (quest/deed -> mob) and `counts` (deed -> quest).
+            # Deeds are written from `core`, quests from their detail container.
+            holder = core if kind == 'deeds' else detail
+            if monsters:
+                holder['mo'] = sorted(set(monsters), key=lambda row: (str(row[0]), row[1]))
+            if completes:
+                holder['cq'] = sorted(set(completes), key=lambda row: (str(row[0]), row[1]))
         granted = reward_entries(props, rewards, locale)
         if granted:
             if hidden_reason is None:

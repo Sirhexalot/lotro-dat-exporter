@@ -33,6 +33,9 @@ ENTITIES = (
     Entity('npc', 'NPC', 'eight-digit hex id',
            'An NPC of the client NPC table with its services and placements; '
            'a quest bestower that is not an NPC shares the id.'),
+    Entity('mob', 'Mob', 'eight-digit hex id',
+           'A creature template of the client mob class; a quest or deed names '
+           'it as a target. The name lives in `mobs.json`.'),
     Entity('item', 'Item', 'eight-digit hex id',
            'An item of the client item table.'),
     Entity('recipe', 'Recipe', 'eight-digit hex id',
@@ -157,6 +160,18 @@ EDGE_KINDS = (
     EdgeKind('requires_level', ('item',), ('level',), (),
              'item-edges.json',
              'the item export\'s minimum level (`ml`)'),
+    EdgeKind('targets', ('quest', 'deed'), ('mob',), ('objective',),
+             'edges-<language>.json',
+             'quest/deed objective events (`QuestEvent_MonsterDID`); every event '
+             'kind that names a creature counts, not only the defeat event',
+             'One edge per (entry, creature); the objective index comes from the '
+             'first objective that names it.'),
+    EdgeKind('counts', ('deed',), ('quest', 'deed'), ('objective',),
+             'edges-<language>.json',
+             'deed objective events (`QuestEvent_QuestComplete`)',
+             'The deed is advanced by completing the named quest or deed; it does '
+             'not gate it. The target type comes from the catalogue ids, because '
+             'quests and deeds share one id space.'),
 )
 EDGE_KIND_BY_NAME = {kind.name: kind for kind in EDGE_KINDS}
 

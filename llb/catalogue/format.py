@@ -158,6 +158,10 @@ def entry_to_json(core, kind, hidden_reason=None):
             {'target': {'type': row['type'], 'id': row['id']},
              'attributes': row['attributes']}
             for row in core['rq']]
+    if 'wg' in core:
+        # Candidate hint, not a membership: the English title prefix the entry
+        # carries. A warband has no id of its own in the client data.
+        out['warband_candidate'] = core['wg']
     if 'x' in core:
         out['session_play'] = True
     if 'ex' in core:
@@ -187,6 +191,12 @@ def detail_to_json(core, detail, kind):
         out['hunting_hints'] = [point_to_json(point) for point in merged['h']]
     if 'hz' in merged:
         out['quest_hints'] = [point_to_json(point) for point in merged['hz']]
+    if merged.get('mo'):
+        # Creature targets per objective: [objective index, creature id].
+        out['monsters'] = [list(row) for row in merged['mo']]
+    if merged.get('cq'):
+        # Quests this deed wants completed: [objective index, quest id].
+        out['completes'] = [list(row) for row in merged['cq']]
     return out
 
 
@@ -250,6 +260,7 @@ def write_edges(directory, records, details, giver_ids=None):
     """
     directory = Path(directory)
     npcs = _load_npcs(directory)
+    mobs = _load_mobs(directory)
     giver_ids = giver_ids or {}
     for locale in LOCALES:
         rows = []
@@ -321,6 +332,38 @@ def write_edges(directory, records, details, giver_ids=None):
                             'kind': 'detects',
                             'attributes': {'condition': int(position)},
                             'source': 's'})
+                for row in detail.get('monsters') or []:
+                    # A creature the entry names as a target. Emitted for every
+                    # event kind, not only the defeat event; the objective index
+                    # is the first one that names it.
+                    mob = str(row[1]).upper()
+                    if mobs is not None and mob not in mobs:
+                        # The entry names a creature the mob table does not
+                        # hold: report the gap instead of a dangling edge.
+                        unresolved.add(mob)
+                        continue
+                    rows.append({
+                        'from': source,
+                        'to': {'type': 'mob', 'id': mob},
+                        'kind': 'targets',
+                        'attributes': {'objective': row[0]},
+                        'source': 'Quest_CompletionConditionArray/QuestEvent_MonsterDID'})
+                for row in detail.get('completes') or []:
+                    # The deed is advanced by completing this quest or deed. It
+                    # is not a prerequisite, so it stays its own kind. Quests and
+                    # deeds share one id space; the target decides the type.
+                    target = str(row[1]).upper()
+                    target_type = ('deed' if target in deed_ids else
+                                   'quest' if target in quest_ids else None)
+                    if target_type is None:
+                        unresolved.add(target)
+                        continue
+                    rows.append({
+                        'from': source,
+                        'to': {'type': target_type, 'id': target},
+                        'kind': 'counts',
+                        'attributes': {'objective': row[0]},
+                        'source': 'Quest_CompletionConditionArray/QuestEvent_QuestComplete'})
                 for part in entry['path']:
                     level = part['key'].split(':', 1)[0]
                     if level not in ('region', 'zone', 'area'):
@@ -340,8 +383,9 @@ def write_edges(directory, records, details, giver_ids=None):
             'edges': rows,
         }
         if unresolved:
-            # Prerequisite targets the catalogue does not hold. Kept visible so
-            # a consumer can report the gap instead of a silent drop.
+            # Targets the catalogue does not hold: a prerequisite or counted
+            # quest without a record, or a creature the mob table lacks. Kept
+            # visible so a consumer can report the gap instead of a silent drop.
             payload['unresolved'] = sorted(unresolved)
         write_json(directory / ('edges-%s.json' % locale), payload)
 
@@ -353,6 +397,20 @@ def _load_npcs(directory):
         return set()
     data = json.loads(path.read_text(encoding='utf-8'))
     return set(data.get('npcs') or {})
+
+
+def _load_mobs(directory):
+    """Ids of the neutral mob file, or None when that stage did not run.
+
+    `mobs` is a later catalogue stage than this projection, so the file may be
+    absent (a `--only catalogue` run). Then every named creature is written and
+    nothing is reported: without the table there is nothing to check against.
+    """
+    path = Path(directory) / 'mobs.json'
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding='utf-8'))
+    return set(data.get('mobs') or {})
 
 
 def write_npcs(directory, source_path):

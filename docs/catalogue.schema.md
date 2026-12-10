@@ -63,17 +63,26 @@ Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
 `repeatable`, `daily_reset`, `time_limit`, `fellowship`, `instance`,
 `lotro_points`, `reputation` (`faction_id`, `tier`), `giver`,
 `requires_quests`, `requires_any`, `min_level`, `requires_other`,
-`requirements`, `session_play`, `mutually_exclusive`.
+`requirements`, `session_play`, `mutually_exclusive`, `warband_candidate`.
 Quest-only Boolean fields `shareable` and `raid` are present on quest records.
 `shareable` is true by default and false only when `Quest_IsShareable` is
 explicitly `0`; `raid` is true only when `Quest_IsRaidQuest` is `1`.
+
+`warband_candidate` is a hint, not a membership: the English title prefix that
+marks a warband entry (`Warband` for a quest, `Warbands` for a deed). The client
+data has no warband object — no property, quest arc or map-note type names one —
+so this field only says "the entry is called that in English" and never carries
+a group id. The relations a warband page needs are the `targets` and `counts`
+edges; an entry without a `counts` edge simply has no evidenced deed.
 
 Deeds: the same core without quest-only fields, plus `replaced_by`.
 
 Details: `description`, `steps` (`index`, `text`, `goals`: `text`,
 `condition`, `count`), `targets` / `hunting_hints` / `quest_hints`
 (`map_id`, `moormap`, `latitude`, `longitude`, `step`; hunting hints also carry
-`did`, `territory`, `species`, `source`), `rewards` (`kind`, `name`, `quality`,
+`did`, `territory`, `species`, `source`), `monsters` and `completes`
+(`[objective index, id]` rows that the `targets` and `counts` edges are built
+from), `rewards` (`kind`, `name`, `quality`,
 `level`, `count`, `bound`, `item_id`).
 
 Positions keep the key order of the game data; the Lua writer depends on it for
@@ -230,10 +239,10 @@ Closed vocabulary and entity directory: `llb/catalogue/edges.py`.
 
 `prerequisite`, `reward`, `grants`, `bestowed_by`, `follows`, `ingredient`, `result`, `member_of`,
 `sold_by`, `bartered_for`, `dropped_in`, `detects`, `located_in`, `part_of`,
-`same_as`, `requires_class`, `requires_level`, `requires`.
+`same_as`, `requires_class`, `requires_level`, `requires`, `targets`, `counts`.
 
 One direction only; the inverse is derived. Every edge names its `source`
-field. Eighteen kinds are emitted. These stages
+field. Twenty kinds are emitted. These stages
 write their respective edge files:
 
 | kind | from | to | source | attributes |
@@ -245,6 +254,8 @@ write their respective edge files:
 | `follows` | quest | quest | `nq` (`Quest_NextQuest`) | — |
 | `detects` | quest, deed | landmark | `s` | `condition` |
 | `located_in` | quest, deed | area | `p` | `level`: `region` / `zone` / `area` |
+| `targets` | quest, deed | mob | `Quest_CompletionConditionArray/QuestEvent_MonsterDID` | `objective` |
+| `counts` | deed | quest, deed | `Quest_CompletionConditionArray/QuestEvent_QuestComplete` | `objective` |
 | `requires` | quest, deed | race, faction, profession, trait, effect, rank, level, world_event | `DefaultPermissionBlobStruct` | `kind`; optional `operator`, `tier`, `proficiency`, `conditions` |
 
 The item, recipe and vendor stages write `item-edges.json`,
@@ -270,10 +281,26 @@ The comparison with LOTRO Companion's model — which relations it has that we d
 not emit, and which are ours alone — is in [`relation-gap.md`](relation-gap.md).
 
 Quests and deeds share one id space, so a prerequisite edge names its target
-type from the target's own record, never from the source. A requirement that
-points at an id the catalogue does not hold is not written as an edge; the id
-is listed once in the file's `unresolved` array (today one id, `70000D8B`,
-asked for by five quests).
+type from the target's own record, never from the source. A target that points
+at an id the catalogue does not hold is not written as an edge; the id is
+listed once in the file's `unresolved` array (today 26 ids: a prerequisite
+quest, counted entries and creatures the mob table lacks).
+
+`targets` and `counts` come from the objectives, not from a title or a name:
+`targets` is a creature the entry names (`QuestEvent_MonsterDID`) and is
+emitted for every event kind that carries one, not only the defeat event.
+`counts` is a quest or deed the entry wants completed
+(`QuestEvent_QuestComplete`), so it says "this deed is advanced by that entry"
+and is never read as a prerequisite. Both keep the objective index as
+`objective`, are deduplicated per pair (the first objective that names the
+target wins), and are written for visible entries only. Their targets resolve
+the same way as a prerequisite: a counted id in neither set, or a creature the
+`mobs.json` stage does not hold, goes to `unresolved` instead of a dangling
+edge.
+
+The `mob` entity is new here: `mobs.json` has carried the creature records all
+along, but no edge kind pointed at them before. A consumer that shows a creature
+name reads it from `mobs.json` by id; the edge itself carries no name.
 
 ## CLI
 

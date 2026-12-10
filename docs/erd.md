@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 18 of 18 edge kinds are emitted, with 2.182.567 edges in total (English file).
+- 20 of 20 edge kinds are emitted, with 2.196.976 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -21,53 +21,57 @@ in the build has at least one edge of that kind.
 
 ```mermaid
 erDiagram
-    QUEST }o--}o QUEST : "prerequisite 7.980"
-    QUEST }o--}o DEED : "prerequisite 7.980"
-    DEED o|--o| QUEST : "prerequisite 7.980"
-    DEED o|--o| DEED : "prerequisite 7.980"
-    QUEST }|--}o RACE : "requires 4.598"
-    QUEST }|--o| FACTION : "requires 4.598"
-    QUEST }|--o| PROFESSION : "requires 4.598"
-    QUEST }o--}o TRAIT : "requires 4.598"
-    QUEST ||--o| EFFECT : "requires 4.598"
-    QUEST }|--o| RANK : "requires 4.598"
-    QUEST }o--o| LEVEL : "requires 4.598"
-    QUEST }o--}o WORLD_EVENT : "requires 4.598"
-    DEED }o--o| RACE : "requires 4.598"
-    DEED o|--o| FACTION : "requires 4.598"
-    DEED o|--o| PROFESSION : "requires 4.598"
-    DEED }o--}o TRAIT : "requires 4.598"
-    DEED o|--o| EFFECT : "requires 4.598"
-    DEED o|--o| RANK : "requires 4.598"
-    DEED }o--o| LEVEL : "requires 4.598"
-    DEED }o--}o WORLD_EVENT : "requires 4.598"
-    QUEST }o--}o ITEM : "reward 23.205"
-    DEED }o--}o ITEM : "reward 23.205"
-    QUEST }o--}o TITLE : "grants 3.450"
-    QUEST o|--o| VIRTUE : "grants 3.450"
-    QUEST }o--}o TRAIT : "grants 3.450"
-    QUEST o|--o| EMOTE : "grants 3.450"
-    DEED }o--o| TITLE : "grants 3.450"
-    DEED }|--}o VIRTUE : "grants 3.450"
-    DEED }o--o| TRAIT : "grants 3.450"
-    DEED o|--o| EMOTE : "grants 3.450"
-    QUEST }|--o| NPC : "bestowed_by 10.498"
-    DEED o|--o| NPC : "bestowed_by 10.498"
-    QUEST }o--o| QUEST : "follows 3.417"
+    QUEST }o--}o QUEST : "prerequisite 7.987"
+    QUEST }o--}o DEED : "prerequisite 7.987"
+    DEED o|--o| QUEST : "prerequisite 7.987"
+    DEED o|--o| DEED : "prerequisite 7.987"
+    QUEST }|--}o RACE : "requires 4.610"
+    QUEST }|--o| FACTION : "requires 4.610"
+    QUEST }|--o| PROFESSION : "requires 4.610"
+    QUEST }o--}o TRAIT : "requires 4.610"
+    QUEST ||--o| EFFECT : "requires 4.610"
+    QUEST }|--o| RANK : "requires 4.610"
+    QUEST }o--o| LEVEL : "requires 4.610"
+    QUEST }o--}o WORLD_EVENT : "requires 4.610"
+    DEED }o--o| RACE : "requires 4.610"
+    DEED o|--o| FACTION : "requires 4.610"
+    DEED o|--o| PROFESSION : "requires 4.610"
+    DEED }o--}o TRAIT : "requires 4.610"
+    DEED o|--o| EFFECT : "requires 4.610"
+    DEED o|--o| RANK : "requires 4.610"
+    DEED }o--o| LEVEL : "requires 4.610"
+    DEED }o--}o WORLD_EVENT : "requires 4.610"
+    QUEST }o--}o ITEM : "reward 23.214"
+    DEED }o--}o ITEM : "reward 23.214"
+    QUEST }o--}o TITLE : "grants 3.459"
+    QUEST o|--o| VIRTUE : "grants 3.459"
+    QUEST }o--}o TRAIT : "grants 3.459"
+    QUEST o|--o| EMOTE : "grants 3.459"
+    DEED }o--o| TITLE : "grants 3.459"
+    DEED }|--}o VIRTUE : "grants 3.459"
+    DEED }o--o| TRAIT : "grants 3.459"
+    DEED o|--o| EMOTE : "grants 3.459"
+    QUEST }|--o| NPC : "bestowed_by 11.530"
+    DEED o|--o| NPC : "bestowed_by 11.530"
+    QUEST }o--o| QUEST : "follows 3.424"
     RECIPE }o--}| ITEM : "ingredient 29.038"
     RECIPE }o--}| ITEM : "result 12.491"
     ITEM }|--o| SET : "member_of 11.159"
-    ITEM }o--}o VENDOR : "sold_by 91.818"
+    ITEM }o--}o VENDOR : "sold_by 91.820"
     ITEM }o--}o VENDOR : "bartered_for 103.111"
     ITEM }|--}o CONTAINER : "dropped_in 1.601.101"
     QUEST }o--}o LANDMARK : "detects 2.430"
     DEED }o--}o LANDMARK : "detects 2.430"
-    QUEST }o--}o AREA : "located_in 33.433"
-    DEED }o--}o AREA : "located_in 33.433"
+    QUEST }o--}o AREA : "located_in 33.579"
+    DEED }o--}o AREA : "located_in 33.579"
     INSTANCE }|--|| CLUSTER : "part_of 166"
-    ITEM }o--o| ITEM : "same_as 62.447"
+    ITEM }o--o| ITEM : "same_as 62.451"
     ITEM }|--}o CLASS : "requires_class 32.522"
-    ITEM }o--o| LEVEL : "requires_level 149.703"
+    ITEM }o--o| LEVEL : "requires_level 149.765"
+    QUEST }o--}o MOB : "targets 3.480"
+    DEED }o--}o MOB : "targets 3.480"
+    DEED }o--}o QUEST : "counts 9.639"
+    DEED }o--}o DEED : "counts 9.639"
 ```
 
 ## Edge kinds
@@ -92,6 +96,8 @@ erDiagram
 | `same_as` | `item` | `item` | — | `item-edges.json` | identical name in DE/EN/FR plus category and slot |
 | `requires_class` | `item` | `class` | — | `item-edges.json` | the item export's class binding (`rc`) |
 | `requires_level` | `item` | `level` | — | `item-edges.json` | the item export's minimum level (`ml`) |
+| `targets` | `quest`, `deed` | `mob` | `objective` | `edges-<language>.json` | quest/deed objective events (`QuestEvent_MonsterDID`); every event kind that names a creature counts, not only the defeat event |
+| `counts` | `deed` | `quest`, `deed` | `objective` | `edges-<language>.json` | deed objective events (`QuestEvent_QuestComplete`) |
 
 ## Entities
 
@@ -101,25 +107,26 @@ edges name. A dash means neither source knows the type.
 
 | Entity | Identifier in the data | Count | Meaning |
 |---|---|---|---|
-| `quest` | eight-digit hex id | 15.692 | A quest or epic book chapter of the client quest table. |
-| `deed` | eight-digit hex id | 5.535 | A deed, including the class and race deeds. |
-| `npc` | eight-digit hex id | 17.544 | An NPC of the client NPC table with its services and placements; a quest bestower that is not an NPC shares the id. |
-| `item` | eight-digit hex id | 152.196 | An item of the client item table. |
+| `quest` | eight-digit hex id | 15.702 | A quest or epic book chapter of the client quest table. |
+| `deed` | eight-digit hex id | 5.536 | A deed, including the class and race deeds. |
+| `npc` | eight-digit hex id | 17.560 | An NPC of the client NPC table with its services and placements; a quest bestower that is not an NPC shares the id. |
+| `mob` | eight-digit hex id | 3.091 | A creature template of the client mob class; a quest or deed names it as a target. The name lives in `mobs.json`. |
+| `item` | eight-digit hex id | 152.259 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.930 | A crafting recipe of the client recipe table. |
 | `area` | key of the area tree, e.g. `zone:The Shire` | 218 | Region, landscape or sub-area; the tree names the parents. |
 | `class` | client class key, e.g. `Hunter` | 19 | A playable class or a monster-player class; the trait tree and the item binding use it. |
 | `level` | decimal number as text | 168 | A character level. Not an object of its own; it groups what a level requires. |
 | `set` | set id from the item export | 2.223 | An armour or jewellery set the items name as their set. |
 | `vendor` | eight-digit hex id | 2.293 | A vendor or barterer; the NPC and barter records share the id. |
-| `title` | eight-digit hex id | 2.540 | A character title granted by a quest or deed. |
+| `title` | eight-digit hex id | 2.541 | A character title granted by a quest or deed. |
 | `virtue` | decimal client id | 20 | A virtue granted by a quest or deed. |
-| `trait` | eight-digit hex id | 206 | A class or racial trait granted by a quest or deed. |
+| `trait` | eight-digit hex id | 214 | A class or racial trait granted by a quest or deed. |
 | `race` | client race id | 8 | A playable race. |
 | `faction` | eight-digit hex id | 27 | A reputation faction. |
 | `profession` | client profession id | 17 | A crafting profession. |
 | `effect` | eight-digit hex id | 31 | A client effect. |
 | `rank` | decimal number as text | 2 | A minimum glory rank. |
-| `world_event` | eight-digit hex id | 314 | An external world-event condition identifier; no name file is available. |
+| `world_event` | eight-digit hex id | 315 | An external world-event condition identifier; no name file is available. |
 | `emote` | eight-digit hex id | — | An emote granted by a quest or deed. |
 | `landmark` | eight-digit hex id | 2.809 | A landmark the client names as a detection target. |
 | `container` | eight-digit hex id | 5.736 | A loot chest or other container an item drops from. |

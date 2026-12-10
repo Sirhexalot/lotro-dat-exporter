@@ -5,7 +5,6 @@ it or derives it. This file grows with every entity. A field that is not listed
 is not part of the neutral catalogue.
 
 ## Quest and deed requirements (`edges-<language>.json`)
-
 `llb.catalogue.build` reads `DefaultPermissionBlobStruct` from both the quest
 and deed client records. `llb.catalogue.requirements` emits only conditions with
 an evidenced value as `requires` edges: race codes resolve through the eight
@@ -28,6 +27,31 @@ there is no name entity file for it.
 conditions; it is true when a supported `requires` condition exists, and also
 continues to flag unsupported non-quest conditions. The blob contains no
 difficulty condition, so difficulty requirements are not inferred.
+
+## Creature targets and counted entries (`targets`, `counts`)
+
+`llb.catalogue.build` walks `Quest_CompletionConditionArray` of every quest and
+deed objective and keeps two ids per objective: `QuestEvent_MonsterDID` and
+`QuestEvent_QuestComplete`. Every event kind counts, not only the defeat event
+(`QuestEvent_ID` 22); the events 26, 56 and 57 name creatures too. The ids stay
+as `[objective index, id]` rows in the detail file (`monsters`, `completes`) and
+`llb.catalogue.format.write_edges` turns them into edges, one per pair, with the
+first objective that names the target.
+
+- `targets`: quest, deed → `mob`. The target is the client's creature record
+  (class 1723). `mobs.json` names it; the edge carries no name. A creature the
+  mob stage does not hold goes to `unresolved`.
+- `counts`: deed → quest, deed. The target type comes from the catalogue ids,
+  because quests and deeds share one id space — 3.631 of the counted targets
+  are deeds, not quests. It means "the deed is advanced by completing that
+  entry", never "the entry requires the deed"; prerequisites stay in
+  `prerequisite`.
+
+`warband_candidate` on a quest or deed is the English title prefix
+(`Warband`/`Warbands`) and nothing more. The client has no warband object: no
+property name, no quest arc and no used map-note type says "warband". The field
+is a documented hint with its evidence, never a group id; entries it marks are
+still only related through `targets` and `counts`.
 
 ## Locale archives: what is a string table
 
