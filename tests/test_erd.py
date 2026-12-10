@@ -179,6 +179,19 @@ class BuiltCatalogueTest(unittest.TestCase):
                                  if path.name.startswith('edges-')
                                  else path.name)
 
+    def test_edge_ends_stay_inside_the_vocabulary(self):
+        """A kind names its allowed source and target types; the file must obey."""
+        for path in sorted(CATALOGUE.glob('*-edges*.json')):
+            data = json.loads(path.read_text(encoding='utf-8'))
+            for row in data['edges']:
+                kind = EDGE_KIND_BY_NAME[row['kind']]
+                self.assertIn(row['from']['type'], kind.source,
+                              '%s: %s from %s' % (path.name, kind.name,
+                                                  row['from']['type']))
+                self.assertIn(row['to']['type'], kind.target,
+                              '%s: %s to %s' % (path.name, kind.name,
+                                                row['to']['type']))
+
     def test_generated_document_is_current(self):
         expected = self.builder.document(CATALOGUE)
         self.assertEqual(ERD.read_text(encoding='utf-8'), expected,

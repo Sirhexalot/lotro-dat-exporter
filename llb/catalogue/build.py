@@ -907,9 +907,12 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                 creature = event.get('QuestEvent_MonsterDID')
                 if isinstance(creature, int) and creature > 0:
                     monsters.append((step_key, '%08X' % (creature & 0xffffffff)))
-                done = event.get('QuestEvent_QuestComplete')
-                if isinstance(done, int) and done > 0:
-                    completes.append((step_key, '%08X' % (done & 0xffffffff)))
+                # Only a deed counts another entry; a quest that names a
+                # completion condition is a different relation (prerequisite).
+                if kind == 'deeds':
+                    done = event.get('QuestEvent_QuestComplete')
+                    if isinstance(done, int) and done > 0:
+                        completes.append((step_key, '%08X' % (done & 0xffffffff)))
 
             for condition in conditions:
                 walk_events(condition, collect_targets)

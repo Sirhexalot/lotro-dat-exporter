@@ -7,7 +7,7 @@ catalogue. The entity directory and the closed edge vocabulary live in
 that module; the numbers come from the edge files of the build, so a new
 exporter stage changes this page in the same commit.
 
-- 20 of 20 edge kinds are emitted, with 2.196.976 edges in total (English file).
+- 20 of 20 edge kinds are emitted, with 2.193.462 edges in total (English file).
 - One direction only: an edge names its evidence field, the inverse is
   derived by the consumer.
 - Every edge is an id pair plus attributes; names stay in the entity
@@ -70,8 +70,8 @@ erDiagram
     ITEM }o--o| LEVEL : "requires_level 149.765"
     QUEST }o--}o MOB : "targets 3.480"
     DEED }o--}o MOB : "targets 3.480"
-    DEED }o--}o QUEST : "counts 9.639"
-    DEED }o--}o DEED : "counts 9.639"
+    DEED }o--}o QUEST : "counts 6.125"
+    DEED }o--}o DEED : "counts 6.125"
 ```
 
 ## Edge kinds
@@ -109,7 +109,7 @@ edges name. A dash means neither source knows the type.
 |---|---|---|---|
 | `quest` | eight-digit hex id | 15.702 | A quest or epic book chapter of the client quest table. |
 | `deed` | eight-digit hex id | 5.536 | A deed, including the class and race deeds. |
-| `npc` | eight-digit hex id | 17.560 | An NPC of the client NPC table with its services and placements; a quest bestower that is not an NPC shares the id. |
+| `npc` | eight-digit hex id | 5.323 | An NPC of the client NPC table with its services and placements; a quest bestower that is not an NPC shares the id. |
 | `mob` | eight-digit hex id | 3.091 | A creature template of the client mob class; a quest or deed names it as a target. The name lives in `mobs.json`. |
 | `item` | eight-digit hex id | 152.259 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.930 | A crafting recipe of the client recipe table. |

@@ -348,22 +348,23 @@ def write_edges(directory, records, details, giver_ids=None):
                         'kind': 'targets',
                         'attributes': {'objective': row[0]},
                         'source': 'Quest_CompletionConditionArray/QuestEvent_MonsterDID'})
-                for row in detail.get('completes') or []:
-                    # The deed is advanced by completing this quest or deed. It
-                    # is not a prerequisite, so it stays its own kind. Quests and
-                    # deeds share one id space; the target decides the type.
-                    target = str(row[1]).upper()
-                    target_type = ('deed' if target in deed_ids else
-                                   'quest' if target in quest_ids else None)
-                    if target_type is None:
-                        unresolved.add(target)
-                        continue
-                    rows.append({
-                        'from': source,
-                        'to': {'type': target_type, 'id': target},
-                        'kind': 'counts',
-                        'attributes': {'objective': row[0]},
-                        'source': 'Quest_CompletionConditionArray/QuestEvent_QuestComplete'})
+                if kind == 'deeds':
+                    for row in detail.get('completes') or []:
+                        # Only a deed counts another entry. A quest that names a
+                        # completion condition gets no edge of this kind: that
+                        # would be a prerequisite, not a deed's progress.
+                        target = str(row[1]).upper()
+                        target_type = ('deed' if target in deed_ids else
+                                       'quest' if target in quest_ids else None)
+                        if target_type is None:
+                            unresolved.add(target)
+                            continue
+                        rows.append({
+                            'from': source,
+                            'to': {'type': target_type, 'id': target},
+                            'kind': 'counts',
+                            'attributes': {'objective': row[0]},
+                            'source': 'Quest_CompletionConditionArray/QuestEvent_QuestComplete'})
                 for part in entry['path']:
                     level = part['key'].split(':', 1)[0]
                     if level not in ('region', 'zone', 'area'):

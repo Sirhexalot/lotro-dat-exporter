@@ -91,6 +91,21 @@ class ProjectionTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]['attributes'], {'objective': 1})
 
+    def test_a_quest_that_completes_another_entry_gets_no_counts_edge(self):
+        """Only a deed counts another entry; a quest's condition is no such edge."""
+        records = _records([{'id': '70000001', 'name': 'A', 'level': 1,
+                             'path': []},
+                            {'id': '70000002', 'name': 'B', 'level': 1,
+                             'path': []}], [])
+        details = {language: {} for language in fmt.LOCALES}
+        details['en'] = {'70000001': {'completes': [[1, '70000002']]}}
+        with tempfile.TemporaryDirectory() as folder:
+            fmt.write_edges(folder, records, details)
+            data = _edges(folder)
+        self.assertEqual([row for row in data['edges']
+                          if row['kind'] == 'counts'], [])
+        self.assertNotIn('unresolved', data)
+
     def test_unknown_counted_target_is_reported(self):
         records = _records([{'id': '70000001', 'name': 'A', 'level': 1,
                              'path': []}],

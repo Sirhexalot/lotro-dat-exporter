@@ -42,7 +42,7 @@ first objective that names the target.
   (class 1723). `mobs.json` names it; the edge carries no name. A creature the
   mob stage does not hold goes to `unresolved`.
 - `counts`: deed → quest, deed. The target type comes from the catalogue ids,
-  because quests and deeds share one id space — 3.631 of the counted targets
+  because quests and deeds share one id space — 3.587 of the counted targets
   are deeds, not quests. It means "the deed is advanced by completing that
   entry", never "the entry requires the deed"; prerequisites stay in
   `prerequisite`.
