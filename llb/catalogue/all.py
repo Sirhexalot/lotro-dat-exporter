@@ -90,7 +90,7 @@ STAGES = (
     'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'landmarks', 'mobs', 'disenchantments',
-    'mounts', 'baubles', 'tasks', 'collections', 'hobbies', 'allegiances', 'milestones', 'npcs',
+    'mounts', 'baubles', 'tasks', 'collections', 'hobbies', 'allegiances', 'reputation-modifiers', 'milestones', 'npcs',
 )
 
 
@@ -171,6 +171,10 @@ def stage_args(name, output, pfade):
                 '--skills', str(output / 'skills.json'),
                 '--enums', str(data / 'enums/enum-names.json'),
                 '--output', str(output / 'allegiances.json')]
+    if name == 'reputation-modifiers':
+        return ['llb.catalogue.reputation_modifiers',
+                '--source', str(data / 'reputation-modifiers-raw.json'),
+                '--output', str(output / 'reputation-modifiers.json')]
     if name == 'hobbies':
         return ['llb.catalogue.hobbies', '--source', str(data / 'hobbies-raw.json'),
                 '--items', str(output / 'items.json'),

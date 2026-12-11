@@ -20,8 +20,8 @@ fresh export therefore needs no edit here; `--zeigen` prints every resolved
 input, `--export` names the quest/deed export. `barter-raw.json`,
 `travel-raw.json`, `mounts-raw.json`, `baubles-raw.json`, `milestones-raw.json`,
 `npcs-raw.json`, `collections-raw.json`, `hobbies-raw.json` and
-`allegiances-raw.json` sit at the top of the data root and are passed the same
-way.
+`allegiances-raw.json` and `reputation-modifiers-raw.json` sit at the top of the
+data root and are passed the same way.
 
 A full run takes about 2.5 minutes and writes 45 files (~800 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
@@ -64,6 +64,7 @@ client update.
 | `collections.json` | collections | `llb.catalogue.collections` | collection pages (planned) |
 | `hobbies.json` | hobbies and their find areas | `llb.catalogue.hobbies` | item pages, hobby pages |
 | `allegiances.json` | allegiances with group, deeds and travel skill | `llb.catalogue.allegiances` | allegiance pages (planned) |
+| `reputation-modifiers.json` | faction standing bonuses per tier | `llb.catalogue.reputation_modifiers` | faction pages (planned) |
 | `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
 | `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |
 | `stats.json` | stats | `llb.catalogue.stats` | item values |

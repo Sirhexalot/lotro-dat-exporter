@@ -83,6 +83,23 @@ match the labels after unescaping. Drift: two skills the client dropped
 (1879534307, 1879534313), one newer skill (1879411297) and one German
 description updated after the lore file (`tests/test_skills.py`).
 
+## Reputation modifiers (`reputation-modifiers-raw.json`)
+
+`exporters/export_reputation_modifiers.py` reads the inventory's 69 class-5739
+records and the 114 factions (class 1889). A modifier carries
+`AccountModifier_Name`, `AccountModifier_Description`,
+`AccountModifier_IsVIPExclusive` and a tier list of
+`Reputation_AccountModifier_Tier` / `…_FloatMod`; a faction points at its
+modifier with `Reputation_AccountModifier`. All 69 factions that name a modifier
+find their record; 69 of 114 factions have one, and every record is marked
+VIP-exclusive with 221 tier steps in total.
+
+**The name is misleading.** The property says "account", the records describe a
+standing bonus that steps with the reputation tier (Algraig: tier 5 +10 %,
+6 +17,5 %, 7 +25 %). It is not a shared reputation across characters, and the
+catalogue and the site do not rename it to "account-wide". The high-water
+property id is kept for a later comparison; no point threshold is derived.
+
 ## Allegiances (`allegiances-raw.json`, `allegiances.json`)
 
 `exporters/export_allegiances.py` reads the client's seven class-4106 records
