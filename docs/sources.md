@@ -83,6 +83,30 @@ match the labels after unescaping. Drift: two skills the client dropped
 (1879534307, 1879534313), one newer skill (1879411297) and one German
 description updated after the lore file (`tests/test_skills.py`).
 
+## Cosmetic pets (`cosmetic-pets-raw.json`, `cosmetic-pets.json`)
+
+A cosmetic pet is a class-827 skill with `Skill_Category` 145 (626 on the
+09.12.2026 client). `exporters/export_cosmetic_pets.py` follows the chain:
+`Skill_Toggle_Effect_List` → class-734 effect → `Mod_Array` →
+`CosmeticEntity_CosmeticPet_ForwardSource` → class-3698 companion record →
+`CosmeticEntity_CosmeticEntity` → class-1723 model. The skill's
+`Collection_Piece_SourceDesc`, `Collection_Hide_Entry` and
+`Collection_Webstore_Item` are the collection panel's own fields.
+
+625 pets reach a companion and a model; one carries a class-718 toggle effect
+without `Mod_Array` and therefore no companion. The skill and companion
+records are kept whole; the model records are trimmed to `Name` and the six
+`Agent_*` classification fields, because the full creature record carries
+hundreds of combat properties a pet page never shows. `llb.catalogue.cosmetic_pets`
+joins them with the client's Genus/Species/SubSpecies/Alignment/CharacterClass
+enums and with the collections whose piece list names the skill: 626 entries,
+99 hidden, 55 store pets, 29 in a collection, all with German, English and
+French names.
+
+Limits: `Agent_Genus` is a bit mask (8192 on most pets), so many entries have a
+code without an enum name; the number is kept, never a guessed label. The
+"tricks" the Red Book lists are not part of these properties.
+
 ## Reputation modifiers (`reputation-modifiers-raw.json`)
 
 `exporters/export_reputation_modifiers.py` reads the inventory's 69 class-5739
