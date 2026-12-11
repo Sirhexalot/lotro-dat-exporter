@@ -83,6 +83,22 @@ match the labels after unescaping. Drift: two skills the client dropped
 (1879534307, 1879534313), one newer skill (1879411297) and one German
 description updated after the lore file (`tests/test_skills.py`).
 
+## Allegiances (`allegiances-raw.json`, `allegiances.json`)
+
+`exporters/export_allegiances.py` reads the client's seven class-4106 records
+(the inventory holds exactly seven, no directory id needed). Each names the
+allegiance and its description, a group code, `Allegiance_MinimumLeveltoStart`,
+thirty deeds (`Allegiance_DeedList`), one travel skill and its tab icons. The
+group label is the client's own enum `AllegianceGroup` (587203638, now in
+`enum-names.json`): 1 Mordor, 2 Gundabad, 3 Umbar.
+
+`llb.catalogue.allegiances` resolves every deed through the catalogue's deed
+list and the travel skill through `skills.json`: 7 allegiances, 210 deed links
+and 7 travel skills, none missing. The pledge level is the client's minimum
+level (20, 110 or 140). The advancement curve (`Allegiance_Advancement_Progression`,
+two curve records) is not read: its data is a table, not record properties, so
+no point threshold is invented.
+
 ## Hobbies (`hobbies-raw.json`, `hobbies.json`)
 
 `exporters/export_hobbies.py` reads the hobby records themselves: the client

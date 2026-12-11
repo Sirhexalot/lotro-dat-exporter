@@ -51,6 +51,7 @@ ENUMS = [
     (587202575, 'ClassificationFilter'),
     (587202682, 'TitleCategory'),
     (587202883, 'TitleExclusionGroup'),
+    (587203638, 'AllegianceGroup'),
 ]
 
 
