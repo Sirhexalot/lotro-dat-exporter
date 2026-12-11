@@ -71,8 +71,16 @@ def main():
     parser.add_argument('--traits', type=Path, default=data / 'traits-raw.json')
     parser.add_argument('--output', type=Path, default=data / 'effects-raw.json')
     parser.add_argument('--languages', default='en,de,fr')
+    parser.add_argument('--inventory', type=Path, default=None,
+                        help='client inventory: add every class-755 effect record')
     args = parser.parse_args()
     ids = set_effect_ids(args.sets) | trait_effect_ids(args.traits)
+    if args.inventory and Path(args.inventory).is_file():
+        with Path(args.inventory).open(encoding='utf-8') as handle:
+            for line in handle:
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].isdigit() and int(parts[1]) == 755:
+                    ids.add(int(parts[0], 16))
     if not ids:
         raise SystemExit('no effect ids found')
     id_strings = ['%08X' % value for value in sorted(ids)]

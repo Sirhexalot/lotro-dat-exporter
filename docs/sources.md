@@ -83,6 +83,16 @@ match the labels after unescaping. Drift: two skills the client dropped
 (1879534307, 1879534313), one newer skill (1879411297) and one German
 description updated after the lore file (`tests/test_skills.py`).
 
+## Inputs refreshed for the 09.12.2026 client
+
+`placed-2026-12-09/raw.jsonl` is a fresh scoped export of every record that has
+a position (51,585 ids taken from `did-positions-2026-12-09/positions.jsonl`,
+1.5 GB), replacing the 03.11. export. The deed hunting hints stay identical
+(222 deeds, 14,977 points), so the older export was never wrong, only older.
+`effects-raw.json` now also carries every class-755 effect record
+(3,781 records, 7.2 MB) next to the referenced ones; the catalogue stage still
+keeps only the effects a set, trait or item points at.
+
 ## Emotes, dungeons and housing
 
 `exporters/export_emotes.py` reads all 276 class-1049 records: command
