@@ -83,6 +83,32 @@ match the labels after unescaping. Drift: two skills the client dropped
 (1879534307, 1879534313), one newer skill (1879411297) and one German
 description updated after the lore file (`tests/test_skills.py`).
 
+## Emotes, dungeons and housing
+
+`exporters/export_emotes.py` reads all 276 class-1049 records: command
+(`Emote_CommandString`, a text object whose English form is the command),
+description, source text, `Emote_MustBeGranted`, `Emote_AllowedWhileMounted`
+and the icon. The stage keeps those fields; no store or hidden flag exists on
+the record. 276 emotes, 276 with command, 147 granted, 121 usable mounted.
+
+`exporters/export_dungeons.py` reads all 1,325 class-691 records: the client's
+own set of interiors, not our instance-finder selection. The stage keeps name,
+parent (28 records), minimum level (all 1,325), summoning/outfit flags and the
+map data ids. One Yule record ("Falinda Gawkes's House") carries a German
+label only; the stage fills the other languages with that text.
+
+`exporters/export_housing.py` reads the 227 class-1181 houses and the 13
+class-1956 neighbourhood templates they name. The stage keeps address,
+description, homestead, house type (the client's HouseType enum), value tier,
+premium and kinship flags, characteristics and telepad. Three houses carry the
+client's `FIXME: Add Description` placeholder; it is dropped, never published.
+Prices stay out: they live in the HousingControl record, which this reader does
+not resolve.
+
+**Mob placements.** `llb.catalogue.mobs` now joins `positions.jsonl` through the
+landblock areas: 17,805 of 20,838 creatures carry 201,486 recorded placements.
+
+
 ## Cosmetic pets (`cosmetic-pets-raw.json`, `cosmetic-pets.json`)
 
 A cosmetic pet is a class-827 skill with `Skill_Category` 145 (626 on the

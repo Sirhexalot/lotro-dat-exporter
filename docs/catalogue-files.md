@@ -21,8 +21,8 @@ input, `--export` names the quest/deed export. `barter-raw.json`,
 `travel-raw.json`, `mounts-raw.json`, `baubles-raw.json`, `milestones-raw.json`,
 `npcs-raw.json`, `collections-raw.json`, `hobbies-raw.json` and
 `allegiances-raw.json`, `reputation-modifiers-raw.json` and
-`cosmetic-pets-raw.json` sit at the top of the data root and are passed the same
-way.
+`cosmetic-pets-raw.json`, `emotes-raw.json`, `dungeons-raw.json` and
+`housing-raw.json` sit at the top of the data root and are passed the same way.
 
 A full run takes about 2.5 minutes and writes 45 files (~800 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
@@ -67,10 +67,13 @@ client update.
 | `allegiances.json` | allegiances with group, deeds and travel skill | `llb.catalogue.allegiances` | allegiance pages (planned) |
 | `reputation-modifiers.json` | faction standing bonuses per tier | `llb.catalogue.reputation_modifiers` | faction pages (planned) |
 | `cosmetic-pets.json` | cosmetic pets with companion and model | `llb.catalogue.cosmetic_pets` | pet pages (planned) |
+| `emotes.json` | emotes with command, description and source | `llb.catalogue.emotes` | emote pages (planned) |
+| `dungeons.json` | the client's interior areas | `llb.catalogue.dungeons` | dungeon list (planned) |
+| `housing.json` | houses per homestead with type and flags | `llb.catalogue.housing` | housing pages (planned) |
 | `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
 | `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |
 | `stats.json` | stats | `llb.catalogue.stats` | item values |
-| `mobs.json` | mobs | `llb.catalogue.mobs` | instance enemies |
+| `mobs.json` | mobs with their placements | `llb.catalogue.mobs` | instance enemies, maps |
 | `disenchantments.json` | disenchantments | `llb.catalogue.disenchantments` | item pages |
 | `enums/enum-names.json` | enums | `exporters/export_enums.py` | every stage that names a client enum |
 | `map-definitions.json` | maps | `exporters/export_map_definitions.py` | map app, landmarks, vendors |
