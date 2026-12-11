@@ -19,8 +19,8 @@ matching directory under `--data` (default `~/Developer/Lotro/lotro-data`, or
 fresh export therefore needs no edit here; `--zeigen` prints every resolved
 input, `--export` names the quest/deed export. `barter-raw.json`,
 `travel-raw.json`, `mounts-raw.json`, `baubles-raw.json`, `milestones-raw.json`,
-`npcs-raw.json` and `collections-raw.json` sit at the top of the data root and
-are passed the same way.
+`npcs-raw.json`, `collections-raw.json` and `hobbies-raw.json` sit at the top
+of the data root and are passed the same way.
 
 A full run takes about 2.5 minutes and writes 45 files (~800 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
@@ -61,6 +61,7 @@ client update.
 | `tasks.json` | tasks | `llb.catalogue.tasks` | task pages (planned) |
 | `baubles.json` | baubles | `llb.catalogue.baubles` | bauble pages (planned) |
 | `collections.json` | collections | `llb.catalogue.collections` | collection pages (planned) |
+| `hobbies.json` | hobbies and their find areas | `llb.catalogue.hobbies` | item pages, hobby pages |
 | `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
 | `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |
 | `stats.json` | stats | `llb.catalogue.stats` | item values |

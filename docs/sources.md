@@ -83,6 +83,36 @@ match the labels after unescaping. Drift: two skills the client dropped
 (1879534307, 1879534313), one newer skill (1879411297) and one German
 description updated after the lore file (`tests/test_skills.py`).
 
+## Hobbies (`hobbies-raw.json`, `hobbies.json`)
+
+`exporters/export_hobbies.py` reads the hobby records themselves: the client
+inventory holds exactly two class-2131 records (Fishing, Birding), so no
+directory record and no id list is involved. Each hobby record names its five
+titles (`Hobby_TitleList`, with the proficiency the title needs), its item list
+and one find profile per territory (`Hobby_TreasureProfileList`: territory id,
+profile id). The profile (class 2153) lists the items that can turn up with
+`HobbyRewardProfile_MinProficiency`, `…_MaxProficiency` and a selection weight.
+The territory is an area record (class 692) with the localized `Area_Name` —
+the same names the catalogue's area tree carries ("Croftlands", "Entwash").
+
+The raw export holds 2 hobbies, 75 profiles, 86 area records, 10 titles, 584
+items (470 bird records, 110 fishing catches and the 4 tools/guides) and 470
+bird type codes. `llb.catalogue.hobbies` turns that into `hobbies.json`: one
+entry per hobby (name, minimum level, icons, titles, item ids) and
+`item_sources`, the areas an item is offered in with its proficiency window and
+weight. All 580 collectible items resolve to a catalogue item and all 86 area
+names equal a catalogue area name; the 4 tools (Basic Fishing Rod, Basics of
+Fishing, Basic Birding Kit, Basics of Birding) carry no profile and stay out of
+the find areas.
+
+Limits: the weight is the profile's draw weight, never a probability, and the
+window is the proficiency range the game states. `Hobby_Birding_BirdType` is a
+per-bird numeric type (470 distinct codes on the 09.12.2026 client); the
+Client's class/subclass/type names (Water / Waterfowl / Goose) come from an
+enum table this reader does not resolve yet, so the code stays a documented
+number instead of an invented label. Detailed catch chances per proficiency
+step are not part of the export.
+
 ## Icons (`item-icons/`)
 
 `exporters/export_item_icons.py` decodes the 32×32 surface records the
