@@ -49,8 +49,28 @@ def genus_codes(mask):
     return [code for code in range(1, 33) if mask & (1 << (code - 1))]
 
 
-def build(source, loot_path, output):
+def positions_by_did(positions_path, blocks):
+    """Every recorded placement per creature id, with the landblock's area."""
+    found = {}
+    if not positions_path or not Path(positions_path).is_file():
+        return found
+    with Path(positions_path).open(encoding='utf-8') as stream:
+        for line in stream:
+            row = json.loads(line)
+            did = row.pop('did')
+            area = (blocks.get(str(row['region'])) or {}).get(
+                '%d,%d' % (row['block_x'], row['block_y'])) if blocks else None
+            if area:
+                row['area_id'] = area
+            found.setdefault(did, []).append(row)
+    return found
+
+
+def build(source, loot_path, output, positions_path=None, landblocks_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))['mobs']
+    blocks = (json.loads(Path(landblocks_path).read_text(encoding='utf-8'))['regions']
+              if landblocks_path and Path(landblocks_path).is_file() else None)
+    places = positions_by_did(positions_path, blocks)
     kinds = {ident: entry['kind'] for ident, entry in
              json.loads(Path(loot_path).read_text(encoding='utf-8'))['tables'].items()}
 
@@ -89,9 +109,16 @@ def build(source, loot_path, output):
             if trophy:
                 loot['trophy_list'] = trophy
             entry['loot'] = loot
+        recorded = places.get(ident) or places.get(str(int(ident, 16))) or []
+        if recorded:
+            entry['places'] = recorded
         mobs[ident] = entry
 
-    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'mobs', 'count': len(mobs), 'mobs': mobs}
+    result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'mobs',
+              'count': len(mobs), 'mobs': mobs,
+              'counts': {'mobs': len(mobs),
+                         'with_places': sum(1 for entry in mobs.values() if entry.get('places')),
+                         'places': sum(len(entry.get('places') or []) for entry in mobs.values())}}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.new')
@@ -107,9 +134,15 @@ def main():
     parser.add_argument('--source', type=Path, default=data / 'mobs-raw.json')
     parser.add_argument('--loot', type=Path, default=data / 'loot-tables.json')
     parser.add_argument('--output', type=Path, default=data / 'mobs.json')
+    parser.add_argument('--positions', type=Path, default=None,
+                        help='positions.jsonl of the same export, for the placements')
+    parser.add_argument('--landblocks', type=Path, default=None,
+                        help='landblock-areas.json, for the area of a placement')
     args = parser.parse_args()
-    result = build(args.source, args.loot, args.output)
-    print('mobs: %d -> %s' % (result['count'], args.output))
+    result = build(args.source, args.loot, args.output, args.positions, args.landblocks)
+    counts = result['counts']
+    print('mobs: %d, %d with placements, %d placements -> %s'
+          % (counts['mobs'], counts['with_places'], counts['places'], args.output))
     return 0
 
 

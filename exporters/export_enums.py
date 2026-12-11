@@ -52,6 +52,7 @@ ENUMS = [
     (587202682, 'TitleCategory'),
     (587202883, 'TitleExclusionGroup'),
     (587203638, 'AllegianceGroup'),
+    (587203159, 'HouseType'),
 ]
 
 

@@ -90,7 +90,8 @@ STAGES = (
     'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'landmarks', 'mobs', 'disenchantments',
-    'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers', 'milestones', 'npcs',
+    'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
+    'emotes', 'dungeons', 'housing', 'milestones', 'npcs',
 )
 
 
@@ -120,7 +121,7 @@ def stage_args(name, output, pfade):
                 '--source', str(pfade['recipes'] / 'recipes.json'),
                 '--client', str(pfade['data'] / 'professions-client.json'),
                 '--output', str(output / 'professions.json')]
-    if name in ('effects', 'skills', 'factions', 'stats', 'mobs', 'disenchantments',
+    if name in ('effects', 'skills', 'factions', 'stats', 'disenchantments',
                 'titles'):
         return ['llb.catalogue.%s' % name.replace('-', '_'),
                 '--output', str(output / (name + '.json'))]
@@ -175,6 +176,22 @@ def stage_args(name, output, pfade):
         return ['llb.catalogue.reputation_modifiers',
                 '--source', str(data / 'reputation-modifiers-raw.json'),
                 '--output', str(output / 'reputation-modifiers.json')]
+    if name == 'mobs':
+        return ['llb.catalogue.mobs', '--source', str(data / 'mobs-raw.json'),
+                '--loot', str(data / 'loot-tables.json'),
+                '--positions', str(pfade['positions'] / 'positions.jsonl'),
+                '--landblocks', str(data / 'landblock-areas.json'),
+                '--output', str(output / 'mobs.json')]
+    if name == 'emotes':
+        return ['llb.catalogue.emotes', '--source', str(data / 'emotes-raw.json'),
+                '--output', str(output / 'emotes.json')]
+    if name == 'dungeons':
+        return ['llb.catalogue.dungeons', '--source', str(data / 'dungeons-raw.json'),
+                '--output', str(output / 'dungeons.json')]
+    if name == 'housing':
+        return ['llb.catalogue.housing', '--source', str(data / 'housing-raw.json'),
+                '--enums', str(data / 'enums/enum-names.json'),
+                '--output', str(output / 'housing.json')]
     if name == 'cosmetic-pets':
         return ['llb.catalogue.cosmetic_pets',
                 '--source', str(data / 'cosmetic-pets-raw.json'),
