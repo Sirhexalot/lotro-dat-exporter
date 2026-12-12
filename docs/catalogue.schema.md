@@ -44,6 +44,7 @@ file, built by an exporter in `exporters/` and, where needed, a
   `progressions.json`, `enums/enum-names.json`
 - **Containers:** `containers.json`, `container-edges.json`
 - **Instances:** `instances.json`, `instance-edges.json`
+- **Missions:** `missions.json` (class-2651 mission templates with level band, area and linked quest)
 - **Landmarks:** `landmarks.json` (name, targets, map pin)
 - **Virtues:** `virtues.json` (20 records: id and name, the `grants` targets)
 - **Mounts:** `mounts.json` (one entry per collectible mount, its size variants)
@@ -159,6 +160,27 @@ group sizes, maximum players, `[minimum, maximum]` levels and difficulties.
 `instance-edges.json` writes the corresponding `part_of` relation from instance
 to cluster. Finder record and enum sources are documented in
 [`sources.md`](sources.md).
+
+## Missions
+
+Build the mission records from the raw client export:
+
+```sh
+python3 -m llb.catalogue.missions \
+  --source ../lotro-data/missions-raw.json \
+  --export ../lotro-data/full-dat-en-de-fr-2026-12-09 \
+  --catalogue ~/.cache/llb-catalogue/catalogue.json \
+  --output ~/.cache/llb-catalogue/missions.json
+```
+
+`missions.json` holds 415 missions keyed by client id: localized name and
+description, the linked `quest`, the quest's `path` keys, the resolved `area`
+(zone key and labels, present for 303), the scaling `levels` band, group sizes,
+maximum players, difficulty tiers, `delving_eligible`, `requires` (level gate,
+faction, quests, classes), `repeatable`/`max_times`, `daily_reset` and the
+resolved monster `loot` rows. Mission records carry no giver, duration or
+completion reward; those keys are absent, not empty placeholders. The class
+split and the field sources are documented in [`sources.md`](sources.md).
 
 ## Recipes
 

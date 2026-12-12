@@ -744,6 +744,38 @@ Finder entry 7002C452 (“Muckle: Moria”) has no
 `WorldJoin_EncounterCategory`; it remains in `instances.json` with an empty
 cluster and `cluster_missing: true`, and has no `part_of` edge.
 
+## Missions (`missions.json`)
+
+`exporters/export_missions.py` reads class 2651 (`PrivateEncounterTemplate`) and
+class 1368 with the Python backend and splits the records by
+`PrivateEncounterTemplate_EncounterType`. Only `1` is a mission. In the
+09.12.2026 client the class holds 586 records: 415 missions, 170 instance-finder
+templates (167 of them in `instances.json`) and one prototype
+(`Skirmish: Prototype`). None of the 993 class-1368 records carries the field.
+The name is not the discriminator; three test records ("DNT TEST MISSION",
+"Instance: Mission Quest Test") carry `EncounterType = 1` while the finder
+templates do not.
+
+A mission record has no fixed level: `Skirmish_Template_MinLevelScale` and
+`_MaxLevelScale` give the band it scales to (20–160 for 414 records, 50–130 for
+the test record), `Skirmish_Template_GroupSizeArray` (always `[1, 2]`),
+`_MaxPlayers` (always 2), `_DifficultyTierArray` (always `[1]`) and
+`Quest_IsDelvingEligible`. There is no quest giver, no duration, no completion
+reward and no repeat counter on the template; those come, where the client has
+them, from the linked `PrivateEncounterTemplate_InstanceQuest` record:
+`Quest_MaxTimesCompletable = -1` (224), `Quest_IsDailyGlobalReset` (29), a
+`DefaultPermissionBlobStruct` (16, level gate only) and `Quest_LootTable`
+(21 missions, 34 rows, 28 distinct items, all in `items.json`).
+
+`llb.catalogue.missions` writes `missions.json`: id (client id), localized name
+and description, `quest`, the linked quest's `path` keys, the resolved `area`
+(zone key plus labels) when the zone is a real landscape in the area tree,
+`levels`, `max_players`, `group_sizes`, `difficulty_tiers`,
+`delving_eligible`, `requires`, `repeatable`/`max_times`, `daily_reset` and the
+resolved `loot` rows. 303 of 415 missions resolve a landscape; the other 112
+carry the client's synthetic `@missions`/`@themeOther` grouping and get no
+`area`. A missing field is absent, never 0 or "unknown".
+
 ## Effects (`effects.json`)
 
 `export_effects.py` collects the effect ids that item sets (`sets-raw.jsonl`)

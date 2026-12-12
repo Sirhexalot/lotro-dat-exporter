@@ -67,6 +67,8 @@ def eingaben(data=None, export=None):
     pfade['inventory'] = pfade['export'] / 'inventory.tsv'
     # Not a dated directory: one barter export is always the current one.
     pfade['barters'] = data / 'barter-raw.json'
+    # One raw mission export, like the barter file; rewritten per client patch.
+    pfade['missions'] = data / 'missions-raw.json'
     return pfade
 
 
@@ -89,7 +91,7 @@ def catalogue_args(pfade):
 STAGES = (
     'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
-    'containers', 'instances', 'landmarks', 'mobs', 'disenchantments',
+    'containers', 'instances', 'missions', 'landmarks', 'mobs', 'disenchantments',
     'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
     'emotes', 'dungeons', 'housing', 'milestones', 'npcs',
 )
@@ -139,6 +141,14 @@ def stage_args(name, output, pfade):
         return ['llb.catalogue.instances',
                 '--source', str(data / 'instance-finder.json'),
                 '--output', str(output)]
+    if name == 'missions':
+        return ['llb.catalogue.missions',
+                '--source', str(pfade['missions']),
+                '--export', str(pfade['export']),
+                '--catalogue', str(output / 'catalogue.json'),
+                '--items', str(output / 'items.json'),
+                '--factions', str(output / 'factions.json'),
+                '--output', str(output / 'missions.json')]
     if name == 'landmarks':
         return ['llb.catalogue.landmarks', '--output', str(output)]
     if name == 'travel':

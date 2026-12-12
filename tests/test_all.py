@@ -19,6 +19,7 @@ def pfade(**ersatz) -> dict:
             'items': Path('/daten/items-2026-01-02'),
             'vendor_items': Path('/daten/vendor-items-2026-01-02'),
             'barters': Path('/daten/barter-raw.json'),
+            'missions': Path('/daten/missions-raw.json'),
             'travel_raw': Path('/daten/travel-raw.json'),
             'inventory': Path('/daten/full-dat-2026-01-02/inventory.tsv')}
     base.update(ersatz)
@@ -91,6 +92,10 @@ class InputTest(unittest.TestCase):
         npc_args = ' '.join(build.stage_args('npcs', Path('/out'), p))
         self.assertIn('/daten/npcs-raw.json', npc_args)
         self.assertIn('/out/classes.json', npc_args)
+        mission_args = ' '.join(build.stage_args('missions', Path('/out'), p))
+        self.assertIn('/daten/missions-raw.json', mission_args)
+        self.assertIn('/daten/full-dat-2026-01-02', mission_args)
+        self.assertIn('/out/missions.json', mission_args)
 
 
 class CheckTest(unittest.TestCase):

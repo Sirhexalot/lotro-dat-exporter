@@ -22,7 +22,8 @@ input, `--export` names the quest/deed export. `barter-raw.json`,
 `npcs-raw.json`, `collections-raw.json`, `hobbies-raw.json` and
 `allegiances-raw.json`, `reputation-modifiers-raw.json` and
 `cosmetic-pets-raw.json`, `emotes-raw.json`, `dungeons-raw.json` and
-`housing-raw.json` sit at the top of the data root and are passed the same way.
+`housing-raw.json` sit at the top of the data root and are passed the same way;
+`missions-raw.json` from `exporters/export_missions.py` does too.
 
 A full run takes about 2.5 minutes and writes 45 files (~800 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
@@ -49,6 +50,7 @@ client update.
 | `container-edges.json` | edges | `llb.catalogue.containers` | ERD, data repo |
 | `instances.json` | instances | `llb.catalogue.instances` | instance browser |
 | `instance-edges.json` | edges | `llb.catalogue.instances` | ERD, data repo |
+| `missions.json` | missions | `llb.catalogue.missions` | mission pages (planned) |
 | `landmarks.json` | landmarks | `llb.catalogue.landmarks` | map shards, landmark pages |
 | `milestones.json` | milestones | `llb.catalogue.milestones` | map app |
 | `npcs.json` | npcs | `llb.catalogue.npcs` | quest pages, map app (planned) |
