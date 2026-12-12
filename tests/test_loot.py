@@ -16,8 +16,21 @@ DATA = Path.home() / 'Developer/Lotro/lotro-data'
 INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
 
 # Tables the client edited after the lore file was generated: items were
-# replaced, so the entry lists differ.
-DRIFT = {'7005057F', '700505A3', '700505C2', '700505EB', '700505F9', '70050601',
+# replaced, so the entry lists differ. The client's records were read again on
+# 12.12.2026:
+# - 700330A4 (itemsTable): 24 entries where the lore file has 20. Entry
+#   1879245611 (weight 10) is replaced by 1879417478 (weight 10), four weight-5
+#   entries 1879530600/1879530604/1879530613/1879530641 are added, and the
+#   weight of 1879224343 dropped from 200 to 190.
+# - 700775BE (trophyList): 9 entries where the lore file has 10. The
+#   Golden Beryl entry (1879510016) is gone; the client's record has 9 rows.
+# - 700775BF (trophyList): 12 entries where the lore file has 11. Golden Beryl
+#   (1879510016) is replaced by a second Delothlín Crystal (1879537031); the
+#   drop frequencies differ as well.
+# The export follows the client, so these tables are not compared entry by
+# entry; their kind and presence still are.
+DRIFT = {'700330A4', '700775BE', '700775BF',
+         '7005057F', '700505A3', '700505C2', '700505EB', '700505F9', '70050601',
          '700513E8', '700773C3', '700773C4', '700777F9', '700777FC', '700777FE',
          '70077800'}
 ENTRY_TAGS = {'itemsTable': 'itemsTableEntry', 'trophyList': 'trophyListEntry',

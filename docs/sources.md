@@ -260,8 +260,9 @@ filter attributes.
   `WE_Player_Level_Cap` and the level range on `ze_skirmish_level`/
   `Advancement_Level`.
 - All 21,816 lore tables are present with the right kind and match entry by
-  entry, except 13 tables the client edited after the lore file was generated
-  (`tests/test_loot.py`). Tables the client no longer references are kept.
+  entry, except 16 tables the client edited after the lore file was generated
+  (`tests/test_loot.py` names each one). Tables the client no longer
+  references are kept.
 
 ## Containers (`containers.json`)
 
@@ -882,12 +883,20 @@ digit for digit (`java_float`).
 
 All 152,100 ids match `items.xml`, and every field is equal — including the
 full `scaling_spec`, the four further requirements and the damage type — except
-a small set where the current client differs from the shipped lore file (87
+a small set where the current client differs from the shipped lore file (96
 icons, 82 essence-recipe classes 300 -> 302, 11 legendary socket
-configurations, 11 bindings, 6 tiers, 4 minimum levels). The recipe classes are
+configurations, 49 bindings, 6 tiers, 4 minimum levels). The recipe classes are
 newer in the client: it names the essence recipes by profession (296…302),
 where the lore file still writes the single class 300. `tests/test_item_meta.py`
-bounds those.
+bounds those. 22 names differ because the client renamed the items after the
+lore file was written: the four Yule selection boxes carry the year range
+2019-2024, the Têtikir decoration items became Khashkhilar and Wolf-worshipper
+names, two Sail/Muster labels swapped, and the legendary coffers name their
+collection. Six title grants also lost the client's `Inventory_Unique`: their
+record carries no such property at all, only `Inventory_BindToAccount` and
+`Inventory_BindOnAcquire`. The export keeps the client's value; the test pins
+each pair exactly (`PINNED`), so a further edit on either side fails instead of
+passing.
 
 The item search on the site (`build_gegenstandssuche.py`) reads this file plus
 `enums/enum-names.json` and `progressions.json`; its `scaling_spec` feeds the
