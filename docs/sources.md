@@ -80,8 +80,9 @@ effects) is a later stage.
 
 13,620 skills. Names, icons and categories match `skills.xml`; descriptions
 match the labels after unescaping. Drift: two skills the client dropped
-(1879534307, 1879534313), one newer skill (1879411297) and one German
-description updated after the lore file (`tests/test_skills.py`).
+(1879534307, 1879534313), one newer skill (1879411297) and one description
+rewritten in all three languages after the lore file (1879532416, Têtikir
+Guidance, `tests/test_skills.py`).
 
 ## Inputs refreshed for the 09.12.2026 client
 
@@ -291,8 +292,10 @@ containers.
   Companion container loader; a reference to a missing or foreign table is
   dropped.
 - 6,263 containers (5,736 loot, 527 relics). All 6,262 lore containers match in
-  kind, name and every attribute; one extra entry is a newer discovery treasure
-  list (`tests/test_containers.py`).
+  kind, name and every attribute but one: the client's "Sack of Presents"
+  (700330A3) no longer carries `PackageItem_BindAllItemsToAccount`, so its
+  `bindingPolicy` is gone. One extra entry is a newer discovery treasure list
+  (`tests/test_containers.py`).
 
 ## Skill effects (`skill-effects.json`)
 
@@ -373,9 +376,9 @@ of the catalogue stage:
   `bestowed_by` edge target has a name. They carry no `gives`: the quest-side
   edge is the authoritative relation there.
 
-On the 08.12.2026 client: 16,919 NPCs plus 625 non-NPC bestowers, 17,181 placed,
-59,758 positions (50,827 of them in content layers) and 59,756 with an area.
-5,323 entries give quests, 1,428 are vendors, 1,098 barterers, 443 stable
+On the 09.12.2026 client: 16,935 NPCs plus 625 non-NPC bestowers, 17,197
+placed, 59,746 positions (50,845 of them in content layers) and 59,744 with an
+area. 5,325 entries give quests, 1,428 are vendors, 1,098 barterers, 443 stable
 masters, 266 trainers, 29 vault-keepers, 27 offer shared storage and 27 a
 wardrobe.
 
@@ -674,7 +677,7 @@ group, priority and icon. `llb.catalogue.titles` renders the client template.
 
 ## Mobs (`mobs.json`)
 
-`exporters/export_mobs.py` reads the 20,835 records of the client's mob class
+`exporters/export_mobs.py` reads the 20,838 records of the client's mob class
 (1723 in the inventory) and keeps the classification fields, the name and the
 loot lists. `llb.catalogue.mobs` turns `Agent_Genus` (a flag mask, bit n is
 entry code n) into the genus code list, strips the `[...]` display marks from
@@ -685,10 +688,14 @@ Companion's mob loader does.
   `Agent_ShowSubspecies` is set), `division`, `alignment`, `class`,
   `class_filter` and `loot` (barter/reputation/treasure/trophy list,
   `generates_trophy`, `remote_lootable`).
-- All 20,835 records are present. 20,796 match Companion's `mobs.xml` field by
-  field; 39 the client re-classified after the lore file was generated
-  (15 filter 2→6, 11 class, 9 genus, 9 species, 6 sub-species, 3 names, one
-  loot flag) and are listed in `tests/test_mobs.py`.
+- All 20,838 records are present. Companion's `mobs.xml` of 2026-11-01 carries
+  20,835: the client added seven creatures (two Brockhounds, a Shadow of
+  Nûlbanath, two Doves of Courtly Splendour, a Hedgehog, a Reindeer) and
+  removed four (Brorda, Haereldir, Wynflad and Bhôd-buri-Mêj of division 181).
+  Of the 20,831 records both sides share, 20,792 match field by field; 39 the
+  client re-classified after the lore file was generated (15 filter 2→6,
+  11 class, 8 genus, 8 species, 5 sub-species, 4 names, one loot flag) and are
+  listed in `tests/test_mobs.py`.
 - The creature enums (Genus, Species, SubSpecies, Alignment,
   ClassificationFilter) are part of `enums/enum-names.json`; the client texts
   keep their marks there, consumers strip them like the labels do.
@@ -1016,9 +1023,11 @@ with their Apache 2.0 provenance.
 | `max_digits_*` | float stat rules in `MainStatsLoader` | derived |
 
 5,303 entries: all 5,302 of `stats.xml` match in id, key, legacy key, legacy
-name, name, type, index and percentage; one stat is newer in the client than in
-the lore file. German labels differ for two ids (client text drift); EN/FR match
-exactly. `tests/test_stats.py` repeats the comparison.
+name, type, index and percentage; one stat is newer in the client than in the
+lore file. The client split the old combined 268466306 into "The Tempest
+Damage" plus the new 268466492 "Reprisal Damage", and 268466338 lost the
+"Tactical Exposure" half of its German and French label; every other name and
+label matches. `tests/test_stats.py` repeats the comparison.
 
 ## Progressions (`progressions.json`)
 

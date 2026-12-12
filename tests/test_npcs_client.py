@@ -98,7 +98,9 @@ class FullDirectoryTest(unittest.TestCase):
     def test_every_client_npc_is_in_the_directory(self):
         raw = json.loads((DATA / 'npcs-raw.json').read_text(encoding='utf-8'))
         self.assertEqual(self.payload['counts']['npcs'], raw['count'])
-        self.assertEqual(self.payload['counts']['npcs'], 16919)
+        # 16,935 records of class 1724 in the 2026-12-09 inventory, the same
+        # set as npcs-raw.json; the client added 16 after the 12-08 export.
+        self.assertEqual(self.payload['counts']['npcs'], 16935)
 
     def test_every_bestower_has_an_entry(self):
         givers = json.loads(self.givers.read_text(encoding='utf-8'))['givers']
@@ -107,15 +109,17 @@ class FullDirectoryTest(unittest.TestCase):
         self.assertEqual(self.payload['counts']['bestowers_not_npc'], 625)
 
     def test_placements_keep_layers_and_area_ids(self):
+        # From did-positions-2026-12-09, the newest placement export and the
+        # one the 2026-12-09 client produced.
         counts = self.payload['counts']
-        self.assertEqual(counts['positions'], 59758)
-        self.assertEqual(counts['layered_positions'], 50827)
-        self.assertEqual(counts['with_area'], 59756)
-        self.assertEqual(counts['placed'], 17181)
+        self.assertEqual(counts['positions'], 59746)
+        self.assertEqual(counts['layered_positions'], 50845)
+        self.assertEqual(counts['with_area'], 59744)
+        self.assertEqual(counts['placed'], 17197)
 
     def test_roles_count_the_entries(self):
         counts = self.payload['counts']
-        self.assertEqual(counts['quest_givers'], 5323)
+        self.assertEqual(counts['quest_givers'], 5325)
         self.assertEqual(counts['vendors'], 1428)
         self.assertEqual(counts['stable_masters'], 443)
         self.assertEqual(counts['trainers'], 266)

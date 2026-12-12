@@ -13,17 +13,32 @@ HERE = Path(__file__).resolve().parents[1]
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
-INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
+# The inventory has to come from the client patch under test: the 2026-11-03
+# inventory still lists four records that the 2026-12-09 client no longer has,
+# and the exporter stops on the first one it cannot read.
+INVENTORY = DATA / 'full-dat-en-de-fr-2026-12-09/inventory.tsv'
+
+# Creature records the client added after the lore file was generated
+# (2026-11-01): two Brockhounds, a Shadow of Nûlbanath, two Doves of Courtly
+# Splendour, a Hedgehog and a Reindeer. They exist only in the client, so the
+# lore file cannot check their fields.
+NEW = {'70077824', '70077833', '70077C19', '70077FEA', '70077FEB', '70077FEC',
+       '7007808F'}
+
+# Records the client removed after the lore file was generated: Brorda,
+# Haereldir, Wynflad and Bhôd-buri-Mêj of division 181. The same names still
+# stand under other record ids.
+GONE = {'700756B8', '700756BF', '700756C0', '700756C1'}
 
 # Records the client re-classified after the lore file was generated
-# (filter 2 -> 6, moved species/genus, three renamed, one loot flag).
+# (filter 2 -> 6, moved species/genus, four renamed, one loot flag).
 DRIFT = {'700115EE', '700115EF', '700115F0', '700115F2', '700115F3', '700115F4',
          '700115F5', '700115F6', '700115F7', '700115F8', '700115F9', '700115FA',
          '70012CC7', '70012CC8', '70017D79', '70042716', '70060C7D', '70060C80',
-         '700756B3', '700756BB', '700756C1', '70075997', '70075999', '7007599A',
+         '700756B3', '700756BB', '70075997', '70075999', '7007599A',
          '7007599B', '7007599C', '7007599D', '7007599F', '700759A0', '700759A2',
-         '700759A3', '700759A4', '70075CD5', '70075F9B', '70076BF4', '70076BFB',
-         '70076BFF', '700775E0', '700775E1'}
+         '700759A3', '700759A4', '70075CD5', '70075CE6', '70075F9B', '70076BF4',
+         '70076BFB', '70076BFF', '700775E0', '700775E1'}
 
 
 def expected(entry):
@@ -79,21 +94,27 @@ class MobsTest(unittest.TestCase):
                    for mob in ET.parse(LORE / 'mobs.xml').getroot()}
 
     def test_every_lore_mob_is_covered(self):
-        self.assertEqual(len(self.mobs), 20835)
-        self.assertEqual(sorted(self.mobs), sorted(self.xml))
+        self.assertEqual(len(self.mobs), 20838)
+        # The lore file and the payload both key by decimal record id.
+        expected_ids = set(self.xml) - {'%d' % int(ident, 16) for ident in GONE}
+        expected_ids |= {'%d' % int(ident, 16) for ident in NEW}
+        self.assertEqual(sorted(self.mobs), sorted(expected_ids))
 
     def test_every_field_matches(self):
         checked = 0
         for ident, element in self.xml.items():
+            if '%08X' % int(ident) in GONE:
+                continue
             if '%08X' % int(ident) in DRIFT:
                 continue
             self.assertEqual(expected(self.mobs[ident]), element, ident)
             checked += 1
-        self.assertEqual(checked, 20835 - len(DRIFT))
+        self.assertEqual(checked, 20835 - len(GONE) - len(DRIFT))
 
     def test_drift_is_the_known_set(self):
         differing = {'%08X' % int(ident) for ident, element in self.xml.items()
-                     if expected(self.mobs[ident]) != element}
+                     if '%08X' % int(ident) not in GONE
+                     and expected(self.mobs[ident]) != element}
         self.assertEqual(differing, DRIFT)
 
     def test_names_and_classification(self):

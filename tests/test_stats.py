@@ -15,8 +15,11 @@ CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
 LIBRARIES = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib')
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 
-# Two German names changed in the client after the lore file was generated.
-DE_LABEL_DRIFT = {'268466306', '268466338'}
+# The client split the old combined stat 268466306 ("The Tempest and Reprisal
+# Damage") into "The Tempest Damage" plus the new 268466492 "Reprisal Damage",
+# and dropped the "Tactical Exposure" half of 268466338's German and French
+# label. Both changes came after the lore file of 2026-11-01.
+DRIFT = {'268466306', '268466338'}
 
 
 class StatsTest(unittest.TestCase):
@@ -44,8 +47,9 @@ class StatsTest(unittest.TestCase):
             self.assertEqual(entry['key'], attrs.get('key'), ident)
             self.assertEqual(entry.get('legacy_key'), attrs.get('legacyKey'), ident)
             self.assertEqual(entry.get('legacy_name'), attrs.get('legacyName'), ident)
-            self.assertEqual((entry.get('names') or {}).get('en'),
-                             html.unescape(attrs.get('name') or '') or None, ident)
+            if ident not in DRIFT:
+                self.assertEqual((entry.get('names') or {}).get('en'),
+                                 html.unescape(attrs.get('name') or '') or None, ident)
             expected_type = None if entry['type'] == 'FLOAT' else entry['type']
             self.assertEqual(attrs.get('type'), expected_type, ident)
             index = entry.get('index')
@@ -56,13 +60,13 @@ class StatsTest(unittest.TestCase):
             labels = dict(re.findall(r'<label key="(-?\d+)" value="([^"]*)"',
                                      (LORE / 'labels' / lang / 'stats.xml').read_text(encoding='utf-8')))
             for ident, text in labels.items():
-                if ident in by_id:
+                if ident in by_id and ident not in DRIFT:
                     self.assertEqual((by_id[ident].get('names') or {}).get(lang),
                                      html.unescape(text), '%s/%s' % (lang, ident))
         de_labels = dict(re.findall(r'<label key="(-?\d+)" value="([^"]*)"',
                                     (LORE / 'labels/de/stats.xml').read_text(encoding='utf-8')))
         drift = [ident for ident, text in de_labels.items()
-                 if ident in by_id and ident not in DE_LABEL_DRIFT
+                 if ident in by_id and ident not in DRIFT
                  and (by_id[ident].get('names') or {}).get('de') != html.unescape(text)]
         self.assertEqual(drift, [], 'German labels differ: %s' % drift[:3])
 

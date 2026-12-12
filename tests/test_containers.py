@@ -18,6 +18,10 @@ INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
 # The client's newer discovery treasure list on an item the lore file does not
 # carry as a container.
 EXTRA = {'70020E58'}
+# The client dropped PackageItem_BindAllItemsToAccount from the "Sack of
+# Presents" (700330A3) after the lore file of 2026-11-01 was generated; the
+# record still carries PackageItem_TrophyListTemplate and binds on acquire.
+BINDING_DRIFT = {('700330A3', 'bindingPolicy')}
 ATTRIBUTES = ('trophyListId', 'treasureListId', 'filteredTrophyTableId',
               'filteredTrophyTableId2', 'filteredTrophyTableId3',
               'barterTrophyListId', 'weightedTreasureTableId',
@@ -62,6 +66,8 @@ class ContainersTest(unittest.TestCase):
             kind = 'relics' if element.tag == 'relicsContainer' else 'items'
             self.assertEqual(ours['kind'], kind, ident)
             for attribute in ATTRIBUTES:
+                if (ident, attribute) in BINDING_DRIFT:
+                    continue
                 expected = element.get(attribute)
                 actual = ours.get(attribute)
                 if expected is None and actual is None:

@@ -16,11 +16,13 @@ LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
 
-# The client dropped two skills the lore file still has; one German description
-# was updated after the lore file was generated.
+# The client dropped two skills the lore file still has; one skill description
+# was rewritten in all three languages after the lore file was generated:
+# 1879532416 (Têtikir Guidance) now raises "the potency of your next five
+# skills" instead of the critical damage of the next five critical hits.
 GONE = {'1879534307', '1879534313'}
 NEWER = {'1879411297'}
-DE_DRIFT = {'1879532416'}
+DESCRIPTION_DRIFT = {'1879532416'}
 
 
 class SkillsTest(unittest.TestCase):
@@ -84,7 +86,7 @@ class SkillsTest(unittest.TestCase):
                 key = attrs.get('description')
                 if entry is None or not key or key not in labels:
                     continue
-                if lang == 'de' and attrs['identifier'] in DE_DRIFT:
+                if attrs['identifier'] in DESCRIPTION_DRIFT:
                     continue
                 self.assertEqual(entry['description'][lang], html.unescape(labels[key]),
                                  '%s/%s' % (lang, attrs['identifier']))
