@@ -65,6 +65,12 @@ class StageOrderTest(unittest.TestCase):
         # The same file is no `barters.xml`; do not hand it to the XML fallback.
         self.assertNotIn('--barters', args)
 
+    def test_item_stats_reads_its_own_export(self):
+        """One export file in the data root; the module names the output file."""
+        args = build.stage_args('item-stats', Path('/out'), pfade())
+        self.assertEqual(args[args.index('--source') + 1], '/daten/item-stats.json')
+        self.assertEqual(args[args.index('--output') + 1], '/out')
+
     def test_file_stages_write_a_json_path(self):
         output = Path('/tmp/x')
         for name in ('effects', 'skills', 'traits', 'classes', 'titles', 'factions',
@@ -77,8 +83,8 @@ class StageOrderTest(unittest.TestCase):
 
     def test_directory_stages_get_the_output_directory(self):
         output = Path('/tmp/x')
-        for name in ('catalogue', 'items', 'recipes', 'vendors', 'containers',
-                     'instances', 'landmarks'):
+        for name in ('catalogue', 'items', 'item-stats', 'recipes', 'vendors',
+                     'containers', 'instances', 'landmarks'):
             args = build.stage_args(name, output, pfade())
             self.assertIn('/tmp/x', ' '.join(args), name)
             self.assertNotIn('/tmp/x.json', ' '.join(args), name)

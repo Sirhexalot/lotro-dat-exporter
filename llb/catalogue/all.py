@@ -93,7 +93,7 @@ def catalogue_args(pfade):
 # deliverable cannot resolve.
 STAGES = (
     'mobs', 'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
-    'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
+    'items', 'item-stats', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'missions', 'landmarks', 'warbands',
     'disenchantments', 'relics',
     'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
@@ -185,6 +185,12 @@ def stage_args(name, output, pfade):
                 '--output', str(output / 'travel.json')]
     if name == 'items':
         return ['llb.catalogue.items', '--source', str(pfade['items'] / 'items.json'),
+                '--output', str(output)]
+    if name == 'item-stats':
+        # One export file in the data root, not a dated directory. The module
+        # names the file itself, so --output is the catalogue directory.
+        return ['llb.catalogue.item_stats',
+                '--source', str(data / 'item-stats.json'),
                 '--output', str(output)]
     if name == 'landmarks':
         return ['llb.catalogue.landmarks', '--export', str(pfade['export']),

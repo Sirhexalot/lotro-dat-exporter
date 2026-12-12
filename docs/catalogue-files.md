@@ -89,6 +89,11 @@ client update.
 `quest-giver-names.json` and then replaced by the NPC directory stage, which
 keeps every one of those names.
 
+`item-stats.json` is read from the data root (`item-stats.json`, one export
+file, not a dated directory) and written beside the catalogue by
+`llb.catalogue.item_stats`, which renames the export's two compact keys and
+keeps its labels and manifest.
+
 `enums/enum-names.json`, `map-definitions.json` and `geo-areas.json` come from
 `exporters/` and are inputs to this build; they are not in the manifest, because
 this run does not write them.
@@ -111,8 +116,5 @@ this run does not write them.
 
 ## Still open
 
-- `item-stats.json` is built by `llb.catalogue.item_stats`, which is not yet in
-  the stage list because its source (`items-stats`) comes from a separate
-  export.
 - Icons are not part of this set: the website still takes them from LOTRO
   Companion's `itemIcons.zip`.
