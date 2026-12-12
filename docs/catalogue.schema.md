@@ -46,6 +46,7 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **Instances:** `instances.json`, `instance-edges.json`
 - **Missions:** `missions.json` (class-2651 mission templates with level band, area and linked quest)
 - **Warbands:** `warbands.json` (one row per warband leader, grouped from its quest)
+- **Relics:** `relics.json` (706 class-2219 relics with tier, item level, type, slots, stats, effects, sealed items and source tables)
 - **Landmarks:** `landmarks.json` (name, targets, map pin)
 - **Virtues:** `virtues.json` (20 records: id and name, the `grants` targets)
 - **Mounts:** `mounts.json` (one entry per collectible mount, its size variants)
@@ -194,6 +195,34 @@ from the warband quest's kill objective (`QuestEvent_MonsterDID`) and carries
 `reputation` and `loot`. 84 rows over 97 quests; a field the client does not
 state is absent. The evidence and the fill numbers are in
 [`sources.md`](sources.md).
+
+## Relics
+
+The legendary relics are client class 2219 and not items: no record is in
+`items.json`, and none carries an item property (quality, category, slot, bind
+mode, stack size). `relics.json` holds the 706 records keyed by client id:
+
+```sh
+python3 -m llb.catalogue.relics \
+  --source ../lotro-data/relics-raw.json \
+  --containers ../lotro-data/containers-raw.json \
+  --loot-tables ../lotro-data/loot-tables.json \
+  --items ~/.cache/llb-catalogue/items.json \
+  --stats ~/.cache/llb-catalogue/stats.json \
+  --progressions ../lotro-data/progressions.json \
+  --effects ~/.cache/llb-catalogue/effects.json \
+  --classes ~/.cache/llb-catalogue/classes.json \
+  --output ~/.cache/llb-catalogue/relics.json
+```
+
+Each row carries `name` (DE/EN/FR), `tier`, `item_level` (the level the stat
+curves are evaluated at), `required_item_level`/`min_level`, `type`/`types`,
+`container_slots`/`slots`, `group`, `required_classes`, `stats`/`extra_stats`
+(stat ids resolved through `stats.json`), `effects`, `sealed_items` (the items
+whose `ItemAdvancement_RunicToCreate` names the relic), `relic_lists`,
+`treasure_groups`, `refund` (the heritage runes of its trophy list),
+`deconstruction_value` and `icon`. A field the client does not state is absent;
+the evidence is in [`relics.md`](relics.md) and [`sources.md`](sources.md).
 
 ## Recipes
 

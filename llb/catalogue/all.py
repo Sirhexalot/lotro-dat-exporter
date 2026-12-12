@@ -92,7 +92,7 @@ STAGES = (
     'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'missions', 'landmarks', 'mobs', 'warbands',
-    'disenchantments',
+    'disenchantments', 'relics',
     'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
     'emotes', 'dungeons', 'housing', 'milestones', 'npcs',
 )
@@ -124,6 +124,20 @@ def stage_args(name, output, pfade):
                 '--source', str(pfade['recipes'] / 'recipes.json'),
                 '--client', str(pfade['data'] / 'professions-client.json'),
                 '--output', str(output / 'professions.json')]
+    if name == 'relics':
+        # The relic stage reads the built tables of the stages above it: the
+        # stats resolve the mods, effects and classes the targets, and items
+        # the names of the sealed items and the refund runes.
+        return ['llb.catalogue.relics',
+                '--source', str(data / 'relics-raw.json'),
+                '--containers', str(data / 'containers-raw.json'),
+                '--loot-tables', str(data / 'loot-tables.json'),
+                '--items', str(output / 'items.json'),
+                '--stats', str(output / 'stats.json'),
+                '--progressions', str(data / 'progressions.json'),
+                '--effects', str(output / 'effects.json'),
+                '--classes', str(output / 'classes.json'),
+                '--output', str(output / 'relics.json')]
     if name in ('effects', 'skills', 'factions', 'stats', 'disenchantments',
                 'titles'):
         return ['llb.catalogue.%s' % name.replace('-', '_'),

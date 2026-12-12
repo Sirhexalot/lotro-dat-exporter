@@ -47,6 +47,7 @@ GROUPS = {
     'tasks': ['tasks.json'],
     'baubles': ['baubles.json'],
     'collections': ['collections.json'],
+    'relics': ['relics.json'],
 }
 
 

@@ -23,7 +23,8 @@ input, `--export` names the quest/deed export. `barter-raw.json`,
 `allegiances-raw.json`, `reputation-modifiers-raw.json` and
 `cosmetic-pets-raw.json`, `emotes-raw.json`, `dungeons-raw.json` and
 `housing-raw.json` sit at the top of the data root and are passed the same way;
-`missions-raw.json` from `exporters/export_missions.py` does too.
+`missions-raw.json` from `exporters/export_missions.py` and `relics-raw.json`
+from `exporters/export_relics.py` do too.
 
 A full run takes about 2.5 minutes and writes 45 files (~800 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
@@ -78,6 +79,7 @@ client update.
 | `stats.json` | stats | `llb.catalogue.stats` | item values |
 | `mobs.json` | mobs with their placements | `llb.catalogue.mobs` | instance enemies, maps |
 | `disenchantments.json` | disenchantments | `llb.catalogue.disenchantments` | item pages |
+| `relics.json` | relics | `llb.catalogue.relics` | relic pages (planned) |
 | `enums/enum-names.json` | enums | `exporters/export_enums.py` | every stage that names a client enum |
 | `map-definitions.json` | maps | `exporters/export_map_definitions.py` | map app, landmarks, vendors |
 | `geo-areas.json` | areas | `exporters/export_geo_areas.py` | place resolution |
