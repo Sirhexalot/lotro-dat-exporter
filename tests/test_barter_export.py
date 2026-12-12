@@ -69,6 +69,19 @@ class BarterExportTest(unittest.TestCase):
         data = self._build()
         self.assertEqual(data['profiles']['70000010']['requires'], REQUIRES)
 
+    def test_price_names_are_written_in_id_order(self):
+        """The price ids are a set; the file must not depend on their hash order."""
+        items = {'items': {'70000020': {'name': {'de': 'A', 'en': 'A', 'fr': 'A'}},
+                           '70000021': {'name': {'de': 'B', 'en': 'B', 'fr': 'B'}}}}
+        with tempfile.TemporaryDirectory() as folder:
+            raw = Path(folder) / 'barter-raw.json'
+            raw.write_text(json.dumps(RAW), encoding='utf-8')
+            item_file = Path(folder) / 'items.json'
+            item_file.write_text(json.dumps(items), encoding='utf-8')
+            data = barter.build_from_export(raw, item_file)
+        self.assertEqual(list(data['names']), sorted(data['names']))
+        self.assertEqual(list(data['names']), ['70000020', '70000021'])
+
     def test_an_older_export_builds_unchanged(self):
         """A raw file without `requires` keeps its offers and gains no field."""
         old = json.loads(json.dumps(RAW))

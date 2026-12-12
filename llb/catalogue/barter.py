@@ -168,7 +168,9 @@ def build_from_export(raw_path: Path, items_path: Path | None = None) -> dict:
         items = catalogue.get('items') or {}
         prices = {part[0] for profile in profiles.values()
                   for offer in profile['offers'] for part in offer['give']}
-        for ident in prices:
+        # Sorted: the price ids come from a set, and an unordered map would
+        # change the file's bytes on every process without changing its data.
+        for ident in sorted(prices):
             row = items.get(ident) if isinstance(items, dict) else None
             if row and isinstance(row.get('name'), dict):
                 names[ident] = row['name']
