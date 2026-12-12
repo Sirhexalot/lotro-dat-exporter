@@ -15,9 +15,9 @@ Overviews whose links do not fit a straight line get no bounds and show no
 dots.
 
 MoorMap (Garan's plugin) is used for one thing only: ``moormap_index()`` translates
-a game map into MoorMap's map number through the shared image id, so the plugin's
-"Show in MoorMap" button can open the right map. No bounds, regions or parents are
-taken from MoorMap.
+a game map into MoorMap's map number through the shared image id, which the
+catalogue still carries for older readers. No bounds, regions or parents are taken
+from MoorMap.
 """
 import html
 import json
