@@ -87,11 +87,14 @@ def catalogue_args(pfade):
     '--no-lua',
 )
 
-# Order matters: a stage reads what the stages above it wrote.
+# Order matters: a stage reads what the stages above it wrote. The mob table
+# comes first because the catalogue's edge projection checks every creature
+# target against `mobs.json`; without it a cold run writes `targets` the
+# deliverable cannot resolve.
 STAGES = (
-    'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
+    'mobs', 'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
-    'containers', 'instances', 'missions', 'landmarks', 'mobs', 'warbands',
+    'containers', 'instances', 'missions', 'landmarks', 'warbands',
     'disenchantments', 'relics',
     'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
     'emotes', 'dungeons', 'housing', 'milestones', 'npcs',

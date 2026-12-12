@@ -33,9 +33,23 @@ class StageOrderTest(unittest.TestCase):
         for before, after in (('effects', 'skills'), ('skills', 'traits'),
                               ('skills', 'classes'), ('items', 'vendors'),
                               ('items', 'containers'), ('classes', 'containers'),
-                              ('factions', 'travel')):
+                              ('factions', 'travel'), ('mobs', 'catalogue')):
             self.assertLess(stages.index(before), stages.index(after),
                             '%s must run before %s' % (before, after))
+
+    def test_the_mob_table_exists_before_the_edge_projection(self):
+        """A cold run must not write `targets` it cannot resolve.
+
+        The catalogue stage projects the edges and checks every creature id
+        against `mobs.json`; if that file is absent the projection is blind and
+        writes dangling targets. Written out first, the mob stage makes the
+        check work on a fresh directory. The projection itself is covered by
+        `test_warband_edges.test_a_creature_is_reported_only_when_the_mob_table_exists`.
+        """
+        stages = list(build.STAGES)
+        self.assertLess(stages.index('mobs'), stages.index('catalogue'))
+        mobs_args = build.stage_args('mobs', Path('/out'), pfade())
+        self.assertEqual(mobs_args[mobs_args.index('--output') + 1], '/out/mobs.json')
 
     def test_file_stages_write_a_json_path(self):
         output = Path('/tmp/x')
