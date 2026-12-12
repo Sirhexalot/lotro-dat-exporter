@@ -150,7 +150,7 @@ def stage_args(name, output, pfade):
                 '--vendor-items', str(pfade['vendor_items'] / 'vendor-items.json'),
                 '--positions', str(pfade['positions'] / 'positions.jsonl'),
                 '--npcs', str(pfade['npcs'] / 'raw.jsonl'),
-                '--barters', str(pfade['barters']),
+                '--barter-export', str(pfade['barters']),
                 '--output', str(output)]
     if name == 'containers':
         return ['llb.catalogue.containers', '--items', str(output / 'items.json'),

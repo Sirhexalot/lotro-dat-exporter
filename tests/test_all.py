@@ -51,6 +51,20 @@ class StageOrderTest(unittest.TestCase):
         mobs_args = build.stage_args('mobs', Path('/out'), pfade())
         self.assertEqual(mobs_args[mobs_args.index('--output') + 1], '/out/mobs.json')
 
+    def test_vendors_receive_the_barter_export(self):
+        """`--barter-export` is the file the reader actually uses.
+
+        Without it `llb.catalogue.vendors` falls back to its own default
+        (`~/.cache/llb-catalogue/barter-raw.json`), which is a build artefact of
+        another run, not the resolved input.
+        """
+        args = build.stage_args('vendors', Path('/out'), pfade())
+        self.assertIn('--barter-export', args)
+        self.assertEqual(args[args.index('--barter-export') + 1],
+                         '/daten/barter-raw.json')
+        # The same file is no `barters.xml`; do not hand it to the XML fallback.
+        self.assertNotIn('--barters', args)
+
     def test_file_stages_write_a_json_path(self):
         output = Path('/tmp/x')
         for name in ('effects', 'skills', 'traits', 'classes', 'titles', 'factions',
