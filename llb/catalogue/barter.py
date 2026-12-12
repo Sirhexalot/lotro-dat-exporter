@@ -155,7 +155,13 @@ def build_from_export(raw_path: Path, items_path: Path | None = None) -> dict:
                if not any(str(text).lower().startswith('test ')
                           for text in (row.get('name') or {}).values())}
     referenced = {profile for row in vendors.values() for profile in row['profiles']}
-    profiles = {ident: row for ident, row in raw['profiles'].items() if ident in referenced}
+    profiles = {ident: {'name': row.get('name') or {},
+                        'offers': row.get('offers') or [],
+                        # Access requirements of the list (faction, tier, level,
+                        # world event, quests), evidence only; absent when the
+                        # client states none.
+                        'requires': row.get('requires') or {}}
+                for ident, row in raw['profiles'].items() if ident in referenced}
     names = {}
     if items_path is not None and Path(items_path).is_file():
         catalogue = json.loads(Path(items_path).read_text(encoding='utf-8'))

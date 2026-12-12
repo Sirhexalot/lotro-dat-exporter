@@ -5,6 +5,11 @@ A barterer is an NPC (class 1724) with `Barter_ProfileArray`; each profile
 flat list: the prices first, the reward last. Every offer in the client has
 exactly one reward, which is what makes that rule safe.
 
+A profile also carries `DefaultPermissionBlobStruct`: the faction and its tier,
+the minimum character level, world-event conditions and quest requirements that
+gate the whole list. They are read into `requires` (see `requirements()`); the
+offers themselves carry no such fields.
+
     python3 exporters/export_barter.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
         --inventory ../lotro-data/full-dat-en-de-fr-2026-11-03/inventory.tsv \
@@ -47,6 +52,67 @@ def texts(value) -> dict[str, str]:
     rows = value.get('texts') or {}
     return {language: clean_name(text, language)
             for language, text in rows.items() if isinstance(text, str) and text.strip()}
+
+
+def requirements(properties: dict) -> dict:
+    """What a profile requires before its offers appear, as the client states it.
+
+    The requirements sit on the profile, not on an offer: a barter profile is
+    one counter's list, and its access is the same for every row. All fields
+    are optional; a missing property writes nothing instead of a default.
+
+    - ``faction``: ``{id, tier}`` from ``Usage_RequiredFaction`` (id and
+      reputation tier, the same tier numbers ``factions.json`` holds).
+    - ``min_level``: the character level from ``Usage_MinLevel``.
+    - ``events``: ``Usage_WorldEvent_AllConditionList`` - mostly the game's own
+      player-facing sentence (level cap, festival, legendary server), with the
+      world-event reference and its operator where the record carries one.
+    - ``quests``: ``[quest, status, operator]`` from ``Usage_QuestRequirements``.
+    - ``classes``: allowed class ids from ``Usage_RequiredClassList``.
+    - ``monster_player``: ``Usage_MonsterPlayerCanUse`` set.
+    """
+    permission = properties.get('DefaultPermissionBlobStruct') or {}
+    result = {}
+    faction = permission.get('Usage_RequiredFaction') or {}
+    faction_id = identifier(faction.get('Usage_RequiredFaction_DataID'))
+    if faction_id:
+        tier = faction.get('Usage_RequiredFaction_Tier')
+        result['faction'] = {'id': faction_id,
+                             'tier': int(tier) if tier is not None else None}
+    minimum = permission.get('Usage_MinLevel')
+    if minimum:
+        result['min_level'] = int(minimum)
+    events = []
+    for entry in permission.get('Usage_WorldEvent_AllConditionList') or []:
+        row = {}
+        text = texts(entry.get('WorldEvent_Condition_UsageString'))
+        if text:
+            row['text'] = text
+        world_event = identifier(entry.get('WorldEvent_WorldEvent'))
+        if world_event:
+            row['world_event'] = world_event
+        if entry.get('WorldEvent_Operator') is not None:
+            row['operator'] = int(entry['WorldEvent_Operator'])
+        if entry.get('WorldEvent_ConditionValue') is not None:
+            row['value'] = int(entry['WorldEvent_ConditionValue'])
+        if row:
+            events.append(row)
+    if events:
+        result['events'] = events
+    quests = []
+    for entry in permission.get('Usage_QuestRequirements') or []:
+        quest = identifier(entry.get('Usage_QuestID'))
+        if quest:
+            quests.append([quest, entry.get('Usage_QuestStatus'),
+                           entry.get('Usage_Operator')])
+    if quests:
+        result['quests'] = quests
+    classes = [int(value) for value in permission.get('Usage_RequiredClassList') or []]
+    if classes:
+        result['classes'] = classes
+    if permission.get('Usage_MonsterPlayerCanUse'):
+        result['monster_player'] = True
+    return result
 
 
 def offer(entry: list) -> dict | None:
@@ -119,7 +185,8 @@ def main():
             offers = [offer(entry) for entry in properties.get('Barter_ItemListArray') or []]
             offers = [entry for entry in offers if entry]
             profiles[raw] = {'name': texts(properties.get('Barter_Profile_Name')),
-                             'offers': offers}
+                             'offers': offers,
+                             'requires': requirements(properties)}
 
     result = {'schema': 1, 'kind': 'barter-raw', 'languages': list(LANGUAGES),
               'vendors': vendors, 'profiles': profiles}

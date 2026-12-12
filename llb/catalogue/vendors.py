@@ -130,7 +130,11 @@ def barter_stock(source, lore: Path, export: Path | None = None,
     else:
         return {}, {}, {}, None, {}, {}
     vendors = {ident: list(entry.get('profiles') or []) for ident, entry in data['vendors'].items()}
-    profiles = {ident: {'name': profile['name'], 'offers': profile['offers']}
+    # `requires` states what the list needs before it opens (faction, tier,
+    # minimum level, world event). The XML fallback knows no such fields, so an
+    # older source yields an empty object and the consumer shows nothing.
+    profiles = {ident: {'name': profile['name'], 'offers': profile['offers'],
+                        'requires': profile.get('requires') or {}}
                 for ident, profile in data['profiles'].items()}
     return vendors, profiles, data['names'], source_name, titles, vendor_texts
 
