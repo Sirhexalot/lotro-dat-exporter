@@ -6,9 +6,11 @@ The tables are 587202585 (QuestCategory), 587202588 (AccomplishmentUITab),
 587202663 (ItemQuality), 587202600 (DamageType), 587202810 (ItemSturdiness),
 587202659 (CraftTier), 587202661 (CraftingUICategory),
 587202614 (ItemClass), 587202636 (EquipmentCategory), 587202574 (CharacterClass,
-the client's agent class table), 587202586 (SkillCategory) and the creature
-classification 587202570 (Genus), 587202571 (Species), 587202572 (SubSpecies),
-587202573 (Alignment) and 587202575 (ClassificationFilter). Names come from every installed language; entries
+the client's agent class table), 587202586 (SkillCategory), 587202682 (TitleCategory),
+587202883 (TitleExclusionGroup), 587203638 (AllegianceGroup), 587203159
+(HouseType) and the creature classification 587202570 (Genus), 587202571
+(Species), 587202572 (SubSpecies), 587202573 (Alignment) and 587202575
+(ClassificationFilter). Names come from every installed language; entries
 without a string table keep their literal name.
 
     python3 exporters/export_enums.py \

@@ -28,13 +28,21 @@ class EnumExportTest(unittest.TestCase):
             self.assertEqual(target.read_bytes(), REFERENCE.read_bytes(),
                              'enum labels differ from the client export')
         data = json.loads(REFERENCE.read_text(encoding='utf-8'))
+        # Every table `export_enums.py` reads, by the client data id it reads:
+        # 587202659 CraftTier (18 entries), 587202661 CraftingUICategory (517),
+        # 587203638 AllegianceGroup (4: Mordor, Gundabad, Umbar), 587203159
+        # HouseType (41: Standard/Deluxe/Kinship House) were added with the
+        # recipes, allegiances and housing stages and are read from the client
+        # like the others.
         self.assertEqual(set(data), {'QuestCategory', 'AccomplishmentUITab', 'MapNoteType',
                                      'TraitTreeType', 'TraitTreeBranchType', 'TraitGroup',
                                      'TraitTreeCell', 'ItemQuality', 'DamageType',
-                                     'ItemSturdiness', 'ItemClass', 'EquipmentCategory',
+                                     'ItemSturdiness', 'CraftTier', 'CraftingUICategory',
+                                     'ItemClass', 'EquipmentCategory',
                                      'CharacterClass', 'SkillCategory', 'Genus', 'Species',
                                      'SubSpecies', 'Alignment', 'ClassificationFilter',
-                                     'TitleCategory', 'TitleExclusionGroup'})
+                                     'TitleCategory', 'TitleExclusionGroup',
+                                     'AllegianceGroup', 'HouseType'})
         self.assertEqual(data['QuestCategory']['1']['de'], 'Epos - Band I, Buch 7: Die verborgene Hoffnung')
 
 
