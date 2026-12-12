@@ -10,7 +10,8 @@ client its 586 records split into three groups:
   level band a mission scales to.
 * **instances** (170): no `EncounterType`, but the instance finder's
   `WorldJoin_EncounterType` and/or `WorldJoin_EncounterCategory` (names like
-  "Ost Elendil"; 167 of them are in `instances.json`).
+  "Ost Elendil"; 166 of them are in `instances.json`, whose 167th entry
+  "Muckle: Moria" is a class-1368 record).
 * **one prototype**: neither field (`Skirmish: Prototype`).
 
 The 993 class-1368 records are templates of the finder's other kind; none of

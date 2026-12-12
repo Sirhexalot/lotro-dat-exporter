@@ -3,7 +3,7 @@
 A mission is a `PrivateEncounterTemplate` (client class 2651) with
 `PrivateEncounterTemplate_EncounterType = 1`; `exporters/export_missions.py`
 reads those records and this stage turns them into catalogue rows. The same
-class also holds the instance finder's templates and two prototypes, so a
+class also holds the instance finder's templates and one prototype, so a
 record becomes a mission only by that field, never by its name.
 
 What the client states on the mission itself:

@@ -750,8 +750,9 @@ cluster and `cluster_missing: true`, and has no `part_of` edge.
 class 1368 with the Python backend and splits the records by
 `PrivateEncounterTemplate_EncounterType`. Only `1` is a mission. In the
 09.12.2026 client the class holds 586 records: 415 missions, 170 instance-finder
-templates (167 of them in `instances.json`) and one prototype
-(`Skirmish: Prototype`). None of the 993 class-1368 records carries the field.
+templates and one prototype (`Skirmish: Prototype`). `instances.json` selects
+167 finder entries, 166 of them from this class and one (`Muckle: Moria`) from
+class 1368. None of the 993 class-1368 records carries the `EncounterType` field.
 The name is not the discriminator; three test records ("DNT TEST MISSION",
 "Instance: Mission Quest Test") carry `EncounterType = 1` while the finder
 templates do not.
