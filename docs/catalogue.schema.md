@@ -222,6 +222,33 @@ showing a number that is wrong for most players. A fixed price stays
 export (`barter.py`, `build_from_export`); `barters.xml` is only the parity
 fallback. The full field table with its source is [`sources.md`](sources.md).
 
+`requires` states what the list needs before it opens, as the client's
+`DefaultPermissionBlobStruct` on the profile (class 1943) says it - the same
+for every offer of that list, never an attribute of one offer:
+
+```json
+"requires": {
+  "faction": {"id": "<faction id>", "tier": 4},
+  "min_level": 71,
+  "events": [{"text": {"de": "...", "en": "...", "fr": "..."},
+              "world_event": "<world event id>", "operator": 1, "value": 65}],
+  "quests": [["<quest id>", 1, 1]],
+  "classes": [162],
+  "monster_player": true
+}
+```
+
+Every key is optional and appears only where the record carries it; a list
+without a stated requirement has `{}`. `faction.tier` is the reputation tier
+of `factions.json` (1..n per faction, labels from the client). `events` is
+the `Usage_WorldEvent_AllConditionList`: the player-facing sentence mostly,
+with the world-event reference and its operator where the record has one. 47
+profiles reference a world event whose record carries only a developer note
+("DNT - ..."); those keep the reference and no text. `quests` stay raw
+`[quest, status, operator]`, `classes` are class ids and `monster_player` is
+the client's PvMP gate. A condition entry with neither text nor a world-event
+reference states nothing and is not stored.
+
 `places.py` is the place resolution: landblock → area/room, the chain above it
 and the room picture with its pin. It keeps the behaviour of the website's
 `tools/zonen.py`; the catalogue's map list and the interior crop boxes are

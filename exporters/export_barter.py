@@ -95,7 +95,9 @@ def requirements(properties: dict) -> dict:
             row['operator'] = int(entry['WorldEvent_Operator'])
         if entry.get('WorldEvent_ConditionValue') is not None:
             row['value'] = int(entry['WorldEvent_ConditionValue'])
-        if row:
+        # An entry with neither text nor a world-event reference states nothing;
+        # its bare value 0 would otherwise look like a requirement.
+        if 'text' in row or 'world_event' in row:
             events.append(row)
     if events:
         result['events'] = events

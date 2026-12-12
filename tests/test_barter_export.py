@@ -69,6 +69,19 @@ class BarterExportTest(unittest.TestCase):
         data = self._build()
         self.assertEqual(data['profiles']['70000010']['requires'], REQUIRES)
 
+    def test_an_older_export_builds_unchanged(self):
+        """A raw file without `requires` keeps its offers and gains no field."""
+        old = json.loads(json.dumps(RAW))
+        old['profiles']['70000010'].pop('requires')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'barter-raw.json'
+            path.write_text(json.dumps(old), encoding='utf-8')
+            data = barter.build_from_export(path)
+        profile = data['profiles']['70000010']
+        self.assertEqual(profile['requires'], {})
+        self.assertEqual(profile['offers'], old['profiles']['70000010']['offers'])
+        self.assertEqual(list(profile), ['name', 'offers', 'requires'])
+
 
 class RequirementsTest(unittest.TestCase):
     """`requirements()` reads the profile's `DefaultPermissionBlobStruct`."""

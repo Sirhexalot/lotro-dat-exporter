@@ -353,8 +353,12 @@ def build(output, vendor_items=DEFAULT_VENDOR_ITEMS, positions=DEFAULT_POSITIONS
         'generator_version': __version__,
         'kind': 'vendors',
         'count': len(result),
-        'sources': _sources(vendor_items, positions, npcs, barters, items_path,
-                            maps, interiors),
+        # The barter source names the file actually read: the client export when
+        # it exists, the XML fallback otherwise.
+        'sources': _sources(vendor_items, positions, npcs,
+                            barter_export if barter_export is not None
+                            and Path(barter_export).is_file() else barters,
+                            items_path, maps, interiors),
         'vendors': result,
         # The barter relation is its own entity: vendor -> profiles and the
         # profiles with their localized name and offers in definition order,
