@@ -692,6 +692,63 @@ Companion's mob loader does.
   ClassificationFilter) are part of `enums/enum-names.json`; the client texts
   keep their marks there, consumers strip them like the labels do.
 
+## Warbands (`warbands.json`)
+
+The client has no warband object. The class library (`0x56000000`, 2,130 class
+definitions) names its attributes by hash only; the named property list is the
+master property registry (`0x34000000`, 27,717 names) and it holds no `Warband`
+property beyond the epic-battle prototypes
+(`BigBattles_Prototype_Warband_Dunlending_Count`, `_IIDs`, `_Designation` and
+seven more, which belong to Helm's Deep big battles) and one quest variable
+(`WE_wildermore_endgame_warbands`). The map-note enum has a `Warband` type (26),
+but none of the 13,705 map notes in `client_general.dat` carries that bit, so
+the map note gives no placement either. The only "Generator - Warband" record
+in the export is one generic spawn template, not a per-warband placement.
+
+What the client does state is one quest per warband: its title is
+"Warband: <name>", "Kampfgruppe: <name>" and "Troupe de guerre : <name>" in the
+three languages (all three prefixes present in all 97 quests), and the quest's
+kill objective names the leader creature with `QuestEvent_MonsterDID`. The
+warband deeds count exactly these quests through `QuestEvent_QuestComplete`.
+The English prefix is also what the built quest rows mark as
+`warband_candidate`. That name is a text marker, not a client flag, and the
+file's `sources` and this section say so.
+
+- 97 warband quests on 84 leader creatures; 13 leaders carry two quests (the
+  base quest and Wildermore's "Warband II", both at the same level), so the file
+  has 84 rows keyed by the leader's client record id. `counts.quests` is 97.
+- Roving Threats are a separate family: 62 quests titled "Roving Threat: ..."
+  and their own deeds. They are not part of this file, even though both are
+  landscape group encounters with a named leader.
+- A warband leader is an ordinary mob; `mobs.json` holds the same 84 records
+  unchanged. The row points at them (`also_in_mobs: 84`) and no creature is
+  copied or removed.
+- Fields, all from client records: `name` (leader, DE/EN/FR, from `mobs.json`),
+  `title` and `description` (the quest, cleaned), `level`
+  (`Quest_ChallengeLevel`), `path` (the built quest row's keys), `area` (the
+  deepest key of the area tree: 67 rows resolve an `area:`, 17 a `zone:`),
+  `places` (the leader's positions from `positions.jsonl` through
+  `mobs.json`), `quests`, `deeds`, `group` (`Quest_IsRaidQuest`,
+  `Quest_IsFellowshipRecommended`, `Quest_IsSmallFellowshipRecommended`),
+  `repeatable` (`Quest_MaxTimesCompletable = -1`), `daily_reset`
+  (`Quest_IsDailyGlobalReset`), `retry_seconds` (`Quest_SecondsUntilRetry`,
+  the shortest of the warband's quests), `min_level` and `mutually_exclusive`
+  (from the built quest rows), `reputation` (`Quest_PositiveFaction`, with the
+  faction name from `factions.json`) and `loot` (the quest treasure table named
+  by `Quest_QuestTreasureDID`, resolved through `rewards.json`, each row's item
+  named from `items.json`).
+- Fill over the 84 rows: name, title, description, level, path, area, places
+  and loot 84; reputation 80; group 66; daily reset 54; deeds 44; a retry of
+  3,600 s (one hour) for 13. No row lacks a name in DE, EN or FR.
+- The client states no time window, no member count and no spawn condition for
+  a warband beyond its quest's reset state, so those keys do not exist. The
+  leader's positions are the client's recorded placements, not a patrol path.
+
+`llb.catalogue.warbands` reads `quests.json` and `deeds.json` from the dated
+export, `catalogue.json` (paths, areas, levels, exclusions), `mobs.json` (leader
+name and places), `rewards.json`, `items.json` and `factions.json` of the same
+build, and writes `warbands.json`; it runs after `mobs` in `all.py`.
+
 ## Instance loot (`instance-loots.json`)
 
 A chest points at a custom skirmish loot table

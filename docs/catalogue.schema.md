@@ -45,6 +45,7 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **Containers:** `containers.json`, `container-edges.json`
 - **Instances:** `instances.json`, `instance-edges.json`
 - **Missions:** `missions.json` (class-2651 mission templates with level band, area and linked quest)
+- **Warbands:** `warbands.json` (one row per warband leader, grouped from its quest)
 - **Landmarks:** `landmarks.json` (name, targets, map pin)
 - **Virtues:** `virtues.json` (20 records: id and name, the `grants` targets)
 - **Mounts:** `mounts.json` (one entry per collectible mount, its size variants)
@@ -181,6 +182,18 @@ faction, quests, classes), `repeatable`/`max_times`, `daily_reset` and the
 resolved monster `loot` rows. Mission records carry no giver, duration or
 completion reward; those keys are absent, not empty placeholders. The class
 split and the field sources are documented in [`sources.md`](sources.md).
+
+## Warbands
+
+`warbands.json` holds one row per warband leader creature, keyed by the
+creature's client record id. The client has no warband object; the row is built
+from the warband quest's kill objective (`QuestEvent_MonsterDID`) and carries
+`name` (leader, DE/EN/FR), `title` (the quest's own "Warband: <name>"),
+`description`, `level`, `path`/`area`, `places`, `quests`, `deeds`, `group`,
+`repeatable`/`daily_reset`/`retry_seconds`, `min_level`/`mutually_exclusive`,
+`reputation` and `loot`. 84 rows over 97 quests; a field the client does not
+state is absent. The evidence and the fill numbers are in
+[`sources.md`](sources.md).
 
 ## Recipes
 

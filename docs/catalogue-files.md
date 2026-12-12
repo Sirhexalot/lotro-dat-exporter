@@ -51,6 +51,7 @@ client update.
 | `instances.json` | instances | `llb.catalogue.instances` | instance browser |
 | `instance-edges.json` | edges | `llb.catalogue.instances` | ERD, data repo |
 | `missions.json` | missions | `llb.catalogue.missions` | mission pages (planned) |
+| `warbands.json` | warbands | `llb.catalogue.warbands` | landscape warbands (planned) |
 | `landmarks.json` | landmarks | `llb.catalogue.landmarks` | map shards, landmark pages |
 | `milestones.json` | milestones | `llb.catalogue.milestones` | map app |
 | `npcs.json` | npcs | `llb.catalogue.npcs` | quest pages, map app (planned) |

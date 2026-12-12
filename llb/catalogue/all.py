@@ -91,7 +91,8 @@ def catalogue_args(pfade):
 STAGES = (
     'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
-    'containers', 'instances', 'missions', 'landmarks', 'mobs', 'disenchantments',
+    'containers', 'instances', 'missions', 'landmarks', 'mobs', 'warbands',
+    'disenchantments',
     'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
     'emotes', 'dungeons', 'housing', 'milestones', 'npcs',
 )
@@ -149,6 +150,15 @@ def stage_args(name, output, pfade):
                 '--items', str(output / 'items.json'),
                 '--factions', str(output / 'factions.json'),
                 '--output', str(output / 'missions.json')]
+    if name == 'warbands':
+        return ['llb.catalogue.warbands',
+                '--export', str(pfade['export']),
+                '--catalogue', str(output / 'catalogue.json'),
+                '--mobs', str(output / 'mobs.json'),
+                '--rewards', str(pfade['rewards'] / 'rewards.json'),
+                '--items', str(output / 'items.json'),
+                '--factions', str(output / 'factions.json'),
+                '--output', str(output / 'warbands.json')]
     if name == 'landmarks':
         return ['llb.catalogue.landmarks', '--output', str(output)]
     if name == 'travel':
