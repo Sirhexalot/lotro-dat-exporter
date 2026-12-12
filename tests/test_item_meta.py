@@ -4,10 +4,13 @@ Exact for every flat field (name, quality, slot, weapon/armour/damage type,
 binding, durability, sturdiness, unique, level range, profession, the four
 further requirements and the full scaling specification).
 Everything is exact except a small set where the current client differs from
-the lore file (11 bindings, 82 essence-recipe classes 300 -> 302, 87 icons, 11
-legendary socket configurations, 6 tiers, 4 minimum levels). The DPS/damage
-values, the tracery class requirements, the field icons and the item levels are
-exact.
+the lore file (49 bindings, 82 essence-recipe classes 300 -> 302, 96 icons, 11
+legendary socket configurations, 6 tiers, 4 minimum levels). Those counts bound
+a field; a name or unique flag does not drift by count but by a known value: the
+client renamed 22 items and dropped the unique flag of six title grants after
+the lore file was written, and the exact pair (lore, client) is pinned in
+PINNED below. The DPS/damage values, the tracery class requirements,
+the field icons and the item levels are exact.
 """
 import json
 import subprocess
@@ -29,6 +32,57 @@ INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
 # Upper bounds for client drift against the shipped lore file.
 OPEN_BOUNDS = {'class': 100, 'binding': 60, 'category': 20, 'slots': 20,
                'minLevel': 10, 'tier': 10, 'icon': 100}
+
+# Fields where the client and the shipped lore file disagree by a known, exact
+# pair: (field, id) -> (lore value, client value). The client is the game's own
+# data, so the export keeps its value; the pair is pinned so that a further edit
+# on either side fails the test instead of passing unnoticed.
+PINNED = {
+    # Names the client changed after the lore file was generated; the export
+    # carries the client's `Name` with its [e]/[p]/[ps]/[v] mark removed.
+    # Yule selection boxes gained the year range 2019-2024.
+    ('name', 1879521188): ('Silver Housing Decorations of Yules Past - Selection Box',
+                           'Silver Housing Decorations of Yules Past 2019-2024 - Selection Box'),
+    ('name', 1879521191): ('Silver Gift of Yules Past - Selection Box',
+                           'Silver Gift of Yules Past 2019-2024 - Selection Box'),
+    ('name', 1879521198): ('Gold or Silver Gift of Yules Past - Selection Box',
+                           'Gold or Silver Gift of Yules Past 2019-2024 - Selection Box'),
+    ('name', 1879521200): ('Gold Housing Decorations of Yules Past - Selection Box',
+                           'Gold Housing Decorations of Yules Past 2019-2024 - Selection Box'),
+    # Capitalisation and loot renames.
+    ('name', 1879521756): ('Victory Over Zamâktar Statue', 'Victory over Zamâktar Statue'),
+    ('name', 1879530782): ('Wood', 'Bark'),
+    ('name', 1879534092): ('Sail to Urotar', 'Muster at Urotar'),
+    ('name', 1879534103): ('Muster at Urotar', 'Sail to Urotar'),
+    # Têtikir renamed to Khashkhilar and the Wolf-worshipper's settlement.
+    ('name', 1879535684): ('Rough Hewn Têtikir Gate', 'Rough Hewn Khashkhilar Gate'),
+    ('name', 1879535685): ('Têtikir Gate', 'Khashkhilar Gate'),
+    ('name', 1879535686): ('Simple Têtikir Gate', 'Simple Khashkhilar Gate'),
+    ('name', 1879535687): ('Wide Têtikir Gate', 'Wide Khashkhilar Gate'),
+    ('name', 1879535691): ('Têtikir Look-out', "Wolf-worshipper's Look-out"),
+    ('name', 1879535706): ('Têtikir Lean-to', 'Khashkhilar Lean-to'),
+    ('name', 1879535707): ('Têtikir Tent', "Wolf-worshipper's Tent"),
+    ('name', 1879535711): ('Têtikir Lodge', 'Khashkhilar Lodge'),
+    ('name', 1879535712): ('Large Têtikir Lodge', 'Large Wolf-worshipper Hall'),
+    ('name', 1879535726): ('Assorted Têtikir Crates', 'Assorted Têtikir Vessels'),
+    # Coffers named after their collection.
+    ('name', 1879537655): ('Legendary Coffer', 'Legendary Coffer of the Marsh Crocodile'),
+    ('name', 1879537656): ('Legendary Coffer',
+                           'Legendary Coffer of the Chestnut Brockhound'),
+    ('name', 1879537659): ('Legendary Coffer',
+                           'Legendary Coffer of the Wolf-worshipper’s Housing Collection'),
+    ('name', 1879537663): ('Incomparable Coffer',
+                           'Incomparable Coffer of the Khemozêl Clan Housing Collection'),
+    # Six title grants the client no longer marks unique: their record has no
+    # `Inventory_Unique` at all, only `Inventory_BindToAccount` (1) and
+    # `Inventory_BindOnAcquire` (1). The lore file still says unique.
+    ('unique', 1879523595): ('true', None),
+    ('unique', 1879523596): ('true', None),
+    ('unique', 1879526212): ('true', None),
+    ('unique', 1879526218): ('true', None),
+    ('unique', 1879529825): ('true', None),
+    ('unique', 1879529826): ('true', None),
+}
 
 
 class ItemMetaTest(unittest.TestCase):
@@ -61,6 +115,7 @@ class ItemMetaTest(unittest.TestCase):
 
     def test_fields(self):
         mismatches = {}
+        seen = set()
         for item in self.items:
             ident = item['id']
             reference = self.reference[ident]
@@ -117,8 +172,16 @@ class ItemMetaTest(unittest.TestCase):
                 'scalingSpec': (reference.get('scaling'), item.get('scaling_spec')),
             }
             for field, (expected, actual) in checks.items():
-                if expected != actual:
-                    mismatches.setdefault(field, []).append((ident, expected, actual))
+                if expected == actual:
+                    continue
+                if PINNED.get((field, ident)) == (expected, actual):
+                    seen.add((field, ident))
+                    continue
+                mismatches.setdefault(field, []).append((ident, expected, actual))
+        # A pinned pair that came back to the lore value, or one the client has
+        # changed again, must not sit in the table unnoticed.
+        self.assertEqual(sorted(set(PINNED) - seen), [],
+                         'pinned client difference no longer matches')
         for field, pairs in mismatches.items():
             limit = OPEN_BOUNDS.get(field, 0)
             self.assertLessEqual(len(pairs), limit,
