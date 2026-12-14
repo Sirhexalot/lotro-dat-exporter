@@ -42,6 +42,10 @@ ORDER_DEED = ('id', 'name', 'level', 'path', 'replaced_by', 'monster_play',
               'scaling', 'next_quest', 'repeatable', 'daily_reset',
               'time_limit', 'fellowship', 'instance', 'lotro_points',
               'reputation')
+DEED_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'type', 'class',
+                  'deed_filter', 'deed_tab', 'deed_group')
+QUEST_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'category_id',
+                   'topic', 'class', 'origin', 'event', 'world_event_ids')
 
 
 # ---------------------------------------------------------------- builder side
@@ -114,6 +118,10 @@ def entry_to_json(core, kind, hidden_reason=None):
         out['shareable'] = bool(core.get('shareable'))
         if core.get('raid'):
             out['raid'] = True
+    structure_keys = DEED_STRUCTURE if kind == 'deeds' else QUEST_STRUCTURE
+    for key in structure_keys:
+        if key in core:
+            out[key] = core[key]
     if 'replaced_by' in core:
         out['replaced_by'] = core['replaced_by']
     if 'mp' in core:

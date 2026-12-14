@@ -27,6 +27,7 @@ import tempfile
 
 from .game_maps import GameMaps, DEFAULT_LORE, ROOT, moormap_index
 from .format import entry_to_json, detail_to_json, write_catalogue, write_edges, write_npcs
+from .structure import build_structure
 from .requirements import extract as extract_requirements
 from ..writers.lua_writer import write_lua
 from .. import __version__
@@ -391,7 +392,8 @@ class Source:
 def build(export_dir, enums_path, output, moormap_path=None, overrides=None, landblocks_path=None,
           npcs_dir=None, did_positions=None, lore_dir=None, placed_entities=None, rewards_path=None,
           only='all', catalogue_dir=None, write_lua_files=True,
-          map_definitions_path=None, quest_giver_names_path=None):
+          map_definitions_path=None, quest_giver_names_path=None,
+          classes_path=None, instance_finder_path=None):
     source = Source(export_dir)
     rewards = json.loads(Path(rewards_path).read_text(encoding='utf-8')) if rewards_path else {}
     overrides = overrides or {}
@@ -774,6 +776,71 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             if name:
                 found.add(name)
         return found.pop() if len(found) == 1 else None
+
+    # The existing path's place, without changing how the path is built. The
+    # structure fields use the same evidence for path fallbacks and deed -> quest
+    # references; everything else is resolved independently in structure.py.
+    def path_place_for(entry, kind):
+        ident = entry['id']
+        props = entry.get('properties') or {}
+        if kind == 'quests':
+            code = props.get('Quest_Category')
+            categories = quest_categories
+        else:
+            code = props.get('Accomplishment_UITab')
+            categories = deed_categories
+        labels = categories.get(str(code)) if code is not None else None
+        category_en = (labels or {}).get('en')
+        zone, area, merged = place(category_en)
+        if zone is None:
+            derived = territory_for(ident)
+            if derived is not None and derived in region_of:
+                zone, area = derived, None
+        if zone is None:
+            placed = map_place(category_en)
+            if placed is not None:
+                zone, area = placed
+        if kind == 'quests':
+            volume = STORY_VOLUME.match(category_en or '')
+            is_shadow = (category_en or '').startswith(SHADOW_PREFIX)
+            is_story = (volume is not None or category_en in STORY_EXTRA or is_shadow)
+            thematic = is_story or category_en in CLASS_CATEGORIES or category_en in ORIGIN_CATEGORIES
+            # Topic follows the report's QuestCategory rule: the category label
+            # counts where the catalogue path carries it as its own category.
+            if is_story:
+                has_category = bool(category_en)
+                return None, (category_en or '') if has_category else ''
+            if thematic or not zone or zone not in region_of:
+                has_category = bool(category_en)
+                return None, (category_en or '') if has_category else ''
+            has_category = (bool(category_en) and not merged
+                            and category_en != zone and category_en != area)
+            return (zone, area if area else None),                 category_en if has_category else ''
+        elif not zone or zone not in region_of:
+            return None, ''
+        return (zone, area if area else None), ''
+
+    quest_path_places = {}
+    quest_path_labels = {}
+    for entry in source.quests:
+        place_info, effective_label = path_place_for(entry, 'quests')
+        if place_info:
+            quest_path_places[entry['id']] = place_info
+        quest_path_labels[entry['id']] = effective_label
+    deed_path_places = {}
+    for entry in source.deeds:
+        place_info, _ = path_place_for(entry, 'deeds')
+        if place_info:
+            deed_path_places[entry['id']] = place_info
+
+    structure = build_structure(
+        export_dir=Path(export_dir), source=source, enums=enums,
+        region_of=region_of, place=place, map_place=map_place,
+        landblocks=landblocks, did_blocks=did_blocks, did_places=did_places,
+        giver_of=giver_of, quest_path_places=quest_path_places,
+        quest_path_labels=quest_path_labels,
+        deed_path_places=deed_path_places, classes_path=classes_path,
+        instance_finder_path=instance_finder_path)
 
     # Where a quest is: filled while quests are built, so deeds that only say
     # "complete quest X" can borrow that spot (field hz).
@@ -1170,6 +1237,10 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
                             int(reward.get('Quest_RepTier') or 0)]
             if hidden_reason is None:
                 stats[kind + '_with_reputation'] += 1
+        structure_fields = structure['deeds' if kind == 'deeds' else 'quests'].get(ident)
+        if structure_fields:
+            for key, value in structure_fields.items():
+                core[key] = list(value) if isinstance(value, list) else value
         return core, detail, hidden_reason
 
     manifest = {'schema': SCRIPT_VERSION, 'sources': {}, 'locales': {}, 'source_manifest': {}}
@@ -1187,6 +1258,12 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
     if landblocks_path is not None:
         manifest['sources'][Path(landblocks_path).name] = \
             hashlib.sha256(Path(landblocks_path).read_bytes()).hexdigest()
+    for label, path in (
+            ('raw.jsonl', Path(export_dir) / 'raw.jsonl'),
+            ('classes.json', Path(classes_path) if classes_path else None),
+            ('instance-finder.json', Path(instance_finder_path) if instance_finder_path else None)):
+        if path is not None and path.is_file():
+            manifest['sources'][label] = hashlib.sha256(path.read_bytes()).hexdigest()
     manifest['source_manifest'] = {'created_utc': source.manifest.get('created_utc'),
                                    'backend': source.manifest.get('backend'),
                                    'languages': source.manifest.get('languages')}
@@ -1262,6 +1339,23 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             'english_fallback_texts': dict(fallback),
         }
 
+    for key, labels in sorted(structure.get('area_labels', {}).items()):
+        if key not in area_labels:
+            area_labels[key] = dict(labels)
+    for family in ('deeds', 'quests'):
+        for fields in structure.get(family, {}).values():
+            for key in fields.get('zones', []) + fields.get('regions', []):
+                if key in area_labels:
+                    continue
+                if key.startswith('zone:'):
+                    zone = key.split(':', 1)[1]
+                    area_labels[key] = {locale: zone_local(zone, locale)
+                                        for locale in LOCALES}
+                elif key.startswith('region:'):
+                    region = key.split(':', 1)[1]
+                    area_labels[key] = {locale: region_local(region, locale)
+                                        for locale in LOCALES}
+
     area_names = {}
     for record in source.areas:
         texts = (record.get('title') or {}).get('texts') or {}
@@ -1323,6 +1417,10 @@ def main():
                         help='output directory for catalogue.json and its detail files')
     parser.add_argument('--no-lua', action='store_true',
                         help='write only catalogue.json, no Lua files (for other consumers)')
+    parser.add_argument('--classes', type=Path, default=None,
+                        help='classes.json: class codes for Usage_RequiredClassList')
+    parser.add_argument('--instance-finder', type=Path, default=None,
+                        help='instance-finder.json: instance clusters as quest place evidence')
     options = parser.parse_args()
     if options.output is None and not options.no_lua:
         parser.error('--output is required unless --no-lua is given')
@@ -1330,7 +1428,9 @@ def main():
     report = build(options.export, options.enums, options.output, options.moormap, data,
                    options.landblocks, options.npcs, options.did_positions, options.lore,
                    options.placed_entities, options.rewards, options.only, options.catalogue,
-                   not options.no_lua, options.map_definitions)
+                   not options.no_lua, options.map_definitions,
+                   classes_path=options.classes,
+                   instance_finder_path=options.instance_finder)
     print(json.dumps({k: v['counts'] for k, v in report['locales'].items()}, ensure_ascii=False, indent=2))
 
 

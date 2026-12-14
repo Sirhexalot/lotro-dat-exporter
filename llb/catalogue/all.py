@@ -84,6 +84,8 @@ def catalogue_args(pfade):
     '--did-positions', str(pfade['positions'] / 'positions.jsonl'),
     '--placed-entities', str(pfade['placed'] / 'raw.jsonl'),
     '--rewards', str(pfade['rewards'] / 'rewards.json'),
+    '--classes', str(data / 'classes.json'),
+    '--instance-finder', str(data / 'instance-finder.json'),
     '--no-lua',
 )
 
