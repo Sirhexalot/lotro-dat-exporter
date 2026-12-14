@@ -723,6 +723,10 @@ def build_structure(*, export_dir, source, enums, region_of, place, map_place,
             event = sorted(world_events)[0]
         if event:
             fields['event'] = event
+            # A concrete evidenced event wins the single topic bucket; the
+            # path-category rule above must never leave an event quest as
+            # regional/craft (e.g. Frostbluff Yule or Thorin's Hall craft events).
+            fields['topic'] = 'event'
         if world_event_ids:
             fields['world_event_ids'] = world_event_ids
 

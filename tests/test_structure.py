@@ -9,7 +9,7 @@ from pathlib import Path
 from llb.catalogue import structure
 
 CATALOGUE = (Path(os.environ.get('MQL_STRUCTURE_CATALOGUE',
-                                Path.home() / '.cache/llb-catalogue-2026-12-14'))
+                                Path.home() / '.cache/llb-catalogue-2026-12-14-r2'))
              / 'catalogue.json')
 
 DEED_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'type', 'class',
@@ -118,11 +118,11 @@ class CatalogueAnchorTest(unittest.TestCase):
 
     def test_quest_topic_counts_match_the_report(self):
         # 15,128 catalogue-visible; the website hides 6 TBD-titled entries,
-        # leaving the report's 15,122 (regional 10,208 instead of 10,214).
+        # leaving 15,122 (regional 10,165 instead of 10,171).
         self.assertEqual(len(self.quests), 15128)
         self.assertEqual(Counter(row['topic'] for row in self.quests), {
-            'regional': 10214, 'epic': 1551, 'mission': 699, 'instance': 628,
-            'event': 590, 'task': 540, 'class': 181, 'craft': 173,
+            'regional': 10171, 'epic': 1551, 'mission': 699, 'instance': 628,
+            'event': 652, 'task': 540, 'class': 181, 'craft': 154,
             'allegiance': 148, 'neighbour': 111, 'special': 99, 'origin': 93,
             'reputation': 46, 'delving': 42, 'housing': 13,
         })
@@ -131,7 +131,7 @@ class CatalogueAnchorTest(unittest.TestCase):
         category59 = [row for row in self.quests
                       if any(part['key'] == 'category:59' for part in row['path'])]
         self.assertEqual(len(category59), 179)
-        self.assertEqual(sum(1 for row in self.quests if row['topic'] == 'event'), 590)
+        self.assertEqual(sum(1 for row in self.quests if row['topic'] == 'event'), 652)
         empty = [row for row in category59 if not row.get('event')]
         self.assertEqual(len(empty), 27)
         self.assertEqual(sum(1 for row in empty if not row.get('world_event_ids')), 25)
@@ -140,6 +140,19 @@ class CatalogueAnchorTest(unittest.TestCase):
         origins = Counter(row['origin'] for row in self.quests if row.get('origin'))
         self.assertEqual(sum(origins.values()), 93)
         self.assertEqual(origins['Human'], 13)
+
+    def test_every_evidenced_event_is_topic_event(self):
+        evidenced = [row for row in self.quests if row.get('event')]
+        self.assertEqual(len(evidenced), 625)
+        self.assertEqual(sum(1 for row in evidenced if row['topic'] != 'event'), 0)
+        self.assertEqual(Counter(row['event'] for row in evidenced)['thorins_hall_craft'], 20)
+        self.assertEqual(Counter(row['event'] for row in evidenced)['yule'], 82)
+        # Origin and class fields stay consistent with their own topic buckets;
+        # class is only a permission list unless the category itself is class.
+        self.assertEqual(sum(1 for row in self.quests
+                             if row.get('origin') and row['topic'] != 'origin'), 0)
+        self.assertEqual(sum(1 for row in self.quests
+                             if row.get('class') and row['topic'] != 'class'), 109)
 
     def test_quest_geography_and_theme_other_gaps(self):
         topic_zones = Counter('unique' if len(row['zones']) == 1 else

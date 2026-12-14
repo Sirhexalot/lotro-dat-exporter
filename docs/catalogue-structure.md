@@ -80,7 +80,7 @@ Southern Mirkwood's `The Siege of Mirkwood`). They remain empty by design.
 | `areas` | `string[]` | `area:<Zone>:<Area>` keys from `area_tree`; sorted, unique. |
 | `place_sources` | `string[]` | Codes: `quest_category:<code>`, `quest_category_alias:<English label>`, `instance_cluster:<cluster-id>`, `did_position:<NPC id>`, `locations:<area-id>`, `path:<key>`. |
 | `category_id` | integer | Raw `properties.Quest_Category` (client enum 587202585 `QuestCategory`). |
-| `topic` | string | `regional`, `epic`, `instance`, `mission`, `event`, `class`, `origin`, `craft`, `task`, `delving`, `allegiance`, `neighbour`, `housing`, `special`, `reputation`, `other` (the builder uses the listed report categories; `other` is a fallback value, not produced by the current enum). Rule from the report's QuestCategory rules: class first, origin (including `Human` code 17), event (specific festival QuestCategory labels or world-event activation conditions), epic, mission, craft, task, delving, neighbour, instance, allegiance, housing, special, reputation, otherwise regional. The report's topic count uses the category label where the existing path carries it; merged labels (e.g. `Frostbluff` as an area) therefore stay `regional` in `topic` even though `event` and `category_id` carry their festival evidence. |
+| `topic` | string | `regional`, `epic`, `instance`, `mission`, `event`, `class`, `origin`, `craft`, `task`, `delving`, `allegiance`, `neighbour`, `housing`, `special`, `reputation`, `other` (the builder uses the listed report categories; `other` is a fallback value, not produced by the current enum). Rule from the report's QuestCategory rules: class category first, origin (including `Human` code 17), event (specific festival QuestCategory labels or world-event activation conditions), epic, mission, craft, task, delving, neighbour, instance, allegiance, housing, special, reputation, otherwise regional. **After** that rule, any quest whose concrete `event` field is set is always `topic = event`; this keeps Frostbluff/Yule (`category 114`) and the Thorin's Hall Craft Events from staying regional/craft despite evidenced events. A class only from `Usage_RequiredClassList` stays a permission field and does not override the topic of epic, introduction or origin quests; class QuestCategory labels (181) and origin labels (93) define those topic buckets. |
 | `class` | `string[]`, optional | Sorted class keys from a class `Quest_Category` label (181 visible: 11 classes; `Beorning` is an origin category) and/or `DefaultPermissionBlobStruct.Usage_RequiredClassList` through `classes.json` (235 visible have a list; 118 overlap; 8 tutorial/bundle quests carry only non-class codes and add none). 290 visible quests have at least one class key; three quests allow several. |
 | `origin` | string, optional | Origin category labels: `Hobbit`, `Human` (client label 17, replacing the obsolete `Man` lookup), `Elf`, `Dwarf`, `High Elf`, `Beorning`, `Stout-axe`, `River Hobbit`. 93 visible quests total (80 origin-theme + 13 `Human`). |
 | `event` | string, optional | Event key: `yule`, `spring`, `summer`, `harvest_fall`, `farmers_faire`, `midsummer`, `anniversary`, `baggins_birthday`, `generic_festival`, `flower_event`, `durins_day`, `thorins_hall_craft`, `hobnanigans`. A specific festival QuestCategory label wins; otherwise the quest's WorldEvent conditions/objective events are resolved through the festival property-name table in `structure_tables.json` (including winter/spring sub-events). The generic category `Festival` and 25 `category:59` quests without any WorldEvent condition, plus 2 with only skirmish control-point conditions, stay without `event`. |
@@ -117,17 +117,31 @@ Southern Mirkwood's `The Siege of Mirkwood`). They remain empty by design.
 
 ### Quest gaps and deviations from the research summary
 
-- Over the 15,122 website-visible quests all topic counts equal report section
-  5.2 (regional 10,208, epic 1,551, mission 699, instance 628, event 590,
-  task 540, class 181, craft 173, allegiance 148, neighbour 111, special 99,
-  origin 93, reputation 46, delving 42, housing 13). The catalogue keeps 6 extra
+- Over the 15,122 website-visible quests the updated topic counts are:
+  regional 10,165, epic 1,551, mission 699, instance 628, event 652,
+  task 540, class 181, craft 154, allegiance 148, neighbour 111, special 99,
+  origin 93, reputation 46, delving 42, housing 13. The catalogue keeps 6 extra
   TBD-titled entries that the website hides; including them gives 15,128 and
-  regional 10,214.
-- `category:59` is 179 quests; `topic:event` is 590; the `event` scalar is
-  populated for 625 visible quests (including Frostbluff's 50 Yule quests and
-  overlapping festival conditions reduced by category precedence). 27 of the
-  179 `category:59` quests have no `event` (25 without WorldEvent conditions,
-  2 with only skirmish control-point conditions).
+  regional 10,171. Compared with the earlier 2026-12-14 build, 43 Frostbluff/
+  Yule quests moved from regional to event and 19 Thorin's Hall craft-event
+  quests moved from craft to event (62 moves; event 590 -> 652).
+- `category:59` is 179 quests; `topic:event` is 652; the `event` scalar is
+  populated for 625 visible quests and every one of them has `topic = event`.
+  Of those 625, 563 were already `topic:event` in the report rule and 62 are
+  the moves above (43 regional + 19 craft). 27 of the 179 `category:59` quests
+  have no specific `event` key (25 without WorldEvent conditions, 2 with only
+  skirmish control-point conditions) but stay `topic:event` through the generic
+  `Festival` category. The `event` distribution itself is unchanged:
+  anniversary 123, farmers_faire 87, midsummer 86, yule 82, spring 75,
+  harvest_fall 65, generic_festival 49, thorins_hall_craft 20,
+  baggins_birthday 18, summer 9, hobnanigans 8, flower_event 2, durins_day 1.
+- Class: 181 class QuestCategory labels are `topic:class`; 109 other quests
+  carry a `class` field only through `Usage_RequiredClassList` (53 epic,
+  37 regional Introduction, 19 origin) and keep their epic/regional/origin
+  topic. Proof: their `Quest_Category` labels are `Epic - ...`/`The Black Book
+  of Mordor`, `Introduction`, `Beorning`/`High Elf`; the class list is a
+  permission gate, not their journal topic. Origin labels are always
+  `topic:origin` (93, including the 19 with a class permission list).
 - `theme:other` now fills 163 visible quests from the evidenced sources above,
   more than the report's illustrative 120/24 grouping; the remaining 598 stay
   empty. No multi-zone invention is made.
