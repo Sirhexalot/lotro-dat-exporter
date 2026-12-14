@@ -67,6 +67,10 @@ Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
 `lotro_points`, `reputation` (`faction_id`, `tier`), `giver`,
 `requires_quests`, `requires_any`, `min_level`, `requires_other`,
 `requirements`, `session_play`, `mutually_exclusive`, `warband_candidate`.
+Explicit structure fields (language-neutral, stored separately from `path`):
+`regions`, `zones`, `areas`, `place_sources`, `category_id`, `topic`, `class`,
+`origin`, `event`, `world_event_ids`. See
+[`catalogue-structure.md`](catalogue-structure.md) for the rules and sources.
 Quest-only Boolean fields `shareable` and `raid` are present on quest records.
 `shareable` is true by default and false only when `Quest_IsShareable` is
 explicitly `0`; `raid` is true only when `Quest_IsRaidQuest` is `1`.
@@ -78,7 +82,10 @@ so this field only says "the entry is called that in English" and never carries
 a group id. The relations a warband page needs are the `targets` and `counts`
 edges; an entry without a `counts` edge simply has no evidenced deed.
 
-Deeds: the same core without quest-only fields, plus `replaced_by`.
+Deeds: the same core without quest-only fields, plus `replaced_by` and the
+explicit structure fields `regions`, `zones`, `areas`, `place_sources`, `type`,
+`class` (specific class deeds), `deed_filter`, `deed_tab`, `deed_group`. See
+[`catalogue-structure.md`](catalogue-structure.md).
 
 Details: `description`, `steps` (`index`, `text`, `goals`: `text`,
 `condition`, `count`), `targets` / `hunting_hints` / `quest_hints`

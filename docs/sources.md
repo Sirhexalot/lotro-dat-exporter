@@ -1416,3 +1416,29 @@ Collections panel, and the class-3996 records behind it. 29 sets on the
 - The title records are not part of this export; the catalogue stage joins
   `titles-raw.json` for their names, like `tasks.json` joins items and
   factions.
+
+## Deed and quest structure fields (`catalogue.json`)
+
+`llb.catalogue.structure` adds the language-neutral fields documented in
+[`catalogue-structure.md`](catalogue-structure.md) without changing `path`.
+Deeds read `Accomplishment_Category` (type table from Companion
+`DeedsLoader.handleDeedType`), `Accomplishment_UIFilter` (client enum 587202826),
+`Accomplishment_UITab` (client enum 587202588) and record `70008CDB` from
+`raw.jsonl` for `deed_group`. Their places come from objective events
+(`Quest_MonsterDivision` enum 587202657, `Quest_MonsterRegion` /
+`QuestEvent_TerritoryDID` area records, `QuestEvent_QuestCompleteCategory`
+`QuestCategory` labels, `QuestEvent_QuestComplete` quest/deed references, and
+`LandmarkDID`/`MonsterDID`/`ItemDID`/`NPCTalk` cell-0 blocks), `locations.json`
+landblocks, and the existing path place as last fallback; placeholder area names
+are dropped and ambiguous evidence stays a sorted multi-value array. Quests read
+`Quest_Category`, `DefaultPermissionBlobStruct.Usage_RequiredClassList` mapped
+through `classes.json`, WorldEvent condition/objective ids mapped through the
+checked-in festival property-name table built from Companion `worldEvents.xml`,
+and places from the existing path place, category aliases (including `Mûr Ghala:`
+/ `Draugardh:` suffix zones and single-zone aliases), instance-finder clusters
+and single-zone giver/location blocks; `theme:other` gaps stay empty. The
+explicit tables are `llb/catalogue/structure_tables.json`. `raw.jsonl`,
+`classes.json` and `instance-finder.json` hashes are recorded in the catalogue
+`source_manifest`/`sources` block when present. On the 09.12.2026 client the
+resolved rule leaves 49 Delvings and the documented regional/instance gaps
+without a deed zone, and 598 of 761 `theme:other` quests without a zone.
