@@ -106,11 +106,17 @@ class BirdBuildTest(unittest.TestCase):
             '7006B436': {'name': {'de': 'Feldlerche', 'en': 'Skylark[e]', 'fr': 'Alouette[fv]'}},
             '7006B000': {'name': {'de': 'Elritze[e]', 'en': 'Minnow[e]', 'fr': 'Vairon[m]'}},
         }})
-        write(self.root / 'enums/enum-names.json', {'ItemQuality': {
-            '2': {'de': 'Rar', 'en': 'Rare', 'fr': 'Rare'},
-            '4': {'de': 'Ungewöhnlich', 'en': 'Uncommon', 'fr': 'Peu commun'},
-            '5': {'de': 'Allgemein', 'en': 'Common', 'fr': 'Commun'},
-        }})
+        write(self.root / 'enums/enum-names.json', {
+            'ItemQuality': {
+                '2': {'de': 'Rar', 'en': 'Rare', 'fr': 'Rare'},
+                '4': {'de': 'Ungewöhnlich', 'en': 'Uncommon', 'fr': 'Peu commun'},
+                '5': {'de': 'Allgemein', 'en': 'Common', 'fr': 'Commun'},
+            },
+            'HobbyBirdType': {
+                '106': {'de': 'jackdaw', 'en': 'jackdaw', 'fr': 'jackdaw'},
+                '107': {'de': 'skylark', 'en': 'skylark', 'fr': 'skylark'},
+            },
+        })
         write(self.root / 'catalogue.json', {'area_tree': [
             {'key': 'zone:Bree-land', 'labels': {
                 'de': 'Breeland', 'en': 'Bree-land', 'fr': 'Pays de Bree'}},
@@ -184,6 +190,7 @@ class BirdBuildTest(unittest.TestCase):
             'label': {'de': 'Allgemein', 'en': 'Common', 'fr': 'Commun'}})
         self.assertEqual((row['bird_type'], row['bird_call']),
                          (106, 704702735))
+        self.assertEqual(row['bird_type_label'], 'jackdaw')
         self.assertEqual((row['icon'], row['icon_large'], row['icon_background']),
                          (1092960288, 1092961425, 1090531524))
         self.assertEqual(row['item_id'], row['id'])
@@ -213,6 +220,7 @@ class BirdLiveTest(unittest.TestCase):
         self.assertEqual(counts['birds'], 470)
         self.assertEqual(counts['with_name'], 470)
         self.assertEqual(counts['with_elvish_name'], 470)
+        self.assertEqual(counts['with_bird_type_label'], 470)
         self.assertEqual(counts['with_bird_call'], 470)
         self.assertEqual(counts['with_hobby'], 470)
         self.assertEqual(counts['with_areas'], 470)
@@ -224,6 +232,7 @@ class BirdLiveTest(unittest.TestCase):
     def test_codes_and_area_links(self):
         rows = self.payload['birds'].values()
         self.assertEqual(len({row['bird_type'] for row in rows}), 470)
+        self.assertEqual(len({row['bird_type_label'] for row in rows}), 470)
         self.assertEqual(len({row['bird_call'] for row in rows}), 65)
         for row in rows:
             self.assertTrue(row['icon'])
@@ -234,6 +243,7 @@ class BirdLiveTest(unittest.TestCase):
                 self.assertTrue(area.get('area_key'), area)
         jackdaw = self.payload['birds']['7006B434']
         self.assertEqual(jackdaw['name']['en'], 'Jackdaw')
+        self.assertEqual(jackdaw['bird_type_label'], 'jackdaw')
         self.assertEqual(jackdaw['quality']['key'], 'COMMON')
         self.assertEqual(sorted(a['area_key'] for a in jackdaw['areas']),
                          ['zone:Bree-land', 'zone:The Lone-lands'])

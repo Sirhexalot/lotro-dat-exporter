@@ -27,6 +27,7 @@ DATA = Path.home() / 'Developer/Lotro/lotro-data'
 EXPORT = DATA / 'full-dat-en-de-fr-2026-11-03'
 POSITIONS = DATA / 'did-positions-2026-11-03' / 'positions.jsonl'
 MAPS = DATA / 'map-definitions.json'
+ENUMS = DATA / 'enums/enum-names.json'
 LANGUAGES = ('de', 'en', 'fr')
 SCHEMA = 1
 
@@ -37,6 +38,27 @@ def texts(value):
         return {language: '' for language in LANGUAGES}
     values = value.get('texts') or {}
     return {language: str(values.get(language) or '') for language in LANGUAGES}
+
+
+def enum_keys(path, table):
+    """One client enum table as code -> literal key (the first language)."""
+    if not path or not Path(path).is_file():
+        return {}
+    payload = json.loads(Path(path).read_text(encoding='utf-8'))
+    rows = payload.get(table) or {}
+    result = {}
+    for code, labels in rows.items():
+        try:
+            number = int(code)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(labels, dict):
+            for language in ('en', 'de', 'fr'):
+                value = labels.get(language)
+                if isinstance(value, str) and value.strip():
+                    result[number] = value.strip()
+                    break
+    return result
 
 
 def load_positions(path):
@@ -136,10 +158,11 @@ def common_map(groups, points):
     return None
 
 
-def build(export, positions_path, maps_path, output):
+def build(export, positions_path, maps_path, output, enums_path=None):
     export = Path(export)
     landmarks = json.loads((export / 'landmarks.json').read_text(encoding='utf-8'))
     locations = json.loads((export / 'locations.json').read_text(encoding='utf-8'))
+    discoverable_keys = enum_keys(enums_path or ENUMS, 'MapNoteDiscoverable')
     game = GameMaps(map_file=maps_path)
     tiers = map_tiers(game.maps)
     groups = maps_by_region(game, tiers)
@@ -159,6 +182,15 @@ def build(export, positions_path, maps_path, output):
         if not name['de'] and not name['en']:
             continue
         page = {'name': name, 'targets': sorted(set(targets.get(ident, [])))}
+        code = (entry.get('properties') or {}).get('MapNote_Discoverable')
+        if isinstance(code, int) and code > 0:
+            # The client's enum 587202671 names the discoverable map note; it
+            # is an identity code, not a boolean flag. 0 (Invalid) and an
+            # absent property stay out.
+            page['map_note_discoverable'] = code
+            key = discoverable_keys.get(code)
+            if key:
+                page['map_note_discoverable_key'] = key
         placed = []
         for point in every.get(ident, []):
             row = {key: point.get(key) for key in
@@ -214,7 +246,10 @@ def build(export, positions_path, maps_path, output):
                           'with_placements': sum(1 for page in pages.values()
                                                  if page.get('placements')),
                           'placements': sum(len(page.get('placements') or [])
-                                            for page in pages.values())}}
+                                            for page in pages.values()),
+                          'with_map_note_discoverable': sum(
+                              1 for page in pages.values()
+                              if 'map_note_discoverable' in page)}}
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     path = output / 'landmarks.json'
@@ -230,9 +265,11 @@ def main():
     parser.add_argument('--export', type=Path, default=EXPORT)
     parser.add_argument('--positions', type=Path, default=POSITIONS)
     parser.add_argument('--maps', type=Path, default=MAPS)
+    parser.add_argument('--enums', type=Path, default=ENUMS,
+                        help='enum-names.json, for the MapNoteDiscoverable keys')
     parser.add_argument('--output', type=Path, default=Path.home() / '.cache/llb-catalogue')
     args = parser.parse_args()
-    payload = build(args.export, args.positions, args.maps, args.output)
+    payload = build(args.export, args.positions, args.maps, args.output, args.enums)
     counts = payload['counts']
     print('landmarks: %d, with a map %d, with a target %d, without a place %d'
           % (payload['count'], counts['with_map'], counts['with_target'],

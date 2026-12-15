@@ -80,7 +80,7 @@ client update.
 | `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
 | `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |
 | `stats.json` | stats | `llb.catalogue.stats` | item values |
-| `mobs.json` | mobs with their placements and resolved area names | `llb.catalogue.mobs` | instance enemies, maps |
+| `mobs.json` | mobs with placements, area names and target `quests`/`deeds` lists (added by `mob-targets`) | `llb.catalogue.mobs`, `llb.catalogue.mob_targets` | instance enemies, maps |
 | `disenchantments.json` | disenchantments | `llb.catalogue.disenchantments` | item pages |
 | `relics.json` | relics | `llb.catalogue.relics` | relic pages (planned) |
 | `enums/enum-names.json` | enums | `exporters/export_enums.py` | every stage that names a client enum |
@@ -91,6 +91,11 @@ client update.
 `npcs.json` is first written by the catalogue stage as a name-only projection of
 `quest-giver-names.json` and then replaced by the NPC directory stage, which
 keeps every one of those names.
+
+`mobs.json` is first written by the `mobs` stage before `catalogue` (so the
+edge projection can check creature targets). After `catalogue` the small
+`mob-targets` stage reads `edges-en.json` and adds sorted `quests`/`deeds`
+convenience lists to the targeted mobs; it does not re-evaluate objectives.
 
 `item-stats.json` is read from the data root (`item-stats.json`, one export
 file, not a dated directory) and written beside the catalogue by
@@ -105,8 +110,8 @@ this run does not write them.
 
 - Stages run in dependency order (`effects` before `skills`, `skills` before
   `traits`, `items` before `vendors` and `containers`, `factions` before
-  `travel`, `items`/`hobbies`/`catalogue` before `birds`, `catalogue` before
-  `encounters`).
+  `travel`, `mobs` before `catalogue` before `mob-targets`, `items`/`hobbies`/
+  `catalogue` before `birds`, `catalogue` before `encounters`).
 - Every stage reads the file of this build, not a default elsewhere: the
   orchestrator passes explicit `--items`, `--classes`, `--factions` paths.
 - `manifest.json` names size, SHA-256, kind and count of every file, so a

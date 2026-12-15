@@ -23,12 +23,26 @@ class QuestFlagTest(unittest.TestCase):
         self.assertEqual(flags['show_raid_in_journal'], True)
         self.assertEqual(flags['auto_share'], True)
         self.assertEqual(flags['pay_to_repeat_cost'], 150)
+        # No currency unit is inferred from the plain Int client property.
+        self.assertEqual({key for key in flags if 'cost' in key or 'currency' in key},
+                         {'pay_to_repeat_cost'})
         json_entry = entry_to_json({'id': '00000001', 'name': 'Example', 'l': 1,
                                     'p': [], **flags}, 'quests')
         self.assertIs(json_entry['contains_instance_quest'], True)
         self.assertEqual(json_entry['pay_to_repeat_cost'], 150)
         self.assertNotIn('contains_instance_quest',
                          entry_to_lua(json_entry, 'quests'))
+
+    def test_pay_to_repeat_cost_is_numeric_and_omits_zero_or_negative(self):
+        # The client states 1,052 values: 1,014 positive, 19 -1 and 19 0.
+        # Only the positive numeric cost is published; no currency is added.
+        self.assertNotIn('pay_to_repeat_cost',
+                         quest_flags({'Quest_PayToRepeatNow_Cost': 0}))
+        self.assertNotIn('pay_to_repeat_cost',
+                         quest_flags({'Quest_PayToRepeatNow_Cost': -1}))
+        flags = quest_flags({'Quest_PayToRepeatNow_Cost': 5})
+        self.assertEqual(flags['pay_to_repeat_cost'], 5)
+        self.assertEqual(len([key for key in flags if key != 'shareable']), 1)
 
     def test_quest_flags_are_json_only_and_false_when_not_shareable(self):
         base = {'id': '00000001', 'name': 'Example', 'l': 1, 'p': []}

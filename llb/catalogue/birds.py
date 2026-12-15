@@ -12,10 +12,13 @@ is parsed from that text, never from an invented mapping.
 
 Other sources:
 
-* `Hobby_Birding_BirdType` and `Hobby_Birding_BirdCall` are numeric client
-  codes. The 470 bird type codes are distinct; the 65 bird call codes are
-  shared by several birds. The client gives no text table for either code, so
-  they stay numbers.
+* `Hobby_Birding_BirdType` is a numeric client code (470 distinct codes on
+  470 birds) whose Enum Mapper table 587203737 (`HobbyBirdType`, 475 entries)
+  gives literal, non-localized identifiers such as `Brambling`, `jackdaw` and
+  `orthon_drake`; all 470 used codes resolve. `bird_type` stays the number and
+  `bird_type_label` carries the exact client enum text. `Hobby_Birding_BirdCall`
+  is a Data File ID (65 distinct sound codes shared by several birds); the
+  client has no name or localization table for it, so it stays numeric.
 * `Item_Quality` resolves through the client's `ItemQuality` enum
   (`enums/enum-names.json`, enum 587202663). The quality key follows the item
   export (`COMMON`, `UNCOMMON`, `RARE`, `INCOMPARABLE`).
@@ -155,6 +158,27 @@ def quality_enum(enums_path):
     return result
 
 
+def bird_type_enum(enums_path):
+    """Literal client enum text for Hobby_Birding_BirdType (table 587203737)."""
+    if not enums_path or not Path(enums_path).is_file():
+        return {}
+    payload = json.loads(Path(enums_path).read_text(encoding='utf-8'))
+    table = payload.get('HobbyBirdType') or {}
+    result = {}
+    for code, labels in table.items():
+        try:
+            number = int(code)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(labels, dict):
+            for language in ('en', 'de', 'fr'):
+                value = labels.get(language)
+                if isinstance(value, str) and value.strip():
+                    result[number] = value.strip()
+                    break
+    return result
+
+
 def area_key_lookup(catalogue_path):
     """English area label -> area_tree key, from the built catalogue."""
     if not catalogue_path or not Path(catalogue_path).is_file():
@@ -182,7 +206,7 @@ def hobby_data(hobbies_path, catalogue_path):
     return hobbies, sources, area_key_lookup(catalogue_path)
 
 
-def bird_record(ident, row, quality_labels, hobbies, sources, area_keys):
+def bird_record(ident, row, quality_labels, type_labels, hobbies, sources, area_keys):
     properties = row.get('properties') or {}
     bird_type = properties.get('Hobby_Birding_BirdType')
     if not isinstance(bird_type, int) or bird_type <= 0:
@@ -225,6 +249,8 @@ def bird_record(ident, row, quality_labels, hobbies, sources, area_keys):
         entry['quality'] = quality
 
     entry['bird_type'] = bird_type
+    if bird_type in type_labels:
+        entry['bird_type_label'] = type_labels[bird_type]
     bird_call = properties.get('Hobby_Birding_BirdCall')
     if isinstance(bird_call, int):
         entry['bird_call'] = bird_call
@@ -295,6 +321,7 @@ def sources(*paths):
 def build(source, items_path=None, hobbies_path=None, catalogue_path=None, enums_path=None):
     payload = json.loads(Path(source).read_text(encoding='utf-8'))
     quality_labels = quality_enum(enums_path)
+    type_labels = bird_type_enum(enums_path)
     hobbies, item_sources, area_keys = hobby_data(hobbies_path, catalogue_path)
     items = set()
     if items_path and Path(items_path).is_file():
@@ -302,7 +329,7 @@ def build(source, items_path=None, hobbies_path=None, catalogue_path=None, enums
 
     birds = {}
     for ident, row in sorted((payload.get('items') or {}).items()):
-        record = bird_record(ident, row, quality_labels, hobbies,
+        record = bird_record(ident, row, quality_labels, type_labels, hobbies,
                              item_sources, area_keys)
         if record is not None:
             birds[ident] = record
@@ -326,6 +353,7 @@ def build(source, items_path=None, hobbies_path=None, catalogue_path=None, enums
             'with_name': count(lambda row: len(row.get('name') or {}) == 3),
             'with_elvish_name': count(lambda row: 'elvish_name' in row),
             'with_bird_type': count(lambda row: 'bird_type' in row),
+            'with_bird_type_label': count(lambda row: 'bird_type_label' in row),
             'with_bird_call': count(lambda row: 'bird_call' in row),
             'with_quality': count(lambda row: 'quality' in row),
             'with_hobby': count(lambda row: 'hobby' in row),

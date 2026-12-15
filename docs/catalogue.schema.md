@@ -46,16 +46,21 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **Instances:** `instances.json`, `instance-edges.json`
 - **Missions:** `missions.json` (class-2651 mission templates with level band, area and linked quest)
 - **Encounter templates:** `encounters.json` (all 1,579 class-2651/1368 templates with kind, WorldJoin labels, quest references, duration, delving and hidden flags)
-- **Birds:** `birds.json` (the 470 hobby birds with localized bird fields, Elvish name/gloss, quality, icons, hobby and area links)
+- **Birds:** `birds.json` (the 470 hobby birds with localized bird fields, Elvish name/gloss, quality, numeric bird type/call plus the client enum's `bird_type_label`, icons, hobby and area links)
 - **Warbands:** `warbands.json` (one row per warband leader, grouped from its quest)
 - **Relics:** `relics.json` (706 class-2219 relics with tier, item level, type, slots, stats, effects, sealed items and source tables)
-- **Landmarks:** `landmarks.json` (name, targets, map pin, all placements)
+- **Landmarks:** `landmarks.json` (name, targets, map pin, all placements, and the client's `MapNote_Discoverable` code/key where present)
 - **Virtues:** `virtues.json` (20 records: id, name, trait details, the `grants` targets)
 - **Mounts:** `mounts.json` (one entry per collectible mount, its size variants)
 - **Tasks:** `tasks.json` (the task-board quests with hand-in item and faction)
 - **Baubles:** `baubles.json` (one entry per panel bauble: fireworks, decorations)
 - **Collections:** `collections.json` (the panel's title sets with pieces and races)
 - **Quest metadata:** `quest-giver-names.json`, `deed-requirements.json`
+
+`landmarks.json` publishes no boolean `discoverable` flag: `MapNote_Discoverable`
+is the client enum 587202671 (`Discoverable_lm_*` identities), so the 2,473
+landmarks with a nonzero code carry `map_note_discoverable` and
+`map_note_discoverable_key`, while 0 (Invalid) and absent stay out.
 
 The detailed sections below cover the core quest/deed catalogue and the
 entities whose shape a consumer must know; the rest are field tables in
@@ -70,7 +75,8 @@ Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
 `requires_quests`, `requires_any`, `min_level`, `requires_other`,
 `requirements`, `session_play`, `mutually_exclusive`, `warband_candidate`,
 `contains_instance_quest`, `can_bestow_inside_instance`, `show_raid_in_journal`,
-`auto_share`, `pay_to_repeat_cost`.
+`auto_share`, `pay_to_repeat_cost` (the positive numeric client cost only; the
+client states no proven currency unit, so none is attached).
 Explicit structure fields (language-neutral, stored separately from `path`):
 `regions`, `zones`, `areas`, `place_sources`, `category_id`, `topic`, `class`,
 `origin`, `event`, `world_event_ids`. See
@@ -252,8 +258,10 @@ localized `description` block with real line breaks, parsed localized `class`,
 `subclass`, `type`, `found_in` and `habitats` (the client's Description labels,
 including the German and French spelling variants), `elvish_name` and
 `elvish_gloss` split per language, `quality` (`code`, item key such as
-`COMMON`, and localized `ItemQuality` enum `label`), numeric `bird_type` and
-`bird_call`, `icon`, `icon_large`, `icon_background`, relation fields `hobby`
+`COMMON`, and localized `ItemQuality` enum `label`), numeric `bird_type` with
+its exact client enum identifier `bird_type_label` (`HobbyBirdType`, 587203737;
+literal text, not localized), numeric `bird_call` (a sound Data File ID with no
+name table), `icon`, `icon_large`, `icon_background`, relation fields `hobby`
 (`birding`) and `hobby_id` (`7006B1F4`), and `areas` from the hobby profiles
 (`area_id`, localized `names`, `min_proficiency`, `max_proficiency`, `weight`,
 `catalogue_area` and the matching `area_key` in `area_tree`). All 470 ids
@@ -471,7 +479,11 @@ edge.
 
 The `mob` entity is new here: `mobs.json` has carried the creature records all
 along, but no edge kind pointed at them before. A consumer that shows a creature
-name reads it from `mobs.json` by id; the edge itself carries no name.
+name reads it from `mobs.json` by id; the edge itself carries no name. For
+convenience `mobs.json` also carries sorted `quests` and `deeds` id lists on
+the targeted mobs; `mob-targets` derives them from the `targets` edges after the
+catalogue stage, so the edges stay the single source (with objective index) and
+no target rule is duplicated.
 
 ## CLI
 

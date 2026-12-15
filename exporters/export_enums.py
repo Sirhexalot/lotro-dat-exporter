@@ -8,10 +8,12 @@ The tables are 587202585 (QuestCategory), 587202588 (AccomplishmentUITab),
 587202614 (ItemClass), 587202636 (EquipmentCategory), 587202574 (CharacterClass,
 the client's agent class table), 587202586 (SkillCategory), 587202682 (TitleCategory),
 587202883 (TitleExclusionGroup), 587203638 (AllegianceGroup), 587203159
-(HouseType) and the creature classification 587202570 (Genus), 587202571
+(HouseType), the creature classification 587202570 (Genus), 587202571
 (Species), 587202572 (SubSpecies), 587202573 (Alignment) and 587202575
-(ClassificationFilter). Names come from every installed language; entries
-without a string table keep their literal name.
+(ClassificationFilter), the landmark discoverable map-note enum 587202671
+(MapNoteDiscoverable) and the hobby bird type enum 587203737 (HobbyBirdType).
+Names come from every installed language; entries without a string table keep
+their literal name (the map-note and bird-type tables are literal identifiers).
 
     python3 exporters/export_enums.py \
         --client "$HOME/Applications/Games/Der Herr der Ringe Online" \
@@ -55,6 +57,8 @@ ENUMS = [
     (587202883, 'TitleExclusionGroup'),
     (587203638, 'AllegianceGroup'),
     (587203159, 'HouseType'),
+    (587202671, 'MapNoteDiscoverable'),
+    (587203737, 'HobbyBirdType'),
 ]
 
 

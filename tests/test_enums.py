@@ -32,8 +32,10 @@ class EnumExportTest(unittest.TestCase):
         # 587202659 CraftTier (18 entries), 587202661 CraftingUICategory (517),
         # 587203638 AllegianceGroup (4: Mordor, Gundabad, Umbar), 587203159
         # HouseType (41: Standard/Deluxe/Kinship House) were added with the
-        # recipes, allegiances and housing stages and are read from the client
-        # like the others.
+        # recipes, allegiances and housing stages; 587202671 MapNoteDiscoverable
+        # (2,657 literal Discoverable_lm_* keys) and 587203737 HobbyBirdType
+        # (475 literal bird type labels) were added for landmarks and birds and
+        # are read from the client like the others.
         self.assertEqual(set(data), {'QuestCategory', 'AccomplishmentUITab', 'MapNoteType',
                                      'TraitTreeType', 'TraitTreeBranchType', 'TraitGroup',
                                      'TraitTreeCell', 'ItemQuality', 'DamageType',
@@ -42,7 +44,8 @@ class EnumExportTest(unittest.TestCase):
                                      'CharacterClass', 'SkillCategory', 'Genus', 'Species',
                                      'SubSpecies', 'Alignment', 'ClassificationFilter',
                                      'TitleCategory', 'TitleExclusionGroup',
-                                     'AllegianceGroup', 'HouseType'})
+                                     'AllegianceGroup', 'HouseType',
+                                     'MapNoteDiscoverable', 'HobbyBirdType'})
         self.assertEqual(data['QuestCategory']['1']['de'], 'Epos - Band I, Buch 7: Die verborgene Hoffnung')
 
 

@@ -231,12 +231,13 @@ the find areas.
 
 Limits: the weight is the profile's draw weight, never a probability, and the
 window is the proficiency range the game states. `Hobby_Birding_BirdType` is a
-per-bird numeric type (470 distinct codes on the 09.12.2026 client) and
-`Hobby_Birding_BirdCall` a numeric call code (65 distinct codes); the client
-gives no text table for either code in this export, so both stay numbers and
-their text labels (class, subclass, type) come from the bird `Description`
-block in `birds.json` (see below). Detailed catch chances per proficiency step
-are not part of the export.
+per-bird numeric type (470 distinct codes on the 09.12.2026 client); its client
+Enum Mapper 587203737 (`HobbyBirdType`, 475 literal entries) supplies the exact
+identifier text as `bird_type_label` in `birds.json`. `Hobby_Birding_BirdCall`
+is a numeric Data File ID (65 distinct sound codes); the client has no text or
+localization table for it, so it stays numeric. The bird `Description` block
+still supplies the separate localized class/subclass/type wording. Detailed
+catch chances per proficiency step are not part of the export.
 
 ## Birds (`hobbies-raw.json`, `birds.json`)
 
@@ -293,10 +294,23 @@ Relations are evidenced, not guessed:
   rows resolve to a catalogue area key (for example `zone:Bree-land` and
   `zone:The Lone-lands` for the Jackdaw `7006B434`).
 
-Nothing comes from Red Book. Deliberately not invented: a bird call sound name
-or playback table (the client record only holds the numeric id), a catch
-probability (the profile carries a draw weight, not a chance), or a species
-mapping for the Description `type` beyond the client's own localized wording.
+`Hobby_Birding_BirdType` resolves through the client enum 587203737
+(`enums/enum-names.json`, `HobbyBirdType`): 475 literal entries (0 `Undef`, 1…475
+with gaps at 3, 4, 381 and 406); all 470 used codes resolve and their labels are
+distinct (`106 jackdaw`, `107 skylark`, `1 Brambling`, `7 orthon_drake`). These
+are exact client enum identifiers, not localized display names, so the field is
+`bird_type_label` beside the numeric `bird_type` and is not a translation table.
+`Hobby_Birding_BirdCall` is a Data File ID; all 65 codes resolve in
+`client_general.dat` (ids `0x2A00E8C7`–`0x2A00E93C`) to short sound records
+whose internal effect names are `sfx_bird_*` (704702735 → `sfx_bird_crow`,
+704702670 → `sfx_bird_lark`). Those are developer sound identifiers, not
+player-facing or localized names, so `bird_call` stays numeric and no name
+field is published.
+
+Nothing comes from Red Book. Deliberately not invented: a localized bird call
+name or playback table, a catch probability (the profile carries a draw weight,
+not a chance), or a species mapping for the Description `type` beyond the
+client's own localized wording.
 
 ## Icons (`item-icons/`)
 
@@ -416,8 +430,21 @@ The remaining quest flags are JSON-only fields when the client sets them:
 `contains_instance_quest` (`Quest_ContainsInstanceQuest`, 507), `can_bestow_inside_instance`
 (`Quest_CanBestowInsideInstance`, 356), `show_raid_in_journal` (`Quest_ShowRaidInJournal`,
 307), `auto_share` (`Quest_AutoShare`, 61) and `pay_to_repeat_cost`
-(`Quest_PayToRepeatNow_Cost`, 1,014 quests state a positive cost). They do not
-change the Lua record.
+(`Quest_PayToRepeatNow_Cost`). They do not change the Lua record.
+
+`Quest_PayToRepeatNow_Cost` is a plain client Int (property 268456517, type 15)
+with no enum, data-file link or unit metadata. 1,052 quest records carry it:
+961 state 5, 22 state 10, 20 state 1, 11 state 3 (1,014 positive quests) and 19
+each state -1 or 0; `llb.catalogue.build.quest_flags` publishes only the
+positive numeric value as `pay_to_repeat_cost` and omits -1 and 0. No currency
+unit is published, because no client source proves one: the property itself is
+only a number. The 0x25027719 UI message table (Mithril Coin purchase flow)
+carries "Reset this Quest" / "Purchased a quest reset for |." beside "Mithril
+Coin Balance", and the general error table puts "The quest could not be
+immediately repeated." (0x25034106) near "Not enough mithril coins to complete
+purchase." (0x2503410f). Those strings are hints that quest resets are bought
+with Mithril Coins, but they do not bind `Quest_PayToRepeatNow_Cost` to that
+currency; the unit stays unproven and the field is numeric.
 
 A quest's bestower is the dispenser role at objective 0 with action 6
 (`Quest_RoleArray`), with `Quest_BestowalRoles` as the fallback. Most bestowers
@@ -656,14 +683,23 @@ Ported from the website's `tools/build_landmarken.py`, with the same rules:
 2,809 landmarks, 2,761 with placements (6,000), 2,505 with a map, 1,874 with a
 target, 48 without a place.
 
-**Open: `discoverable`.** The client does have a landmark property
-`MapNote_Discoverable`, present on 2,807 of the 2,809 records and nonzero on
-2,473 of them (334 carry 0; two omit it). Its 2,473 nonzero values are 2,473
-distinct integers from 1 to 2,677, so it is a discovery/map-note index, not a
-boolean (`Companion`'s `MapNotesLoader` reads the same field in map notes as
-`discoverableMapNoteIndex`). The client states no boolean "discoverable" flag
-on landmarks. The Red Book flag is not used as a substitute; `landmarks.json`
-publishes no `discoverable` field pending a proven client meaning.
+**`MapNote_Discoverable` is an enum identity, not a boolean.** The property is
+an Enum Mapper (587202671, exported as `MapNoteDiscoverable` in
+`enums/enum-names.json`): 2,657 literal entries, `0 Invalid`, 2,654
+`Discoverable_lm_*` keys on codes 1–2677 (with gaps), `4095 LastValid_MapNote`
+and `4096 NumElements`. Of the 2,809 landmarks, 2,807 carry the property:
+2,473 distinct nonzero codes all resolve to a `Discoverable_lm_*` key (for
+example 1789 = `Discoverable_lm_breeland_wildwoods_switchstate_fields_west`),
+334 carry `0` and two omit it. The same codes appear in the client's map-note
+table (`0x0E000006`, 13,705 rows: 2,455 rows / 2,286 distinct nonzero values,
+including 5 codes no landmark carries), which Companion's `MapNotesLoader`
+reads as `discoverableMapNoteIndex`; its `MarkerClassifier` comment shows the
+same 1789 → `Discoverable_lm_breeland_wildwoods_switchstate_fields_west`. The
+client has no separate boolean "discoverable" flag on landmarks, and the Red
+Book flag is not used as a substitute. `landmarks.json` therefore publishes on
+the 2,473 landmarks with a nonzero code the raw `map_note_discoverable` code
+and its `map_note_discoverable_key`; 0 and absent stay out, and no boolean
+`discoverable` field exists.
 
 ## Milestones and hunter camp sites (`milestones.json`)
 
@@ -832,13 +868,17 @@ Companion's mob loader does.
   carry it (23,031 distinct mob/area links); the 5 mobs whose placement has no
   landblock area stay without `areas`, as do unplaced mobs. The `places`
   records keep their raw `area_id`.
-- `quests` as a convenience field is deliberately not added: the only
-  evidenced quest→mob relation is the catalogue's `targets` edge, written by
-  the catalogue stage after `mobs.json` (which that same stage checks against
-  for unresolved creature targets). Reading edges back into `mobs.json` would
-  invert that dependency and make the two stages cyclic; re-reading the raw
-  quest/deed export in `mobs.py` would duplicate the catalogue's target rule.
-  Consumers get the relation from `edges-<lang>.json` (`kind: targets`).
+- `quests` and `deeds` are convenience lists derived from the catalogue's
+  `targets` edges, not a second target rule. `llb.catalogue.mobs` still runs
+  before `catalogue` (which checks every creature target against `mobs.json`);
+  a small post-catalogue stage `llb.catalogue.mob_targets` (`mob-targets`)
+  then reads `edges-en.json` (`kind: targets`; the locale files carry the same
+  id rows) and adds sorted `quests` and `deeds` id lists to the targeted mobs.
+  No objective is re-read and no edge rule is duplicated; the edge files remain
+  the source for objective index and unresolved creatures. Only visible
+  entries reach the edges and therefore these lists. The run adds 3,480 target
+  links (3,130 quest, 350 deed) over 3,091 mobs: 2,894 with `quests`, 341 with
+  `deeds`; a mob without targets keeps both fields absent.
 
 ## Warbands (`warbands.json`)
 
@@ -1270,7 +1310,7 @@ reference are present.
 
 ## Enum labels (`enums/enum-names.json`)
 
-Source: 21 client enum tables, read in Python by `exporters/export_enums.py`;
+Source: 23 client enum tables, read in Python by `exporters/export_enums.py`;
 all installed languages are rendered with the client's string managers:
 587202585 (`QuestCategory`), 587202588 (`AccomplishmentUITab`), 587202775
 (`MapNoteType`), 587203433 (`TraitTreeType`), 587203489
@@ -1280,15 +1320,19 @@ all installed languages are rendered with the client's string managers:
 587202574 (`CharacterClass`, the client's agent class table), 587202586
 (`SkillCategory`) and the creature classification 587202570 (`Genus`),
 587202571 (`Species`), 587202572 (`SubSpecies`), 587202573 (`Alignment`),
-587202575 (`ClassificationFilter`), and the title category and exclusion group
-587202682 (`TitleCategory`) and 587202883 (`TitleExclusionGroup`).
+587202575 (`ClassificationFilter`), the title category and exclusion group
+587202682 (`TitleCategory`) and 587202883 (`TitleExclusionGroup`), the landmark
+discoverable map-note enum 587202671 (`MapNoteDiscoverable`, 2,657 literal
+`Discoverable_lm_*`/sentinel keys) and the bird type enum 587203737
+(`HobbyBirdType`, 475 literal identifiers). The last two have no localized
+string tables; their literal names are written to all three language slots.
 
 | Field | Source | Stored / derived |
 |---|---|---|
 | enum key | enum table key | stored |
 | language name | `StringInfo` render per language | stored (client strings) |
 
-Verified 06.12.2026: the CLI reproduces `lotro-data/enums/enum-names.json`
+Verified 15.12.2026: the CLI reproduces `lotro-data/enums/enum-names.json`
 byte-identically; `tests/test_enums.py` repeats the check when the client is
 present.
 

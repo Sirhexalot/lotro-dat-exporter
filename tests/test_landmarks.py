@@ -56,7 +56,7 @@ class LandmarkBuildTest(unittest.TestCase):
         self.assertEqual(page['placements'][0]['block_x'], 96)
         self.assertEqual(page['placements'][0]['latitude'], -41.71445)
 
-    def test_map_note_discoverable_is_an_index_not_a_flag(self):
+    def test_map_note_discoverable_is_a_named_enum_not_a_flag(self):
         raw = json.loads((EXPORT / 'landmarks.json').read_text(encoding='utf-8'))
         present = [entry for entry in raw
                    if 'MapNote_Discoverable' in (entry.get('properties') or {})]
@@ -66,7 +66,20 @@ class LandmarkBuildTest(unittest.TestCase):
         self.assertEqual(len(nonzero), 2473)
         self.assertEqual(len(set(nonzero)), 2473)
         self.assertEqual((min(nonzero), max(nonzero)), (1, 2677))
-        # Not a boolean flag: no `discoverable` field is published from it.
+        # The property is the client's enum 587202671 (MapNoteDiscoverable),
+        # not a boolean: the raw code and its Discoverable_lm_* key are
+        # published, 0 (Invalid) and absent stay out, no `discoverable` flag.
+        with_code = [page for page in self.pages.values()
+                     if 'map_note_discoverable' in page]
+        self.assertEqual(len(with_code), 2473)
+        self.assertEqual(self.payload['counts']['with_map_note_discoverable'], 2473)
+        for page in with_code:
+            self.assertGreater(page['map_note_discoverable'], 0)
+            self.assertTrue(page['map_note_discoverable_key'].startswith('Discoverable_lm_'))
+        self.assertEqual(self.pages['70055AD8']['map_note_discoverable'], 1789)
+        self.assertEqual(self.pages['70055AD8']['map_note_discoverable_key'],
+                         'Discoverable_lm_breeland_wildwoods_switchstate_fields_west')
+        self.assertEqual(self.pages['7000007C'].get('map_note_discoverable'), None)
         for page in self.pages.values():
             self.assertNotIn('discoverable', page)
 

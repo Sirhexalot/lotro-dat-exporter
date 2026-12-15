@@ -36,6 +36,7 @@ class StageOrderTest(unittest.TestCase):
                               ('skills', 'classes'), ('items', 'vendors'),
                               ('items', 'containers'), ('classes', 'containers'),
                               ('factions', 'travel'), ('mobs', 'catalogue'),
+                              ('catalogue', 'mob-targets'), ('mob-targets', 'warbands'),
                               ('items', 'birds'), ('hobbies', 'birds'),
                               ('catalogue', 'birds'), ('catalogue', 'encounters')):
             self.assertLess(stages.index(before), stages.index(after),
@@ -54,6 +55,12 @@ class StageOrderTest(unittest.TestCase):
         self.assertLess(stages.index('mobs'), stages.index('catalogue'))
         mobs_args = build.stage_args('mobs', Path('/out'), pfade())
         self.assertEqual(mobs_args[mobs_args.index('--output') + 1], '/out/mobs.json')
+
+    def test_mob_targets_reads_the_edges_written_by_catalogue(self):
+        args = build.stage_args('mob-targets', Path('/out'), pfade())
+        self.assertEqual(args[args.index('--mobs') + 1], '/out/mobs.json')
+        self.assertEqual(args[args.index('--edges') + 1], '/out/edges-en.json')
+        self.assertEqual(args[args.index('--output') + 1], '/out/mobs.json')
 
     def test_vendors_receive_the_barter_export(self):
         """`--barter-export` is the file the reader actually uses.
