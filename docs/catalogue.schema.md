@@ -1,4 +1,4 @@
-# Catalogue schema (`catalogue.json`, schema 1)
+# Catalogue schema (`catalogue.json`, schema 2)
 
 Stage 2 of this repository: the DAT export (stage 1) becomes a neutral
 catalogue that the plugin and the website both consume. The catalogue decides
@@ -12,7 +12,7 @@ DAT  ->  export JSON  ->  catalogue (this schema)  ->  Lua writer / web reader
 
 | File | Content |
 |---|---|
-| `catalogue.json` | core: quests and deeds per language, area tree, area names, source hashes, counts |
+| `catalogue.json` | core: quests and deeds per language, area tree, area aliases, area names, source hashes, counts |
 | `catalogue-details-<lang>.json` | description, steps, targets, rewards, hunting hints per entry, one file per language |
 | `edges-<lang>.json` | projection of the finished fields as edges |
 
@@ -36,7 +36,8 @@ file, built by an exporter in `exporters/` and, where needed, a
   `barter-raw.json`
 - **World:** `positions.jsonl`, `map-definitions.json`, `geo-areas.json`,
   `landblock-areas.json`, `landblock-rooms.json`, `map-markers.json`,
-  `resource-markers.json`
+  `resource-markers.json`, `areas.json` (published catalogue geography: all
+  679 client area rows with ids, names, icons and status)
 - **Entities:** `classes.json`, `class-enums.json`, `skills.json`,
   `skill-effects.json`, `traits.json`, `trait-trees.json`, `effects.json`,
   `factions.json`, `races.json`, `professions.json`, `titles.json`, `mobs.json`, `loot-tables.json`,
@@ -123,6 +124,7 @@ Test and developer entries stay in the data:
 | `zone` | zone in `HIDDEN_ZONES` or area name in `HIDDEN_AREA_WORDS` |
 | `test` | mission/encounter template name or description carries a test marker (`DNT`, `TBD`, `TEST`, `Test`, `PVMP_TEST`, `Quest Test`) |
 | `prototype` | encounter template name carries `Prototype` |
+| `test` / `placeholder` (areas) | client area name is a test area (`Test`, `Mount Test Area`, `Skirmish-ville`, `Eyes and Guard Tavern`, `Seamia East/West`) or a placeholder (`Unexplored Territory`, `NAME_ME - ...`, `TBD - ...`, `the shadows...`); see `areas.json` and hidden client nodes in `area_tree` |
 
 Writers drop these entries. Counts in the manifest cover visible entries only.
 `missions.json` and `encounters.json` also inherit the hidden reason of their
@@ -406,11 +408,59 @@ and the room picture with its pin. It keeps the behaviour of the website's
 `tools/zonen.py`; the catalogue's map list and the interior crop boxes are
 parameters, because that geometry is not part of the neutral layer yet.
 
-## Area tree
+## Area tree and schema 2 migration
 
-`area_tree` holds the path nodes in use (`region:Eriador`,
-`zone:The Shire`, `area:The Shire:Bree`) with labels in DE/EN/FR and a parent
-key. `area_names` maps an English area name to its three languages.
+`area_tree` holds the visible tree (`region:Eriador`, `zone:The Shire`,
+`area:The Shire:Bree`) with labels in DE/EN/FR and a parent key. Schema 2
+(2026-12-15) completes the third level from the client's own 679 class-690
+area rows while keeping the visible order of 8 regions and 78 zones:
+
+- 8 regions, 78 zones, 638 area nodes (602 visible client areas, 8 hidden
+  test/placeholder client nodes, 28 existing special category names). The
+  previous tree had 569 area nodes; 21 legacy keys are gone and listed in
+  `area_aliases` (13 old multiple assignments/category placements plus 8
+  spelling variants: `Wilermore:Fallows`, `Beorning-lands`, `Rath Dúath` and
+  five Umbar-môkh names with "The" capitalisation). Every old key maps to a
+  canonical key in the new tree.
+- Client areas named exactly like their own zone (`Agarnaith`, `Eastfold`,
+  `Elderslade`, `Erebor`, `Lhingris`, `Lossarnach`, `Ringló Vale`,
+  `Sûg Nidar, the Fearwater`, `Westfold`) merge into the zone node instead of
+  duplicating the name. That zone node carries `client_ids` and `icon`. The 13
+  merged client rows map to 9 zones (4 duplicate rows merge into the canonical
+  row).
+- Client area nodes carry optional `client_ids` (sorted 8-digit uppercase hex
+  client area IDs; one node per zone and English name, duplicates listed in
+  the same array) and `icon` (nonzero client `Area_Icon`). Hidden client rows
+  carry `hidden: true` and `hidden_reason` (`test` or `placeholder`).
+  Unmapped hidden rows (Seven placeholder/test rows in Hithaeglir and Seamia)
+  stay only in `areas.json`.
+- `area_names` still maps English client area names to their three languages;
+  labels and names are trimmed.
+- `area_aliases` maps every removed legacy area key to its canonical key.
+  Consumers that persisted area keys must resolve through it (or migrate to
+  the new keys). Quest/deed `path`, `regions`/`zones`/`areas`,
+  `place_sources` and `located_in` edges in the fresh build already use the
+  canonical keys. 527 quests and 12 deeds changed their geographic place
+  (moved to the client territory's zone, or to the client's
+  "(King's Gondor)" area); thematic branches (`theme:festival`, `theme:epic`,
+  instances, missions, class, origin, craft, other) are unchanged.
+- `areas.json` is a new catalogue entity (schema 1) with `kind: "areas"`:
+  `regions`, `territories`, `areas` maps keyed by 8-digit uppercase client ID,
+  localized `name` DE/EN/FR, `territory`, `region`, `icon`, `zone`,
+  `tree_key`, `status` (`assigned`, `duplicate`, `hidden`), `duplicate_of` on
+  duplicate rows, `merged_into` on self-zone rows, and `hidden`/
+  `hidden_reason` (`test`/`placeholder`). `counts` records 5 regions, 86
+  territories (82 names), 679 areas (606 names, 52 duplicate names over 73
+  extra rows), 611 assigned rows (602 to area nodes, 9 to zone nodes), 53
+  duplicate rows (49 to areas, 4 to zones), 15 hidden rows (6 test, 9
+  placeholder; 8 in area_tree, 7 unmapped). Canonical client ID is the lowest
+  8-digit hex ID in a duplicate group; its icon is the node icon.
+- Schema compatibility: `catalogue.json` (and details/edges schema value) is
+  now **schema 2**; readers must accept schema 2. `builder_schema` is 4. All
+  other fields are additive; the only removals are the 21 aliased area keys.
+  `catalogue.json` `area_tree` entries gain optional fields (`client_ids`,
+  `icon`, `hidden`, `hidden_reason`); `area_aliases` is new. `areas.json` is
+  new with its own schema 1. The raw `geo-areas.json` input is unchanged.
 
 ## Edges
 

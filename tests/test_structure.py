@@ -9,7 +9,7 @@ from pathlib import Path
 from llb.catalogue import structure
 
 CATALOGUE = (Path(os.environ.get('MQL_STRUCTURE_CATALOGUE',
-                                Path.home() / '.cache/llb-catalogue-2026-12-15'))
+                                Path.home() / '.cache/llb-dist/area-2026-12-15'))
              / 'catalogue.json')
 
 DEED_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'type', 'class',

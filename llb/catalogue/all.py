@@ -96,7 +96,7 @@ def catalogue_args(pfade):
 # target against `mobs.json`; without it a cold run writes `targets` the
 # deliverable cannot resolve.
 STAGES = (
-    'factions', 'mobs', 'catalogue', 'mob-targets', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
+    'factions', 'mobs', 'catalogue', 'areas', 'mob-targets', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'item-stats', 'recipes', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'missions', 'encounters', 'landmarks', 'warbands',
     'disenchantments', 'relics',
@@ -112,6 +112,11 @@ def stage_args(name, output, pfade):
     data = pfade['data']
     if name == 'catalogue':
         return ['llb.catalogue', *catalogue_args(pfade), '--catalogue', str(output)]
+    if name == 'areas':
+        return ['llb.catalogue.areas',
+                '--export', str(pfade['export']),
+                '--catalogue', str(output / 'catalogue.json'),
+                '--output', str(output / 'areas.json')]
     if name == 'traits':
         return ['llb.catalogue.traits',
                 '--skills', str(output / 'skills.json'),

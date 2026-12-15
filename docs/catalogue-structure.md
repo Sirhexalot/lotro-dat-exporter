@@ -177,3 +177,27 @@ landblocks, positions and area files. All output lists are sorted and deduped;
 sets never reach JSON in iteration order. The normal `llb.catalogue.all` build
 records the hashes of `raw.jsonl`, `classes.json` and `instance-finder.json` in
 `catalogue.json`'s `sources` alongside the existing inputs.
+
+
+## Area tree migration (2026-12-15, catalogue schema 2)
+
+The visible order keeps 8 regions and 78 zones. The third level is now complete
+from the client's 679 class-690 area rows: every playable client area sits under
+the zone named by its client territory's English name (78 exact matches); the
+four other client territories (`Seamia`, `Hithaeglir`, `Unassigned`,
+`Rohan - Wildermore`) carry only hidden test/placeholder rows or nothing.
+Duplicates with the same zone and English name merge into one node with all
+matching client IDs in `client_ids`; client areas named exactly like their
+own zone merge into the zone node (9 zones); 8 hidden test/placeholder nodes
+carry `hidden: true` and `hidden_reason`. 28 existing special category names
+remain in addition to the 610 client-derived area nodes.
+
+Legacy area keys removed from the previous build are listed in
+`catalogue.json`'s `area_aliases` (21 entries: 13 old multiple assignments plus
+8 spelling variants). `place` and the structure builder resolve a category to
+the client area's real territory, including the client's `(King's Gondor)`
+variant; `path`, `regions`/`zones`/`areas`, `place_sources` and `located_in`
+edges use only canonical keys. Thematic paths are unchanged. The raw client
+geography entity `areas.json` keeps all 679 rows with localized names,
+territory/region, icon and status; rules and counts are in
+[`sources.md`](sources.md).

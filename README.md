@@ -160,6 +160,15 @@ command: [docs/linux-macos.md](docs/linux-macos.md).
 How the decoder works, which files it writes, how to run it from the command
 line and how to check it: [docs/development.md](docs/development.md).
 
+The neutral catalogue schema is documented in
+[docs/catalogue.schema.md](docs/catalogue.schema.md), the file set and build
+stages in [docs/catalogue-files.md](docs/catalogue-files.md) and the field
+sources in [docs/sources.md](docs/sources.md). Since 2026-12-15 the catalogue
+is schema 2: the visible area order keeps 8 regions and 78 zones, all 679
+client area rows are accounted for in the new `areas.json` and the complete
+`area_tree`, and the 21 removed legacy area keys are listed in
+`area_aliases`.
+
 ## Licence
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The game content

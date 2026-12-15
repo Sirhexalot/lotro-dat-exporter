@@ -9,7 +9,7 @@ from llb.catalogue import format as fmt
 from llb.writers import lua_writer
 
 CATALOGUE = (Path(os.environ.get('MQL_LUA_STRUCTURE_CATALOGUE',
-                                 Path.home() / '.cache/llb-catalogue-2026-12-15'))
+                                 Path.home() / '.cache/llb-dist/area-2026-12-15'))
              / 'catalogue.json')
 CLIENT_EINGABEN = Path(os.environ.get('MQL_EINGABEN',
                                       Path.home() / '.cache/llb-eingaben-2026-12-12'))

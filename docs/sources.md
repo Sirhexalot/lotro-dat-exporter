@@ -740,6 +740,95 @@ escapes line breaks in room names (`Name\nSubtitle`), stored as a real line.
 - The room's basemap is one indirection deeper (`Dungeon_MapData` ->
   `UI_Map_GameMap` -> `UI_Map_MapImage`) and stays with the interior maps.
 
+## Areas and the area tree (`areas.json`, `catalogue.json`)
+
+The client's area export holds 5 regions (180), 86 territories (692, 82
+distinct names: two territories are both called "Angmar", Ered Luin, Western
+Gondor and Eastern Gondor each repeat) and 679 class-690 area rows (606
+distinct English names; 52 names occur more than once over 73 extra rows).
+`geo-areas.json` remains the raw neutral input of `llb.catalogue.geo_areas`.
+The published catalogue has two views of the same source:
+
+- `areas.json` (`llb.catalogue.areas`) keeps all 679 client rows keyed by
+  8-digit uppercase client id, with localized `name` (DE/EN/FR, trimmed from
+  `Area_Name`, fallback title), `territory` id, `region` id, `icon`
+  (`Area_Icon`), resolved `zone` (`zone:<our zone>` or null), `tree_key`
+  (`area:...`, or a zone key for a self-merged row, or null), and `status`:
+  - `assigned` (611): canonical row of a client area; 602 map to an area node
+    and 9 are named exactly like their zone and merge into the zone node
+    (`merged_into` is the zone key; 9 zones, 13 rows including duplicates).
+  - `duplicate` (53): another client row with the same zone and English name;
+    `duplicate_of` names the canonical client id (lowest 8-digit hex id in the
+    group). 49 duplicate rows merge into area nodes, 4 into zone nodes. The
+    canonical row's icon is the node icon; a duplicate row keeps its own
+    client icon.
+  - `hidden` (15): name-classified test/placeholder rows (see below), with
+    `hidden: true` and `hidden_reason`; 8 of them (Bree-land, Forochel, The
+    North Downs, Angmar) also appear as hidden area-tree nodes, 7 (Seamia
+    East/West, five Hithaeglir TBD rows) have no zone and no tree node.
+  The complete counts are in the file's `counts` (regions 5, territories 86 /
+  82 names, areas 679 / 606 names, 611 assigned, 53 duplicate, 15 hidden,
+  672 rows with a tree key, 7 unmapped hidden).
+- `catalogue.json`'s `area_tree` keeps the visible order of 8 regions and 78
+  zones (the previous 78 zone keys; `Hithaeglir` has only placeholder rows and
+  `Rohan - Wildermore` is empty, so neither is a visible zone). The third level
+  is complete: 638 area nodes = 602 visible client areas under the zone named
+  by their client territory's English name + 8 hidden client nodes + 28
+  existing special category names that have no exact client counterpart
+  (`March on Gundabad`, `Circle of Death` ...). Self-named client areas
+  (`Agarnaith`, `Eastfold`, `Elderslade`, `Erebor`, `Lhingris`, `Lossarnach`,
+  `Ringló Vale`, `Sûg Nidar, the Fearwater`, `Westfold`) merge into their zone
+  node instead of repeating the name. Every client-derived node carries sorted
+  uppercase `client_ids`; nodes with a nonzero client `Area_Icon` carry `icon`.
+  Hidden client nodes carry `hidden: true` and `hidden_reason`.
+
+Client territory -> zone mapping is the exact English territory name
+(`zone:<name>`): all 78 visible zones match a client territory. The four
+other client territory names are `Seamia` (2 test rows), `Hithaeglir` (5
+placeholder rows), `Unassigned` (0 rows) and `Rohan - Wildermore` (0 rows).
+Hidden rules (name-based; the client records carry no hidden flag):
+
+- `test`: `Test`, `Mount Test Area`, `Skirmish-ville` /
+  `Scharmützel-Fertigkeiten:`, `Eyes and Guard Tavern`, `Seamia East`,
+  `Seamia West` (6 rows);
+- `placeholder`: `Unexplored Territory` / `Unerforschtes Gebiet`,
+  `NAME_ME - ...`, `TBD - ...`, `the shadows...` / `die Schatten ...` (9 rows).
+
+Hidden and duplicate rows stay in `areas.json`, so not a single client row is
+silently dropped; `tests/test_areas.py` checks all 679 ids, status counts, tree
+keys and client ids, and `tests/test_area_migration.py` checks the tree shape,
+aliases, paths, structure and edges.
+
+### Area tree migration (2026-12-15, schema 2)
+
+`place` and the structure builder resolve a client area by its client
+territory (the 78 exact zone names), not by an old category prefix. Legacy
+category prefixes found in the 2026-12-15 build now follow the client area to
+its real zone: e.g. `Central Gondor: Dor-en-Ernil` -> `Belfalas & Dor-en-Ernil`
+/Dor-en-Ernil, `Wildermore: Balewood` -> Fangorn/Balewood, `Far Anórien:
+Beacon Hills` -> Anórien/Beacon Hills, `Old Anórien: Talath Anor` ->
+Anórien/Talath Anor, `Eastern Gondor: Upper Lebennin` -> Lebennin/Upper
+Lebennin and the six `King's Gondor: ...` categories to the client's
+`... (King's Gondor)` area in its client zone. Spelling variants follow the
+client English name (`Beorning-lands` -> `Beorninglands`, `Fallows` ->
+`The Fallows`, `Rath Dúath` -> `Rath Duath`, five Umbar-môkh names with
+`The` capitalised). Multi-zone client areas are present under every client
+territory's zone (`Edoras` in Eastfold and Rohan - Westemnet, `Rhosgobel` in
+Mirkwood and The Vales of Anduin, `Torech Ungol` in Mordor and Imlad Morgul,
+`Dagorlad` in The Wastes and Anórien (After Battle), `Emyn Duir` in Mordor and
+Mordor Besieged, `Cirith Ungol` in Imlad Morgul/Mordor/Old Anórien, `Minas
+Tirith` in Anórien/Far Anórien/Old Anórien). The two Azanulbizar area nodes
+lost their wrong `zone:Tales of Yore` parent and now sit under
+`zone:Tales of Yore: Azanulbizar`.
+
+The 21 removed legacy keys are mapped in `catalogue.json`'s `area_aliases`:
+the 13 old multiple assignments/category-only placements plus 8 spelling
+variants (`Wildermore:Fallows`, `Beorning-lands`, `Rath Dúath` and five Umbar-môkh names). In total 527 quests and 12
+deeds changed `path`/`regions`/`zones`/`areas` (moves plus the canonical
+spelling); `located_in` edges use the canonical keys. Thematic branches
+(`theme:festival`, `theme:epic`, instances, missions, class, origin, craft
+and the remaining `theme:other` place resolution) are unchanged.
+
 ## Disenchanting (`disenchantments.json`)
 
 Every item record can carry `Item_Disenchant_Component_Result` with

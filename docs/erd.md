@@ -113,7 +113,7 @@ edges name. A dash means neither source knows the type.
 | `mob` | eight-digit hex id | 3.091 | A creature template of the client mob class; a quest or deed names it as a target. The name lives in `mobs.json`. |
 | `item` | eight-digit hex id | 152.259 | An item of the client item table. |
 | `recipe` | eight-digit hex id | 7.930 | A crafting recipe of the client recipe table. |
-| `area` | key of the area tree, e.g. `zone:The Shire` | 218 | Region, landscape or sub-area; the tree names the parents. |
+| `area` | key of the area tree, e.g. `zone:The Shire` | 724 | Region, landscape or sub-area; the tree names the parents. |
 | `class` | client class key, e.g. `Hunter` | 19 | A playable class or a monster-player class; the trait tree and the item binding use it. |
 | `level` | decimal number as text | 168 | A character level. Not an object of its own; it groups what a level requires. |
 | `set` | set id from the item export | 2.223 | An armour or jewellery set the items name as their set. |

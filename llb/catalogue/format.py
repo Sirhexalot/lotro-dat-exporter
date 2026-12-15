@@ -23,7 +23,7 @@ from pathlib import Path
 from .edges import vocabulary
 from .. import __version__
 
-SCHEMA = 1
+SCHEMA = 2
 LOCALES = ('en', 'de', 'fr')
 # Reward kinds: compact letter -> readable name.
 REWARD_KINDS = {'i': 'item', 'c': 'choice', 't': 'title', 'v': 'virtue',
@@ -241,7 +241,8 @@ def detail_file_name(locale):
     return 'catalogue-details-%s.json' % locale
 
 
-def write_catalogue(directory, records, details, manifest, area_names, area_tree):
+def write_catalogue(directory, records, details, manifest, area_names, area_tree,
+                    area_aliases=None):
     """records: {locale: {'quests': [...], 'deeds': [...]}} of readable entries.
     details: {locale: {id: readable detail}}."""
     directory = Path(directory)
@@ -250,7 +251,7 @@ def write_catalogue(directory, records, details, manifest, area_names, area_tree
         'schema': SCHEMA,
         'generator_version': __version__,
         'kind': 'catalogue',
-        'builder_schema': manifest.get('schema', 3),
+        'builder_schema': manifest.get('schema', 4),
         'locales': list(LOCALES),
         'sources': manifest.get('sources', {}),
         'source_manifest': manifest.get('source_manifest', {}),
@@ -259,6 +260,7 @@ def write_catalogue(directory, records, details, manifest, area_names, area_tree
                                    for locale in LOCALES},
         'area_names': area_names,
         'area_tree': area_tree,
+        'area_aliases': dict(area_aliases or {}),
         'detail_files': {locale: detail_file_name(locale) for locale in LOCALES},
         'quests': {locale: records[locale]['quests'] for locale in LOCALES},
         'deeds': {locale: records[locale]['deeds'] for locale in LOCALES},

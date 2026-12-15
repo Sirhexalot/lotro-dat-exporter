@@ -1,6 +1,7 @@
 """The edge vocabulary, the edge files and the generated ERD must agree."""
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +11,8 @@ from llb.catalogue.edges import (
     EDGE_KINDS, EDGE_KIND_BY_NAME, ENTITIES, emitted, vocabulary)
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOGUE = Path.home() / '.cache' / 'llb-catalogue'
+CATALOGUE = Path(os.environ.get(
+    'MQL_ERD_CATALOGUE', Path.home() / '.cache/llb-dist/area-2026-12-15'))
 ERD = ROOT / 'docs' / 'erd.md'
 
 

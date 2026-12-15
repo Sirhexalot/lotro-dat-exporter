@@ -89,9 +89,9 @@ def _area_name(record):
     props = record.get('properties') or {}
     for key in ('Area_Name', 'Dungeon_Name'):
         texts = (props.get(key) or {}).get('texts') or {}
-        if texts.get('en'):
-            return texts['en']
-    return ((record.get('title') or {}).get('texts') or {}).get('en')
+        if (texts.get('en') or '').strip():
+            return texts['en'].strip()
+    return (((record.get('title') or {}).get('texts') or {}).get('en') or '').strip() or None
 
 
 def _placeholder_name(name):
@@ -220,7 +220,7 @@ def build_structure(*, export_dir, source, enums, region_of, place, map_place,
         texts = value.get('texts') or {}
         if name not in area_texts:
             area_texts[name] = {
-                locale: texts.get(locale) or name
+                locale: (texts.get(locale) or name).strip()
                 for locale in ('en', 'de', 'fr')
             }
 
@@ -237,7 +237,7 @@ def build_structure(*, export_dir, source, enums, region_of, place, map_place,
             if record is None:
                 return None
             props = record.get('properties') or {}
-        return (props.get('Area_Name') or {}).get('texts', {}).get('en')
+        return ((props.get('Area_Name') or {}).get('texts', {}).get('en') or '').strip() or None
 
     def zone_from_area_id(area_id):
         hid = _hex_ident(area_id)

@@ -27,7 +27,7 @@ input, `--export` names the quest/deed export. `barter-raw.json`,
 `encounters-raw.json` from `exporters/export_encounters.py` and
 `relics-raw.json` from `exporters/export_relics.py` do too.
 
-A full run takes about 2.5 minutes and writes 56 files (~915 MB). The raw
+A full run takes about 2.5 minutes and writes 57 files (~915 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
 inputs, not part of the set, as are the DAT-derived tables `enums/enum-names.json`,
 `map-definitions.json` and `geo-areas.json` that `exporters/` build once per
@@ -40,6 +40,7 @@ client update.
 | `catalogue.json` | catalogue | `llb.catalogue` | website `build_daten.py`, plugin Lua writer |
 | `catalogue-details-<lang>.json` | catalogue details | `llb.catalogue` | website quest/deed pages, map shards |
 | `edges-<lang>.json` | edges | `llb.catalogue` | ERD, data repo |
+| `areas.json` | client geography / area tree mapping | `llb.catalogue.areas` | area pages/filters (planned), completeness checks |
 | `items.json` | items | `llb.catalogue.items` | website item pages, vendor/barter joins |
 | `item-edges.json` | edges | `llb.catalogue.items` | ERD, data repo |
 | `item-stats.json` | item stats | `llb.catalogue.item_stats` | advisor values (`build_ratwerte.py`) |
@@ -97,6 +98,12 @@ edge projection can check creature targets). After `catalogue` the small
 `mob-targets` stage reads `edges-en.json` and adds sorted `quests`/`deeds`
 convenience lists to the targeted mobs; it does not re-evaluate objectives.
 
+`areas.json` is built by the `areas` stage immediately after `catalogue` from
+the export's `areas.json` and the finished `catalogue.json`. It keeps all 679
+client area rows, maps each to its `area_tree` node (or explicitly marks it
+hidden/duplicate) and checks the tree keys and `area_aliases` against
+`catalogue.json`; it does not change `area_tree`.
+
 `item-stats.json` is read from the data root (`item-stats.json`, one export
 file, not a dated directory) and written beside the catalogue by
 `llb.catalogue.item_stats`, which renames the export's two compact keys and
@@ -110,8 +117,9 @@ this run does not write them.
 
 - Stages run in dependency order (`effects` before `skills`, `skills` before
   `traits`, `items` before `vendors` and `containers`, `factions` before
-  `travel`, `mobs` before `catalogue` before `mob-targets`, `items`/`hobbies`/
-  `catalogue` before `birds`, `catalogue` before `encounters`).
+  `travel`, `mobs` before `catalogue` before `areas` before `mob-targets`,
+  `items`/`hobbies`/`catalogue` before `birds`, `catalogue` before
+  `encounters`).
 - Every stage reads the file of this build, not a default elsewhere: the
   orchestrator passes explicit `--items`, `--classes`, `--factions` paths.
 - `manifest.json` names size, SHA-256, kind and count of every file, so a
