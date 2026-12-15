@@ -1,15 +1,17 @@
 """Stage 2 for dungeons: the client's interior areas as a flat list.
 
 The raw export holds all 1,325 class-691 records. This stage keeps name,
-parent, minimum level, summoning and outfit flags and the map data ids; the
-parent is resolved to its name when the parent is in the export. A record
-without a name keeps its id as the last resort, never a guessed name.
+parent, minimum level, summoning and outfit flags, the map data ids and the
+trait required to enter where the client names one; the parent and the trait
+are resolved to their names when they are in the export. A record without a
+name keeps its id as the last resort, never a guessed name.
 
 The dungeon list is the client's own set of interiors; it is not the
 instance-finder selection and not a claim that every entry is playable.
 
     python3 -m llb.catalogue.dungeons \
         --source ../lotro-data/dungeons-raw.json \
+        --traits ~/.cache/llb-catalogue/traits.json \
         --output ~/.cache/llb-catalogue/dungeons.json
 """
 from __future__ import annotations
@@ -50,9 +52,14 @@ def localized(value):
     return None
 
 
-def build(source):
+def build(source, traits_path=None):
     payload = json.loads(Path(source).read_text(encoding='utf-8'))
     rows = payload.get('dungeons') or {}
+    traits = {}
+    if traits_path and Path(traits_path).is_file():
+        trait_rows = json.loads(Path(traits_path).read_text(encoding='utf-8')).get('traits') or []
+        traits = {int(entry['id']): entry.get('name') for entry in trait_rows
+                  if isinstance(entry, dict) and entry.get('name')}
     names = {ident: localized((row.get('properties') or {}).get('Dungeon_Name'))
              for ident, row in rows.items()}
     entries = {}
@@ -76,6 +83,10 @@ def build(source):
         mounts = properties.get('Dungeon_Allowed_Mount_Types')
         if isinstance(mounts, int) and mounts:
             entry['mount_types'] = mounts
+        required = properties.get('Area_RequiredCharacteristicDID')
+        if isinstance(required, int) and required:
+            trait_id = int('%08X' % (required & 0xffffffff), 16)
+            entry['requires'] = {'id': trait_id, 'name': traits.get(trait_id)}
         for field, key in (('Dungeon_MapData', 'map_data'),
                            ('Dungeon_MiniMapData', 'minimap_data')):
             value = properties.get(field)
@@ -89,16 +100,19 @@ def build(source):
                        'named_in_client': payload.get('named'),
                        'with_parent': sum(1 for entry in entries.values() if entry.get('parent')),
                        'with_level': sum(1 for entry in entries.values() if entry.get('min_level')),
-                       'with_map_data': sum(1 for entry in entries.values() if entry.get('map_data'))}}
+                       'with_map_data': sum(1 for entry in entries.values() if entry.get('map_data')),
+                       'with_requires': sum(1 for entry in entries.values() if entry.get('requires'))}}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path, required=True)
+    parser.add_argument('--traits', type=Path, default=None,
+                        help='traits.json of the same build, for required characteristic names')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / '.cache/llb-catalogue/dungeons.json')
     args = parser.parse_args()
-    result = build(args.source)
+    result = build(args.source, args.traits)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=0) + '\n',
                            encoding='utf-8', newline='\n')

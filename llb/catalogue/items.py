@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 
 from .edges import vocabulary
+from .names import clean_name
 from .. import __version__
 
 SCHEMA = 1
@@ -51,15 +52,22 @@ FIELDS = {
     'rp': 'required_profession',
     'es': 'essence_slots',
     'xl': 'max_level',
+    'val': 'value',
+    'icb': 'icon_background',
+    'ics': 'icon_shadow',
+    'icu': 'icon_underlay',
+    'iclass': 'item_class',
 }
 SOURCE_KEYS = {readable: compact for compact, readable in FIELDS.items()}
 
 
-def item_to_catalogue(record):
+def item_to_catalogue(record, item_class_names=None):
     out = {}
     for compact, readable in FIELDS.items():
         if compact in record:
             out[readable] = record[compact]
+    if item_class_names and record.get('iclass') in item_class_names:
+        out['item_class_label'] = item_class_names[record['iclass']]
     return out
 
 
@@ -72,17 +80,27 @@ def item_to_source(record):
     return out
 
 
-def build(source, output):
+def build(source, output, enums_path=None):
     source = Path(source)
     raw = json.loads(source.read_text(encoding='utf-8'))
     items = raw.get('items') or {}
+    class_names = {}
+    if enums_path and Path(enums_path).is_file():
+        table = (json.loads(Path(enums_path).read_text(encoding='utf-8')).get('ItemClass') or {})
+        for code, labels in table.items():
+            labels = labels if isinstance(labels, dict) else {}
+            cleaned = {lang: clean_name(labels.get(lang), lang)
+                       for lang in ('de', 'en', 'fr') if labels.get(lang)}
+            if cleaned:
+                class_names[int(code)] = cleaned
     catalogue = {
         'schema': SCHEMA,
         'generator_version': __version__,
         'kind': 'items',
         'count': len(items),
         'source_manifest': raw.get('manifest') or {},
-        'items': {ident: item_to_catalogue(record) for ident, record in items.items()},
+        'items': {ident: item_to_catalogue(record, class_names)
+                  for ident, record in items.items()},
     }
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -216,10 +234,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path,
                         default=Path.home() / 'Developer/Lotro/lotro-data/items-2026-12-07/items.json')
+    parser.add_argument('--enums', type=Path, default=None,
+                        help='enum-names.json, for the item class labels')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / '.cache/llb-catalogue')
     args = parser.parse_args()
-    catalogue = build(args.source, args.output)
+    catalogue = build(args.source, args.output, args.enums)
     print('items: %d -> %s' % (catalogue['count'], args.output / 'items.json'))
     return 0
 

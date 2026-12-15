@@ -28,6 +28,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .names import clean_name
+from .titles import localized as title_localized
 from .. import __version__
 
 SCHEMA = 1
@@ -83,8 +84,8 @@ def build(raw, items_path=None, catalogue_path=None):
         profiles[ident] = (row.get('properties') or {}).get('HobbyRewardProfile_ItemArray') or []
     titles = {}
     for ident, row in (payload.get('titles') or {}).items():
-        name = localized((row.get('properties') or {}).get('Title_Name'))
-        if name:
+        name = title_localized((row.get('properties') or {}).get('Title_String'))
+        if any(name.values()):
             titles[ident] = name
     names = item_names(items_path)
     areas = area_lookup(catalogue_path)

@@ -2,8 +2,10 @@
 
 `mobs-raw.json` holds the client's creature records. This module keeps the
 classification the site uses (genus, species, sub-species, division, alignment,
-class, filter), the localized name with `[...]` marks removed, and the loot
-lists — checked against `loot-tables.json`, as Companion's mob loader does.
+class, filter) both as client codes and as localized enum labels, the localized
+name with `[...]` marks removed, the gender carried by the name markup, the
+faction the creature raises, the trophy flag and the loot lists — checked
+against `loot-tables.json`, as Companion's mob loader does.
 
     python3 -m llb.catalogue.mobs \
         --source ../lotro-data/mobs-raw.json \
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from .. import __version__
 
@@ -66,13 +69,49 @@ def positions_by_did(positions_path, blocks):
     return found
 
 
-def build(source, loot_path, output, positions_path=None, landblocks_path=None):
+def gender_of(value):
+    """Gender from the client's grammar tag at the end of the English name."""
+    if not isinstance(value, dict):
+        return None
+    en = ((value.get('texts') or {}).get('en') or value.get('value') or '')
+    tags = re.findall(r'\[([A-Za-z]+)\]', en)
+    if not tags:
+        return None
+    tag = tags[-1].lower()
+    if 'f' in tag:
+        return 'female'
+    if 'm' in tag:
+        return 'male'
+    return None
+
+
+def build(source, loot_path, output, positions_path=None, landblocks_path=None,
+          enums_path=None, factions_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))['mobs']
     blocks = (json.loads(Path(landblocks_path).read_text(encoding='utf-8'))['regions']
               if landblocks_path and Path(landblocks_path).is_file() else None)
     places = positions_by_did(positions_path, blocks)
     kinds = {ident: entry['kind'] for ident, entry in
              json.loads(Path(loot_path).read_text(encoding='utf-8'))['tables'].items()}
+    enums = {}
+    if enums_path and Path(enums_path).is_file():
+        enums = json.loads(Path(enums_path).read_text(encoding='utf-8'))
+    factions = {}
+    if factions_path and Path(factions_path).is_file():
+        factions = json.loads(Path(factions_path).read_text(encoding='utf-8')).get('factions') or {}
+
+    def enum_label(table, code):
+        if code is None:
+            return None
+        row = (enums.get(table) or {}).get(str(code))
+        if not isinstance(row, dict):
+            return None
+        labels = {lang: remove_marks(row.get(lang)) for lang in LANGUAGES if row.get(lang)}
+        return labels or None
+
+    def code_label(code, table):
+        labels = enum_label(table, code)
+        return {'code': code, 'name': labels} if labels else None
 
     def table(value, allowed):
         if not value:
@@ -81,16 +120,42 @@ def build(source, loot_path, output, positions_path=None, landblocks_path=None):
 
     mobs = {}
     for ident, properties in raw.items():
+        genus = genus_codes(properties.get('Agent_Genus'))
         entry = {'id': int(ident, 16), 'name': localized(properties.get('Name')),
-                 'genus': genus_codes(properties.get('Agent_Genus')),
+                 'genus': genus,
                  'species': properties.get('Agent_Species'),
                  'alignment': properties.get('Agent_Alignment'),
                  'class': properties.get('Agent_Class'),
                  'class_filter': properties.get('Agent_ClassificationFilter')}
+        genus_labels = [row for code in genus
+                        for row in [code_label(code, 'Genus')] if row]
+        if genus_labels:
+            entry['genus_labels'] = genus_labels
+        for field, enum_table, key in (('Agent_Species', 'Species', 'species_label'),
+                                       ('Agent_Alignment', 'Alignment', 'alignment_label'),
+                                       ('Agent_Class', 'CharacterClass', 'class_label'),
+                                       ('Agent_ClassificationFilter', 'ClassificationFilter',
+                                        'class_filter_label')):
+            value = code_label(properties.get(field), enum_table)
+            if value:
+                entry[key] = value
         if properties.get('Agent_ShowSubspecies'):
             entry['sub_species'] = properties.get('Agent_Subspecies')
+            value = code_label(properties.get('Agent_Subspecies'), 'SubSpecies')
+            if value:
+                entry['sub_species_label'] = value
         if properties.get('Quest_MonsterDivision'):
             entry['division'] = properties.get('Quest_MonsterDivision')
+        gender = gender_of(properties.get('Name'))
+        if gender:
+            entry['gender'] = gender
+        entry['trophies'] = bool(properties.get('LootGen_GeneratesTrophies'))
+        faction_value = properties.get('Reputation_PositiveFaction')
+        if isinstance(faction_value, int) and faction_value:
+            faction_id = '%08X' % (faction_value & 0xffffffff)
+            faction = factions.get(faction_id) or {}
+            entry['faction'] = {'id': faction_id,
+                                'name': faction.get('name')}
         barter = table(properties.get('LootGen_BarterTrophyList'), {'trophyList'})
         reputation = table(properties.get('LootGen_ReputationTrophyList'),
                            {'trophyList'})
@@ -118,7 +183,12 @@ def build(source, loot_path, output, positions_path=None, landblocks_path=None):
               'count': len(mobs), 'mobs': mobs,
               'counts': {'mobs': len(mobs),
                          'with_places': sum(1 for entry in mobs.values() if entry.get('places')),
-                         'places': sum(len(entry.get('places') or []) for entry in mobs.values())}}
+                         'places': sum(len(entry.get('places') or []) for entry in mobs.values()),
+                         'with_labels': sum(1 for entry in mobs.values()
+                                            if entry.get('species_label')),
+                         'female': sum(1 for entry in mobs.values() if entry.get('gender') == 'female'),
+                         'male': sum(1 for entry in mobs.values() if entry.get('gender') == 'male'),
+                         'with_faction': sum(1 for entry in mobs.values() if entry.get('faction'))}}
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.new')
@@ -138,8 +208,13 @@ def main():
                         help='positions.jsonl of the same export, for the placements')
     parser.add_argument('--landblocks', type=Path, default=None,
                         help='landblock-areas.json, for the area of a placement')
+    parser.add_argument('--enums', type=Path, default=None,
+                        help='enum-names.json, for the classification labels')
+    parser.add_argument('--factions', type=Path, default=None,
+                        help='factions.json of the same build, for the faction name')
     args = parser.parse_args()
-    result = build(args.source, args.loot, args.output, args.positions, args.landblocks)
+    result = build(args.source, args.loot, args.output, args.positions, args.landblocks,
+                   enums_path=args.enums, factions_path=args.factions)
     counts = result['counts']
     print('mobs: %d, %d with placements, %d placements -> %s'
           % (counts['mobs'], counts['with_places'], counts['places'], args.output))

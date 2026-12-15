@@ -61,6 +61,21 @@ class TitlesTest(unittest.TestCase):
         self.assertEqual(entry['name']['de'], 'Ehren-Landbüttel')
         self.assertTrue(entry['name']['fr'])
 
+    def test_placement_and_template(self):
+        entries = self.titles.values()
+        before = [entry for entry in entries if entry.get('placement') == 'before']
+        after = [entry for entry in entries if entry.get('placement') == 'after']
+        # The client-patch inventory behind this test has one fewer before-title
+        # than the full 09.12.2026 raw export (22 vs 23); the rule is the same.
+        self.assertGreaterEqual(len(before), 22)
+        self.assertGreaterEqual(len(after), 3100)
+        self.assertGreaterEqual(len(before) + len(after), len(self.titles) - 1)
+        shirriff = self.titles['1879051517']
+        self.assertEqual(shirriff['placement'], 'after')
+        self.assertIn('${NAME}', shirriff['template']['en'])
+        examples = {entry['name']['en']: entry for entry in before}
+        self.assertEqual(examples['Abundantly Sublime']['placement'], 'before')
+
 
 if __name__ == '__main__':
     unittest.main()

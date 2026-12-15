@@ -3,7 +3,7 @@
 The raw export holds 227 houses and the 14 neighbourhood templates they name.
 This stage keeps what a page can state: address, description, homestead,
 house type (the client's HouseType enum), value tier, premium and kinship
-flags, characteristic ids and the lot's telepad. The `FIXME: Add Description`
+flags, characteristic ids resolved to their trait names and the lot's telepad. The `FIXME: Add Description`
 placeholder is dropped instead of published.
 
 A price is not derived: the client keeps house prices in the HousingControl
@@ -12,6 +12,7 @@ record, which this reader does not resolve, so only the value tier is stated.
     python3 -m llb.catalogue.housing \
         --source ../lotro-data/housing-raw.json \
         --enums ../lotro-data/enums/enum-names.json \
+        --traits ~/.cache/llb-catalogue/traits.json \
         --output ~/.cache/llb-catalogue/housing.json
 """
 from __future__ import annotations
@@ -40,11 +41,16 @@ def localized(value):
     return result if any(result.values()) else None
 
 
-def build(source, enums_path=None):
+def build(source, enums_path=None, traits_path=None):
     payload = json.loads(Path(source).read_text(encoding='utf-8'))
     enums = {}
     if enums_path and Path(enums_path).is_file():
         enums = json.loads(Path(enums_path).read_text(encoding='utf-8'))
+    trait_names = {}
+    if traits_path and Path(traits_path).is_file():
+        trait_rows = json.loads(Path(traits_path).read_text(encoding='utf-8')).get('traits') or []
+        trait_names = {int(entry['id']): entry.get('name') for entry in trait_rows
+                       if isinstance(entry, dict) and entry.get('name')}
     types = enums.get('HouseType') or {}
     templates = {}
     for ident, row in (payload.get('templates') or {}).items():
@@ -83,7 +89,12 @@ def build(source, enums_path=None):
         characteristics = [value for value in properties.get('House_CharacteristicArray') or []
                            if isinstance(value, int) and value]
         if characteristics:
-            entry['characteristics'] = sorted(characteristics)
+            characteristics = sorted(characteristics)
+            entry['characteristics'] = characteristics
+            named = [{'id': value, 'name': trait_names[value]}
+                     for value in characteristics if value in trait_names]
+            if named:
+                entry['characteristic_traits'] = named
         telepad = properties.get('House_Telepad')
         if isinstance(telepad, str) and telepad:
             entry['telepad'] = telepad
@@ -101,6 +112,8 @@ def build(source, enums_path=None):
                        'kinship': sum(1 for entry in entries.values() if entry.get('kinship')),
                        'with_type_name': sum(1 for entry in entries.values()
                                              if (entry.get('type') or {}).get('name')),
+                       'with_characteristic_traits': sum(
+                           1 for entry in entries.values() if entry.get('characteristic_traits')),
                        'placeholder_descriptions': placeholders}}
 
 
@@ -108,10 +121,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--enums', type=Path, default=None)
+    parser.add_argument('--traits', type=Path, default=None,
+                        help='traits.json of the same build, for characteristic names')
     parser.add_argument('--output', type=Path,
                         default=Path.home() / '.cache/llb-catalogue/housing.json')
     args = parser.parse_args()
-    result = build(args.source, args.enums)
+    result = build(args.source, args.enums, args.traits)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=0) + '\n',
                            encoding='utf-8', newline='\n')

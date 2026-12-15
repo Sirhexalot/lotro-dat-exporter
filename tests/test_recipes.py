@@ -33,6 +33,17 @@ class RecipeCatalogueTest(unittest.TestCase):
         heraldry = next(r for r in written['recipes'] if r['id'] == '70061C73')
         self.assertEqual(len(heraldry['outputs']), 4)
 
+    def test_extra_client_fields_round_trip(self):
+        record = {'id': 'X', 'r': ['A', 1], 'i': [['B', 2]], 'xp': 4,
+                  'gld': True, 'ot': False,
+                  'fac': {'de': 'Überragende Werkbank', 'en': 'Superior Workbench'}}
+        readable = recipes.recipe_to_catalogue(record)
+        self.assertEqual(readable['xp'], 4)
+        self.assertIs(readable['guild'], True)
+        self.assertIs(readable['one_time'], False)
+        self.assertEqual(readable['facility']['en'], 'Superior Workbench')
+        self.assertEqual(recipes.recipe_to_source(readable), record)
+
     def test_every_field_round_trips(self):
         for recipe in self.raw['recipes']:
             self.assertEqual(recipes.recipe_to_source(recipes.recipe_to_catalogue(recipe)),

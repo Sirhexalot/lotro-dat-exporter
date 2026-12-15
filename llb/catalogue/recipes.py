@@ -52,7 +52,8 @@ def recipe_to_catalogue(recipe):
     out = {'id': recipe['id']}
     simple = (('r', 'result'), ('cr', 'critical_result'), ('p', 'profession'),
               ('t', 'tier'), ('c', 'category'), ('ch', 'critical_chance'),
-              ('ti', 'duration'))
+              ('ti', 'duration'), ('xp', 'xp'), ('gld', 'guild'),
+              ('ot', 'one_time'), ('fac', 'facility'))
     for compact, readable in simple:
         if compact in recipe:
             out[readable] = recipe[compact]
@@ -74,7 +75,8 @@ def recipe_to_source(recipe):
     for readable, compact in (('result', 'r'), ('critical_result', 'cr'),
                               ('profession', 'p'), ('tier', 't'),
                               ('category', 'c'), ('critical_chance', 'ch'),
-                              ('duration', 'ti')):
+                              ('duration', 'ti'), ('xp', 'xp'), ('guild', 'gld'),
+                              ('one_time', 'ot'), ('facility', 'fac')):
         if readable in recipe:
             out[compact] = recipe[readable]
     if 'outputs' in recipe:

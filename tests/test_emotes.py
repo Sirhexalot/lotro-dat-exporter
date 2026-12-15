@@ -30,8 +30,19 @@ class EmoteTest(unittest.TestCase):
     def test_flags_come_from_the_client(self):
         self.assertEqual(self.payload['counts']['granted'], 147)
         self.assertEqual(self.payload['counts']['mounted'], 121)
+        self.assertEqual(self.payload['counts']['with_messages'], 276)
         for entry in self.payload['emotes'].values():
             self.assertTrue(entry['description'].get('de'), entry['id'])
+
+    def test_chat_messages_are_kept_per_person_and_target(self):
+        entry = self.payload['emotes']['70005C61']
+        self.assertIn('You hug yourself', entry['first_person']['en'])
+        self.assertIn('${NAME}', entry['third_person']['en'])
+        self.assertIn('${TARGETNAME}', entry['first_person_target']['en'])
+        self.assertIn('${NAME}', entry['third_person_target']['en'])
+        self.assertTrue(all(entry[key].get('de') for key in
+                            ('first_person', 'third_person',
+                             'first_person_target', 'third_person_target')))
 
 
 if __name__ == '__main__':

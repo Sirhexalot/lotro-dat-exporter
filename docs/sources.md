@@ -99,20 +99,27 @@ keeps only the effects a set, trait or item points at.
 `exporters/export_emotes.py` reads all 276 class-1049 records: command
 (`Emote_CommandString`, a text object whose English form is the command),
 description, source text, `Emote_MustBeGranted`, `Emote_AllowedWhileMounted`
-and the icon. The stage keeps those fields; no store or hidden flag exists on
-the record. 276 emotes, 276 with command, 147 granted, 121 usable mounted.
+and the icon. The catalogue also keeps the four chat message templates
+(`first_person`, `third_person`, `first_person_target`, `third_person_target`)
+from `Emote_Message_*`; runtime placeholders such as `${NAME}` stay in the
+template. No store or hidden flag exists on the record. 276 emotes, 276 with
+command, 147 granted, 121 usable mounted.
 
 `exporters/export_dungeons.py` reads all 1,325 class-691 records: the client's
 own set of interiors, not our instance-finder selection. The stage keeps name,
 parent (28 records), minimum level (all 1,325), summoning/outfit flags and the
-map data ids. One Yule record ("Falinda Gawkes's House") carries a German
+map data ids. `Area_RequiredCharacteristicDID` is kept as `requires` (117
+dungeons, two traits) and resolved against `traits.json` when the trait is in
+the build. One Yule record ("Falinda Gawkes's House") carries a German
 label only; the stage fills the other languages with that text.
 
 `exporters/export_housing.py` reads the 227 class-1181 houses and the 13
 class-1956 neighbourhood templates they name. The stage keeps address,
 description, homestead, house type (the client's HouseType enum), value tier,
-premium and kinship flags, characteristics and telepad. Three houses carry the
-client's `FIXME: Add Description` placeholder; it is dropped, never published.
+premium and kinship flags, characteristics and telepad. The 35 characteristic
+ids resolve to their trait names in `characteristic_traits` (225 houses);
+the raw ids remain in `characteristics`. Three houses carry the client's
+`FIXME: Add Description` placeholder; it is dropped, never published.
 Prices stay out: they live in the HousingControl record, which this reader does
 not resolve.
 
@@ -319,9 +326,12 @@ semantics: it is true when the property is absent or nonzero, and false only
 for an explicit `0` (7,301 explicit zeroes; 8,391 absent properties in this
 export). `raid` is true only for `Quest_IsRaidQuest == 1` (1,139 quests).
 Neither flag is read on deed records.
-Other quest flags not read here: `Quest_ContainsInstanceQuest` (506),
-`Quest_CanBestowInsideInstance` (355), `Quest_ShowRaidInJournal` (307),
-`Quest_PayToRepeatNow_Cost` (1052), and `Quest_AutoShare` (61).
+The remaining quest flags are JSON-only fields when the client sets them:
+`contains_instance_quest` (`Quest_ContainsInstanceQuest`, 507), `can_bestow_inside_instance`
+(`Quest_CanBestowInsideInstance`, 356), `show_raid_in_journal` (`Quest_ShowRaidInJournal`,
+307), `auto_share` (`Quest_AutoShare`, 61) and `pay_to_repeat_cost`
+(`Quest_PayToRepeatNow_Cost`, 1,014 quests state a positive cost). They do not
+change the Lua record.
 
 A quest's bestower is the dispenser role at objective 0 with action 6
 (`Quest_RoleArray`), with `Quest_BestowalRoles` as the fallback. Most bestowers
@@ -535,7 +545,10 @@ of reading `quests.xml`/`deeds.xml`.
 The reward tables name the virtue a quest or deed grants (`rewards.json`,
 `virtues`). `llb.catalogue.virtues` turns the 20 entries into records: decimal
 id as the edge target, name in DE/EN/FR, client line-break markup cleaned
-(`Einfühlungs-&#10; vermögen` -> `Einfühlungs-vermögen`).
+(`Einfühlungs-&#10; vermögen` -> `Einfühlungs-vermögen`). The virtue map's
+property id joins each virtue to its trait record (`virtue_property_id` on
+`traits.json`, written from `Trait_Virtue_Rank_PropertyName`), adding
+`trait_id`, `description`, `max_rank`, `min_level` and `icon` to all 20.
 
 ## Landmarks (`landmarks.json`)
 
@@ -550,9 +563,12 @@ Ported from the website's `tools/build_landmarken.py`, with the same rules:
 - The landblock resolver marks rooms and dungeons: a point whose block is an
   interior keeps its coordinates but no world map, whatever frame it falls into.
 - `targets` lists the quests and deeds that lead there, from `locations.json`.
+- `placements` keeps every recorded non-instance placement (6,000 rows over
+  2,761 landmarks) with layer, region, instance, cell, block and map
+  coordinates; the old single-pin fields stay unchanged.
 
-2,809 landmarks, 2,505 with a map, 1,874 with a target, 48 without a place;
-every field equals the website's build (`tests/test_landmarks.py`).
+2,809 landmarks, 2,761 with placements (6,000), 2,505 with a map, 1,874 with a
+target, 48 without a place.
 
 ## Milestones and hunter camp sites (`milestones.json`)
 
@@ -642,7 +658,9 @@ client's position dump.
   a travel pad with its position and the area of that landblock. All values
   match Companion's `travels.xml`; the route duration is not exported — the
   client stores it on the hop actions, and only one record carries it
-  (`tests/test_travel.py`).
+  (`tests/test_travel.py`). Each route also carries `swift` and `paper_items`
+  from its destination's `TravelDestinationIsSwiftTravel` and
+  `TravelDestinationAllowPaperItems` flags.
 
 ## Factions (`factions.json`)
 
@@ -662,7 +680,10 @@ the self-reference, the graph itself sits at the bare id.
 
 `exporters/export_titles.py` reads the 3,146 records of the client's title class
 (1470 in the inventory): the title string, category, description, exclusion
-group, priority and icon. `llb.catalogue.titles` renders the client template.
+group, priority and icon. `llb.catalogue.titles` keeps the template, computes
+`placement` (`before` for static text before the name block, `after` otherwise;
+23 before and 3,129 after among the 3,153 records) and renders the client
+template.
 
 - The client stores a title as `${RANK}${NAME}${SURNAME}, …` and fills rank,
   name and surname at runtime. `render_option` turns every `${TAG:a|b[C]|c}`
@@ -687,7 +708,12 @@ Companion's mob loader does.
 - Fields: `name` (DE/EN/FR), `genus`, `species`, `sub_species` (only when
   `Agent_ShowSubspecies` is set), `division`, `alignment`, `class`,
   `class_filter` and `loot` (barter/reputation/treasure/trophy list,
-  `generates_trophy`, `remote_lootable`).
+  `generates_trophy`, `remote_lootable`). The catalogue adds localized enum
+  labels (`genus_labels`, `species_label`, `sub_species_label`,
+  `alignment_label`, `class_label`, `class_filter_label`), `gender` from the
+  English name's grammar tag, `trophies` from `LootGen_GeneratesTrophies`, and
+  `faction` (`Reputation_PositiveFaction`, read by `export_mobs.py`, resolved
+  against `factions.json`; 746 mobs state one).
 - All 20,838 records are present. Companion's `mobs.xml` of 2026-11-01 carries
   20,835: the client added seven creatures (two Brockhounds, a Shadow of
   Nûlbanath, two Doves of Courtly Splendour, a Hedgehog, a Reindeer) and
@@ -1106,9 +1132,15 @@ stage), read by `llb.catalogue.items`.
 | `required_profession` | `rp` | stored |
 | `essence_slots` | `es` | stored |
 | `max_level` | `xl` | stored |
+| `value` | `val` (`Item_Value`) | stored |
+| `icon_background` | `icb` (`Icon_Layer_BackgroundDID`) | stored when nonzero |
+| `icon_shadow` | `ics` (`Icon_Layer_ShadowDID`) | stored when nonzero |
+| `icon_underlay` | `icu` (`Icon_Layer_UnderlayDID`) | stored when nonzero |
+| `item_class` | `iclass` (`Item_Class`) | stored |
+| `item_class_label` | `ItemClass` enum | localized label, added by the catalogue stage |
 
 The script renames keys and keeps every value; `tests/test_items.py` proves a
-lossless round trip over all 152,088 items.
+lossless round trip over all items.
 
 ### Recipe (`recipes.json`)
 
@@ -1135,6 +1167,10 @@ more than one outcome.
 | `duration` | `ti` | stored |
 | `ingredients` | `i` (`[item id, quantity]`) | stored |
 | `optional_ingredients` | `o` (`[item id, quantity, chance]`) | stored |
+| `xp` | `xp` (`CraftRecipe_XPReward`) | stored |
+| `guild` | `gld` (`CraftRecipe_RequiredCraftGuild != 0`) | stored |
+| `one_time` | `ot` (`CraftRecipe_OneTimeRecipe == 1`) | stored |
+| `facility` | `fac` (`Effect_Name` of the class-718 record in `CraftRecipe_RequiredFacilityEffect`) | localized name, stored when resolved |
 | item `name` | `items[].n` | stored |
 | item `quality` / `item_level` | `items[].q` / `.l` | stored |
 | `professions` / `tiers` / `categories` | same keys | stored (labels per language) |

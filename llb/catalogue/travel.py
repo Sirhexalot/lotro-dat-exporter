@@ -71,14 +71,19 @@ def build(source, positions_path, factions_path, output, landblocks_path=None):
             factions[str(entry['id'])] = entry['name'].get('en') or ''
 
     destinations = {}
+    destination_flags = {}
     for ident, row in raw['destinations'].items():
         properties = row.get('properties') or {}
         name = properties.get('TravelDisplayName') or {}
-        destinations[str(int(ident, 16))] = {
+        key = str(int(ident, 16))
+        swift = bool(properties.get('TravelDestinationIsSwiftTravel'))
+        paper_items = bool(properties.get('TravelDestinationAllowPaperItems'))
+        destinations[key] = {
             'id': int(ident, 16),
             'name': localised(name),
-            'swift': bool(properties.get('TravelDestinationIsSwiftTravel')),
+            'swift': swift,
         }
+        destination_flags[key] = {'swift': swift, 'paper_items': paper_items}
 
     nodes = {}
     prices = {}
@@ -111,11 +116,15 @@ def build(source, positions_path, factions_path, output, landblocks_path=None):
             continue
         actions = [int(value) for value in properties.get('TravelRoute_ActionArray') or []]
         mode = TRAVEL_MODES.get(properties.get('TravelRoute_TravelMode'))
+        flags = destination_flags.get(str(destination)) or {'swift': False,
+                                                              'paper_items': False}
         route = {'id': int(ident, 16),
                  'destination': destination,
                  'name': localised(properties.get('Name')),
                  'mode': mode,
-                 'segments': len(actions)}
+                 'segments': len(actions),
+                 'swift': flags['swift'],
+                 'paper_items': flags['paper_items']}
         if str(int(ident, 16)) in prices:
             route['cost'] = prices[str(int(ident, 16))]
         level = properties.get('Usage_MinLevel') or properties.get('Usage_Level')

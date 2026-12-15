@@ -24,7 +24,8 @@ FIELDS = ('Name', 'Agent_Alignment', 'Agent_Class', 'Agent_ClassificationFilter'
           'Agent_Subspecies', 'Quest_MonsterDivision',
           'LootGen_BarterTrophyList', 'LootGen_ReputationTrophyList',
           'LootGen_TreasureList_Override', 'LootGen_TrophyList_Override',
-          'LootGen_GeneratesTrophies', 'Loot_IsRemoteLootable')
+          'LootGen_GeneratesTrophies', 'Loot_IsRemoteLootable',
+          'Reputation_PositiveFaction')
 
 
 def main():

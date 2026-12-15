@@ -2,9 +2,9 @@
 
 The client stores a title as a template (`${RANK}${NAME}${SURNAME}, Honorary
 Shirriff`); the game fills rank, name and surname at runtime. This module keeps
-what the player reads (the part after the template, with both gendered forms),
-the category by its English client name, the description, icon and exclusion
-group.
+what the player reads (the template and the rendered part, with both gendered
+forms), whether the title goes before or after the name, the category by its
+English client name, the description, icon and exclusion group.
 
     python3 -m llb.catalogue.titles \
         --source ../lotro-data/titles-raw.json \
@@ -63,6 +63,24 @@ def render_title(text):
     return text.lstrip(',;:').strip().strip('/').strip()
 
 
+def placement_of(value):
+    """Whether the title is shown before or after the character's name.
+
+    A template beginning with the name block (after the rank block) shows the
+    rest after the name; static text before the name block goes before it.
+    """
+    if not isinstance(value, dict):
+        return None
+    texts = value.get('texts') if isinstance(value.get('texts'), dict) else {}
+    text = (texts.get('en') or value.get('value') or '').strip()
+    if not text:
+        return None
+    if re.match(r'^(?P<pre>[^\w$]*)(?:\$\{RANK\}(?:\$\{RANK[^}]*\})?)?'
+                r'(?:\$\{NAME\}|\bNAME\b)', text):
+        return 'after'
+    return 'before'
+
+
 def localized(value, render=render_title):
     if not isinstance(value, dict):
         return {lang: None for lang in LANGUAGES}
@@ -87,10 +105,17 @@ def build(source, enums_path, output):
     titles = {}
     for ident, properties in raw.items():
         category_code = properties.get('Title_Category')
+        template = localized(properties.get('Title_String'),
+                             lambda text: re.sub(r'\s{2,}', ' ', text or '').strip())
+        placement = placement_of(properties.get('Title_String'))
         entry = {'id': int(ident, 16),
                  'name': localized(properties.get('Title_String')),
                  'category': categories.get(str(category_code), ''),
                  'icon': properties.get('Title_Icon')}
+        if placement:
+            entry['placement'] = placement
+        if any(template.values()):
+            entry['template'] = template
         description = localized(properties.get('Title_Description'),
                                 lambda text: text)
         if any(description.values()):

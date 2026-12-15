@@ -8,6 +8,7 @@ from llb.catalogue import housing
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 RAW = DATA / 'housing-raw.json'
 ENUMS = DATA / 'enums/enum-names.json'
+TRAITS = DATA / 'traits.json'
 
 
 class HousingTest(unittest.TestCase):
@@ -15,7 +16,7 @@ class HousingTest(unittest.TestCase):
     def setUpClass(cls):
         if not RAW.is_file():
             raise unittest.SkipTest('housing-raw.json not exported')
-        cls.payload = housing.build(RAW, ENUMS)
+        cls.payload = housing.build(RAW, ENUMS, TRAITS)
 
     def test_counts(self):
         counts = self.payload['counts']
@@ -40,6 +41,12 @@ class HousingTest(unittest.TestCase):
 
     def test_every_house_names_its_type(self):
         self.assertEqual(self.payload['counts']['with_type_name'], 227)
+
+    def test_characteristic_ids_resolve_to_trait_names(self):
+        self.assertEqual(self.payload['counts']['with_characteristic_traits'], 225)
+        entry = self.payload['houses']['7000B528']
+        names = [row['name']['en'] for row in entry['characteristic_traits']]
+        self.assertEqual(names, ['Bree-land Home', 'Travel to Personal House'])
 
 
 if __name__ == '__main__':

@@ -64,7 +64,22 @@ def profession_names(path, languages):
     return names
 
 
-def export(recipes, details, professions, tiers, categories, languages):
+def facility_names(records, languages):
+    """class-718 Effect_Name of the crafting facility required by a recipe."""
+    names = {}
+    for ident, row in records.items():
+        props = row.get('properties') or {}
+        raw = text_of(props.get('Effect_Name'))
+        if not raw:
+            continue
+        localized_names = {language: clean_name(raw.get(language), language)
+                           for language in languages if raw.get(language)}
+        if localized_names:
+            names[ident.upper()] = localized_names
+    return names
+
+
+def export(recipes, details, professions, tiers, categories, languages, facilities=None):
     items = {}
     for ident, row in details.items():
         props = row.get('properties') or {}
@@ -116,6 +131,14 @@ def export(recipes, details, professions, tiers, categories, languages):
             recipe['ch'] = round(props['CraftRecipe_CriticalSuccessChance'], 4)
         if isinstance(props.get('CraftRecipe_ExecutionTime'), (int, float)):
             recipe['ti'] = round(props['CraftRecipe_ExecutionTime'], 2)
+        xp = props.get('CraftRecipe_XPReward')
+        if isinstance(xp, int):
+            recipe['xp'] = xp
+        recipe['gld'] = bool(props.get('CraftRecipe_RequiredCraftGuild'))
+        recipe['ot'] = props.get('CraftRecipe_OneTimeRecipe') == 1
+        facility = ref(props.get('CraftRecipe_RequiredFacilityEffect'))
+        if facility and facilities and facility in facilities:
+            recipe['fac'] = facilities[facility]
         for source, target in (('CraftRecipe_IngredientList', 'i'),
                                ('CraftRecipe_OptionalIngredientList', 'o')):
             rows = []
@@ -190,12 +213,20 @@ def main():
                             and entry['CraftRecipe_Ingredient']:
                         items.add('%08X' % (entry['CraftRecipe_Ingredient'] & 0xffffffff))
         details = run_reader(args.client, args.libraries, languages, sorted(items), work)
+        facility_ids = sorted({('%08X' % (props['CraftRecipe_RequiredFacilityEffect'] & 0xffffffff))
+                               for row in recipes.values()
+                               for props in [row.get('properties') or {}]
+                               if isinstance(props.get('CraftRecipe_RequiredFacilityEffect'), int)
+                               and props['CraftRecipe_RequiredFacilityEffect']})
+        facility_records = (run_reader(args.client, args.libraries, languages, facility_ids, work)
+                            if facility_ids else {})
+        facilities = facility_names(facility_records, languages)
 
     data = export(recipes, details,
                   profession_names(args.professions, languages),
                   enum_names(args.enums, 'CraftTier', languages),
                   enum_names(args.enums, 'CraftingUICategory', languages),
-                  languages)
+                  languages, facilities=facilities)
     data['manifest'] = {
         'schema': 1,
         'created_utc': datetime.now(timezone.utc).isoformat(),

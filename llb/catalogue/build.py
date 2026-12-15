@@ -148,8 +148,19 @@ def clean(text):
 
 def quest_flags(props):
     """Quest-only flags with the defaults encoded by the client."""
-    return {'shareable': props.get('Quest_IsShareable') != 0,
-            **({'raid': True} if props.get('Quest_IsRaidQuest') == 1 else {})}
+    flags = {'shareable': props.get('Quest_IsShareable') != 0}
+    if props.get('Quest_IsRaidQuest') == 1:
+        flags['raid'] = True
+    for field, key in (('Quest_ContainsInstanceQuest', 'contains_instance_quest'),
+                       ('Quest_CanBestowInsideInstance', 'can_bestow_inside_instance'),
+                       ('Quest_ShowRaidInJournal', 'show_raid_in_journal'),
+                       ('Quest_AutoShare', 'auto_share')):
+        if props.get(field) == 1:
+            flags[key] = True
+    cost = props.get('Quest_PayToRepeatNow_Cost')
+    if isinstance(cost, int) and cost > 0:
+        flags['pay_to_repeat_cost'] = cost
+    return flags
 
 
 REWARD_TAG = re.compile(r'\[[A-Za-z]{1,4}\]')
@@ -700,7 +711,24 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         block = None
         if position.get('block_x') is not None and position.get('block_y') is not None:
             block = (str(region), str(position['block_x']), str(position['block_y']))
-        positions[row['id']].append((row.get('objective_index'), lat, lon, region, block))
+        meta = {}
+        for field, raw_key in (('objective_index', 'objective_index'),
+                               ('condition_index', 'condition_index'),
+                               ('target_id', 'target_id')):
+            value = row.get(raw_key)
+            if value is not None and value != '':
+                if field == 'target_id':
+                    meta[field] = str(value).upper()
+                elif isinstance(value, int) or (isinstance(value, str) and value.isdigit()):
+                    meta[field] = int(value)
+                else:
+                    meta[field] = value
+        for field in ('cell', 'block_x', 'block_y', 'local_x', 'local_y', 'local_z'):
+            if position.get(field) is not None:
+                meta[field] = position[field]
+        positions[row['id']].append({'objective': row.get('objective_index'),
+                                     'lat': lat, 'lon': lon, 'region': region,
+                                     'block': block, 'meta': meta})
         if row.get('target_id'):
             npc_places[row['target_id']].add((region, round(lat, 2), round(lon, 2)))
 
@@ -768,7 +796,8 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         if len(found) == 1:
             return found.pop()
         found = set()
-        for _, lat, lon, region, block in positions.get(ident, []):
+        for row in positions.get(ident, []):
+            block = row.get('block')
             area_id = landblocks.get(block) if block is not None else None
             if area_id is None:
                 continue
@@ -1040,16 +1069,19 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         indexes = {step['i'] for step in steps}
         targets, seen = [], set()
         rows = list(positions.get(ident, []))
-        covered = {str(row[0]) for row in rows}
+        covered = {str(row.get('objective')) for row in rows}
         for objective in entry.get('objectives') or []:
             index = str(objective.get('Quest_ObjectiveIndex', ''))
             if index in covered or index not in indexes:
                 continue
             for lat, lon, region in placed_targets(objective):
-                rows.append((index, lat, lon, region, None))
+                rows.append({'objective': index, 'lat': lat, 'lon': lon,
+                             'region': region, 'block': None, 'meta': None})
                 if hidden_reason is None:
                     stats[kind + '_placed_targets'] += 1
-        for objective_index, lat, lon, region, _ in rows:
+        for row in rows:
+            objective_index = row.get('objective')
+            lat, lon, region = row.get('lat'), row.get('lon'), row.get('region')
             step_index = str(objective_index)
             if step_index not in indexes:
                 continue
@@ -1062,7 +1094,10 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
             if key in seen:
                 continue
             seen.add(key)
-            targets.append(dict(chosen, lat=round(lat, 5), lon=round(lon, 5), step=step_index))
+            target = dict(chosen, lat=round(lat, 5), lon=round(lon, 5), step=step_index)
+            if row.get('meta'):
+                target.update(row['meta'])
+            targets.append(target)
 
         # Positions that fit no world map were also tried on interior maps (inns,
         # caves, dungeons) on 07.11.2026: 306 cases looked unambiguous, but all of

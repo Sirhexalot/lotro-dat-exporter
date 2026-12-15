@@ -47,8 +47,8 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **Missions:** `missions.json` (class-2651 mission templates with level band, area and linked quest)
 - **Warbands:** `warbands.json` (one row per warband leader, grouped from its quest)
 - **Relics:** `relics.json` (706 class-2219 relics with tier, item level, type, slots, stats, effects, sealed items and source tables)
-- **Landmarks:** `landmarks.json` (name, targets, map pin)
-- **Virtues:** `virtues.json` (20 records: id and name, the `grants` targets)
+- **Landmarks:** `landmarks.json` (name, targets, map pin, all placements)
+- **Virtues:** `virtues.json` (20 records: id, name, trait details, the `grants` targets)
 - **Mounts:** `mounts.json` (one entry per collectible mount, its size variants)
 - **Tasks:** `tasks.json` (the task-board quests with hand-in item and faction)
 - **Baubles:** `baubles.json` (one entry per panel bauble: fireworks, decorations)
@@ -66,7 +66,9 @@ Quests: `id`, `name`, `level`, `path` (`key`, `label`), `monster_play`,
 `repeatable`, `daily_reset`, `time_limit`, `fellowship`, `instance`,
 `lotro_points`, `reputation` (`faction_id`, `tier`), `giver`,
 `requires_quests`, `requires_any`, `min_level`, `requires_other`,
-`requirements`, `session_play`, `mutually_exclusive`, `warband_candidate`.
+`requirements`, `session_play`, `mutually_exclusive`, `warband_candidate`,
+`contains_instance_quest`, `can_bestow_inside_instance`, `show_raid_in_journal`,
+`auto_share`, `pay_to_repeat_cost`.
 Explicit structure fields (language-neutral, stored separately from `path`):
 `regions`, `zones`, `areas`, `place_sources`, `category_id`, `topic`, `class`,
 `origin`, `event`, `world_event_ids`. See
@@ -91,8 +93,10 @@ explicit structure fields `regions`, `zones`, `areas`, `place_sources`, `type`,
 
 Details: `description`, `steps` (`index`, `text`, `goals`: `text`,
 `condition`, `count`), `targets` / `hunting_hints` / `quest_hints`
-(`map_id`, `moormap`, `latitude`, `longitude`, `step`; hunting hints also carry
-`did`, `territory`, `species`, `source`), `monsters` and `completes`
+(`map_id`, `moormap`, `latitude`, `longitude`, `step`; targets also carry the
+client location fields `objective_index`, `condition_index`, `target_id`,
+`cell`, `block_x`, `block_y`, `local_x`, `local_y`, `local_z` where stated;
+hunting hints also carry `did`, `territory`, `species`, `source`), `monsters` and `completes`
 (`[objective index, id]` rows that the `targets` and `counts` edges are built
 from), `rewards` (`kind`, `name`, `quality`,
 `level`, `count`, `bound`, `item_id`).
@@ -235,9 +239,10 @@ the evidence is in [`relics.md`](relics.md) and [`sources.md`](sources.md).
 
 ## Recipes
 
-`recipes.json` is the neutral recipe file (7,924 recipes): `id`, `result` and
+`recipes.json` is the neutral recipe file: `id`, `result` and
 `critical_result` (`[item id, quantity]`), `profession`, `tier`, `category`,
-`critical_chance`, `duration`, `ingredients`, `optional_ingredients`, plus the
+`critical_chance`, `duration`, `xp`, `guild`, `one_time`, `facility`
+(localized), `ingredients`, `optional_ingredients`, plus the
 profession/tier/category label maps and the item labels the recipes use.
 `recipe-edges.json` adds `result` and `ingredient` edges (41,488). Field table:
 [`sources.md`](sources.md).

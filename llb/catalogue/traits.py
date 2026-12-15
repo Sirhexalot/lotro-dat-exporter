@@ -97,6 +97,8 @@ def build_traits(raw, tables, enums, skill_names=None, effect_names=None):
             'effects': [],
             'effect_generators': [],
         }
+        if tier_property_id:
+            entry['virtue_property_id'] = tier_property_id
         def skill_row(skill, rank):
             row = {'id': int(skill), 'rank': rank}
             name = (skill_names or {}).get(str(int(skill)))

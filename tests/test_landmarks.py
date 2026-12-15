@@ -47,6 +47,15 @@ class LandmarkBuildTest(unittest.TestCase):
         self.assertTrue(page['targets'])
         self.assertTrue(all(len(ident) == 8 for ident in page['targets']))
 
+    def test_every_placement_is_kept(self):
+        counts = self.payload['counts']
+        self.assertEqual(counts['placements'], 6000)
+        self.assertEqual(counts['with_placements'], 2761)
+        page = self.pages['7002F042']
+        self.assertEqual(page['placements'][0]['region'], 2)
+        self.assertEqual(page['placements'][0]['block_x'], 96)
+        self.assertEqual(page['placements'][0]['latitude'], -41.71445)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -71,6 +71,20 @@ class StageOrderTest(unittest.TestCase):
         self.assertEqual(args[args.index('--source') + 1], '/daten/item-stats.json')
         self.assertEqual(args[args.index('--output') + 1], '/out')
 
+    def test_enriched_stages_receive_their_lookup_inputs(self):
+        args = build.stage_args('mobs', Path('/out'), pfade())
+        self.assertIn('--enums', args)
+        self.assertEqual(args[args.index('--factions') + 1], '/out/factions.json')
+        self.assertLess(build.STAGES.index('factions'), build.STAGES.index('mobs'))
+        args = build.stage_args('items', Path('/out'), pfade())
+        self.assertIn('--enums', args)
+        args = build.stage_args('recipes', Path('/out'), pfade())
+        self.assertEqual(args[args.index('--source') + 1],
+                         '/daten/rezepte-2026-01-02/recipes.json')
+        for stage in ('dungeons', 'housing', 'virtues'):
+            args = build.stage_args(stage, Path('/out'), pfade())
+            self.assertEqual(args[args.index('--traits') + 1], '/out/traits.json')
+
     def test_file_stages_write_a_json_path(self):
         output = Path('/tmp/x')
         for name in ('effects', 'skills', 'traits', 'classes', 'titles', 'factions',

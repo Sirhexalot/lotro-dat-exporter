@@ -10,7 +10,7 @@ from llb.catalogue import travel as travel_module
 HERE = Path(__file__).resolve().parents[1]
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
-RAW = Path.home() / '.cache/llb-travel-raw/travel-raw.json'
+RAW = DATA / 'travel-raw.json'
 POSITIONS = DATA / 'did-positions-2026-11-03/positions.jsonl'
 
 
@@ -73,6 +73,17 @@ class TravelTest(unittest.TestCase):
             self.assertEqual(route['segments'],
                              len(re.findall(r'<routeAction\b', match.group(2))))
         self.assertEqual(checked, 5319)
+
+    def test_route_flags_come_from_the_destination(self):
+        flags = {}
+        for entry in self.data['routes'].values():
+            destination = self.data['destinations'].get(str(entry['destination'])) or {}
+            self.assertEqual(entry['swift'], destination.get('swift', False))
+            self.assertIsInstance(entry['paper_items'], bool)
+            flags.setdefault(entry['paper_items'], 0)
+            flags[entry['paper_items']] += 1
+        self.assertTrue(flags.get(True))
+        self.assertTrue(flags.get(False))
 
     def test_npcs_and_positions(self):
         npcs = self.data['npcs']

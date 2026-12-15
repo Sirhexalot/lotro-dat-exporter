@@ -94,8 +94,8 @@ def catalogue_args(pfade):
 # target against `mobs.json`; without it a cold run writes `targets` the
 # deliverable cannot resolve.
 STAGES = (
-    'mobs', 'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
-    'items', 'item-stats', 'recipes', 'factions', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
+    'factions', 'mobs', 'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
+    'items', 'item-stats', 'recipes', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
     'containers', 'instances', 'missions', 'landmarks', 'warbands',
     'disenchantments', 'relics',
     'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
@@ -124,6 +124,10 @@ def stage_args(name, output, pfade):
     if name == 'races':
         return ['llb.catalogue.races', '--source', str(data / 'races-raw.json'),
                 '--output', str(output / 'races.json')]
+    if name == 'recipes':
+        return ['llb.catalogue.recipes',
+                '--source', str(pfade['recipes'] / 'recipes.json'),
+                '--output', str(output)]
     if name == 'professions':
         return ['llb.catalogue.professions',
                 '--source', str(pfade['recipes'] / 'recipes.json'),
@@ -187,6 +191,7 @@ def stage_args(name, output, pfade):
                 '--output', str(output / 'travel.json')]
     if name == 'items':
         return ['llb.catalogue.items', '--source', str(pfade['items'] / 'items.json'),
+                '--enums', str(data / 'enums/enum-names.json'),
                 '--output', str(output)]
     if name == 'item-stats':
         # One export file in the data root, not a dated directory. The module
@@ -200,6 +205,7 @@ def stage_args(name, output, pfade):
                 '--output', str(output)]
     if name == 'virtues':
         return ['llb.catalogue.virtues', '--source', str(pfade['rewards'] / 'rewards.json'),
+                '--traits', str(output / 'traits.json'),
                 '--output', str(output)]
     if name == 'mounts':
         return ['llb.catalogue.mounts', '--source', str(data / 'mounts-raw.json'),
@@ -226,16 +232,20 @@ def stage_args(name, output, pfade):
                 '--loot', str(data / 'loot-tables.json'),
                 '--positions', str(pfade['positions'] / 'positions.jsonl'),
                 '--landblocks', str(data / 'landblock-areas.json'),
+                '--enums', str(data / 'enums/enum-names.json'),
+                '--factions', str(output / 'factions.json'),
                 '--output', str(output / 'mobs.json')]
     if name == 'emotes':
         return ['llb.catalogue.emotes', '--source', str(data / 'emotes-raw.json'),
                 '--output', str(output / 'emotes.json')]
     if name == 'dungeons':
         return ['llb.catalogue.dungeons', '--source', str(data / 'dungeons-raw.json'),
+                '--traits', str(output / 'traits.json'),
                 '--output', str(output / 'dungeons.json')]
     if name == 'housing':
         return ['llb.catalogue.housing', '--source', str(data / 'housing-raw.json'),
                 '--enums', str(data / 'enums/enum-names.json'),
+                '--traits', str(output / 'traits.json'),
                 '--output', str(output / 'housing.json')]
     if name == 'cosmetic-pets':
         return ['llb.catalogue.cosmetic_pets',

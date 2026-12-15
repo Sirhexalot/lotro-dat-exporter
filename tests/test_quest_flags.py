@@ -11,6 +11,25 @@ class QuestFlagTest(unittest.TestCase):
         self.assertEqual(quest_flags({'Quest_IsShareable': 1, 'Quest_IsRaidQuest': 1}),
                          {'shareable': True, 'raid': True})
 
+    def test_further_client_quest_flags_are_kept(self):
+        flags = quest_flags({'Quest_IsShareable': 1,
+                             'Quest_ContainsInstanceQuest': 1,
+                             'Quest_CanBestowInsideInstance': 1,
+                             'Quest_ShowRaidInJournal': 1,
+                             'Quest_AutoShare': 1,
+                             'Quest_PayToRepeatNow_Cost': 150})
+        self.assertEqual(flags['contains_instance_quest'], True)
+        self.assertEqual(flags['can_bestow_inside_instance'], True)
+        self.assertEqual(flags['show_raid_in_journal'], True)
+        self.assertEqual(flags['auto_share'], True)
+        self.assertEqual(flags['pay_to_repeat_cost'], 150)
+        json_entry = entry_to_json({'id': '00000001', 'name': 'Example', 'l': 1,
+                                    'p': [], **flags}, 'quests')
+        self.assertIs(json_entry['contains_instance_quest'], True)
+        self.assertEqual(json_entry['pay_to_repeat_cost'], 150)
+        self.assertNotIn('contains_instance_quest',
+                         entry_to_lua(json_entry, 'quests'))
+
     def test_quest_flags_are_json_only_and_false_when_not_shareable(self):
         base = {'id': '00000001', 'name': 'Example', 'l': 1, 'p': []}
         shareable = entry_to_json({**base, 'shareable': True}, 'quests')

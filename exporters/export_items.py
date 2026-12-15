@@ -270,6 +270,18 @@ def compact(row, meta, sets_by_item, progressions, stats, labels, languages):
         'x': 1 if scalable else 0,
         'm': mods,
     }
+    value = props.get('Item_Value')
+    if isinstance(value, int):
+        record['val'] = value
+    for field, key in (('Icon_Layer_BackgroundDID', 'icb'),
+                       ('Icon_Layer_ShadowDID', 'ics'),
+                       ('Icon_Layer_UnderlayDID', 'icu')):
+        layer = props.get(field)
+        if isinstance(layer, int) and layer:
+            record[key] = layer
+    item_class = props.get('Item_Class')
+    if isinstance(item_class, int) and item_class:
+        record['iclass'] = item_class
     if description:
         record['d'] = description
     if set_id:

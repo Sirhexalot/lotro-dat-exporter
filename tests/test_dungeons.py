@@ -7,6 +7,7 @@ from llb.catalogue import dungeons
 
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 RAW = DATA / 'dungeons-raw.json'
+TRAITS = DATA / 'traits.json'
 
 
 class DungeonTest(unittest.TestCase):
@@ -14,7 +15,7 @@ class DungeonTest(unittest.TestCase):
     def setUpClass(cls):
         if not RAW.is_file():
             raise unittest.SkipTest('dungeons-raw.json not exported')
-        cls.payload = dungeons.build(RAW)
+        cls.payload = dungeons.build(RAW, TRAITS)
 
     def test_every_client_dungeon_is_named(self):
         self.assertEqual(self.payload['count'], 1325)
@@ -32,7 +33,14 @@ class DungeonTest(unittest.TestCase):
         counts = self.payload['counts']
         self.assertEqual(counts['with_level'], 1325)
         self.assertEqual(counts['with_map_data'], 1325)
+        self.assertEqual(counts['with_requires'], 117)
         self.assertGreater(counts['with_parent'], 0)
+
+    def test_required_trait_is_resolved(self):
+        entry = self.payload['dungeons']['7001297F']
+        self.assertEqual(entry['requires']['id'], 1879141627)
+        self.assertEqual(entry['requires']['name']['en'], 'Seeker of Deep Places')
+        self.assertEqual(entry['requires']['name']['de'], 'Erkunder der Tiefen')
 
 
 if __name__ == '__main__':

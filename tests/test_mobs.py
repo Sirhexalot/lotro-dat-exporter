@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from llb.catalogue import mobs as mobs_module
+from llb.catalogue import factions as factions_module
 
 HERE = Path(__file__).resolve().parents[1]
 CLIENT = Path('/Users/adrian/Applications/Games/Der Herr der Ringe Online')
@@ -87,7 +88,10 @@ class MobsTest(unittest.TestCase):
                             '--client', str(CLIENT), '--inventory', str(INVENTORY),
                             '--output', str(raw)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            mobs_module.build(raw, DATA / 'loot-tables.json', work / 'mobs.json')
+            factions_module.build(DATA / 'factions-raw.json', work / 'factions.json')
+            mobs_module.build(raw, DATA / 'loot-tables.json', work / 'mobs.json',
+                              enums_path=DATA / 'enums/enum-names.json',
+                              factions_path=work / 'factions.json')
             payload = json.loads((work / 'mobs.json').read_text(encoding='utf-8'))
         cls.mobs = {str(entry['id']): entry for entry in payload['mobs'].values()}
         cls.xml = {mob.get('id'): mob.attrib
@@ -124,6 +128,21 @@ class MobsTest(unittest.TestCase):
         self.assertEqual(golodir['species'], 23)
         self.assertEqual(golodir['sub_species'], 132)
         self.assertEqual(golodir['division'], 11)
+        self.assertEqual(golodir['genus_labels'][0]['name']['en'], 'Man')
+        self.assertEqual(golodir['species_label']['name']['en'], 'Man')
+        self.assertEqual(golodir['class_label']['name']['en'], 'Melee')
+        self.assertEqual(golodir['alignment_label']['name']['en'], 'Good')
+        self.assertEqual(golodir['gender'], 'male')
+        self.assertIs(golodir['trophies'], False)
+
+    def test_labels_gender_and_faction(self):
+        female = next(entry for entry in self.mobs.values()
+                      if entry.get('name', {}).get('en') == 'Achas')
+        self.assertEqual(female['gender'], 'female')
+        self.assertTrue(female['trophies'])
+        with_faction = [entry for entry in self.mobs.values() if entry.get('faction')]
+        self.assertTrue(with_faction)
+        self.assertTrue(all(entry['faction']['name']['en'] for entry in with_faction))
 
 
 if __name__ == '__main__':

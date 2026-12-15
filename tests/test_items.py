@@ -34,6 +34,18 @@ class ItemCatalogueTest(unittest.TestCase):
         self.assertEqual(variants['kind'], 'item-variants')
         self.assertEqual(variants['language'], 'de')
 
+    def test_extra_client_fields_round_trip(self):
+        record = {'n': {'en': 'Example'}, 'ic': 1, 'val': 200,
+                  'icb': 109, 'ics': 3, 'icu': 4, 'iclass': 82}
+        readable = items.item_to_catalogue(record, {82: {'en': 'Home: Music'}})
+        self.assertEqual(readable['value'], 200)
+        self.assertEqual(readable['icon_background'], 109)
+        self.assertEqual(readable['icon_shadow'], 3)
+        self.assertEqual(readable['icon_underlay'], 4)
+        self.assertEqual(readable['item_class'], 82)
+        self.assertEqual(readable['item_class_label']['en'], 'Home: Music')
+        self.assertEqual(items.item_to_source(readable), record)
+
     def test_every_field_round_trips(self):
         for ident, record in self.raw.items():
             self.assertEqual(items.item_to_source(items.item_to_catalogue(record)), record,

@@ -50,6 +50,10 @@ class NeutralItemExportTest(unittest.TestCase):
         self.assertEqual(payload['manifest']['item_ids'], len(payload['items']))
         self.assertIn('item_meta', payload['manifest'])
         self.assertNotIn('lore', payload['manifest'])
+        sample = next(iter(payload['items'].values()))
+        self.assertIn('val', sample)
+        self.assertIn('iclass', sample)
+        self.assertIn('icb', sample)
 
 
 if __name__ == '__main__':

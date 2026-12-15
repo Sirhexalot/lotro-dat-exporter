@@ -159,6 +159,15 @@ def build(export, positions_path, maps_path, output):
         if not name['de'] and not name['en']:
             continue
         page = {'name': name, 'targets': sorted(set(targets.get(ident, [])))}
+        placed = []
+        for point in every.get(ident, []):
+            row = {key: point.get(key) for key in
+                   ('layer', 'region', 'instance', 'cell', 'block_x', 'block_y',
+                    'longitude', 'latitude') if point.get(key) is not None}
+            if row:
+                placed.append(row)
+        if placed:
+            page['placements'] = placed
         spot = world.get(ident)
         karte = None
         if spot:
@@ -201,7 +210,11 @@ def build(export, positions_path, maps_path, output):
                'landmarks': pages,
                'counts': {'without_place': without_place,
                           'with_target': sum(1 for page in pages.values() if page['targets']),
-                          'with_map': sum(1 for page in pages.values() if page.get('map'))}}
+                          'with_map': sum(1 for page in pages.values() if page.get('map')),
+                          'with_placements': sum(1 for page in pages.values()
+                                                 if page.get('placements')),
+                          'placements': sum(len(page.get('placements') or [])
+                                            for page in pages.values())}}
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     path = output / 'landmarks.json'

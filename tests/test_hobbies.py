@@ -41,6 +41,9 @@ class HobbyBuildTest(unittest.TestCase):
         for entry in self.payload['hobbies'].values():
             self.assertTrue(entry['name'].get('de'))
             self.assertEqual(len(entry.get('titles') or []), 5)
+            for title in entry['titles']:
+                self.assertTrue(title['name'].get('en'), title)
+                self.assertTrue(title['name'].get('de'), title)
             self.assertGreater(entry['region_count'], 0)
 
     def test_every_item_carries_at_least_one_region(self):

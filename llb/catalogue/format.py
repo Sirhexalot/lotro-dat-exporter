@@ -132,8 +132,10 @@ def entry_to_json(core, kind, hidden_reason=None):
            'path': path_to_json(core['p'])}
     if kind == 'quests':
         out['shareable'] = bool(core.get('shareable'))
-        if core.get('raid'):
-            out['raid'] = True
+        for key in ('raid', 'contains_instance_quest', 'can_bestow_inside_instance',
+                    'show_raid_in_journal', 'auto_share', 'pay_to_repeat_cost'):
+            if core.get(key) is not None:
+                out[key] = core[key]
     structure_keys = DEED_STRUCTURE if kind == 'deeds' else QUEST_STRUCTURE
     for key in structure_keys:
         if key in core:
@@ -598,9 +600,19 @@ def entry_to_lua(entry, kind):
     return record
 
 
+TARGET_POINT_KEYS = ('map_id', 'moormap', 'latitude', 'longitude', 'step')
+
+
+def target_to_lua(point):
+    """Target points keep the Lua shape they always had; the added
+    objective/condition/location fields live in the JSON detail only."""
+    return point_to_lua({key: value for key, value in point.items()
+                         if key in TARGET_POINT_KEYS})
+
+
 def detail_to_lua(detail):
     out = {'d': detail.get('description', ''), 's': steps_to_lua(detail.get('steps') or []),
-           't': [point_to_lua(point) for point in detail.get('targets') or []]}
+           't': [target_to_lua(point) for point in detail.get('targets') or []]}
     if 'rewards' in detail:
         out['rw'] = rewards_to_lua(detail['rewards'])
     return out
@@ -618,7 +630,7 @@ def deed_detail_to_record(record, detail):
         merged['mp'] = record['mp']
     merged['d'] = detail.get('description', '')
     merged['s'] = steps_to_lua(detail.get('steps') or [])
-    merged['t'] = [point_to_lua(point) for point in detail.get('targets') or []]
+    merged['t'] = [target_to_lua(point) for point in detail.get('targets') or []]
     if 'rewards' in detail:
         merged['rw'] = rewards_to_lua(detail['rewards'])
     if 'hunting_hints' in detail:

@@ -1,7 +1,8 @@
 """Stage 2 for emotes: command, description, source and flags.
 
 The raw export holds all 276 class-1049 records. This stage keeps what a page
-can show: the command, the description, where it comes from, whether it must be
+can show: the command, the description, the four chat messages (first/third
+person, with and without a target), where it comes from, whether it must be
 granted, whether it works mounted and its icon. No store or hidden flag is
 derived: those properties are not on the emote record.
 
@@ -31,6 +32,20 @@ def localized(value):
     for language in LANGUAGES:
         text = clean_name(texts.get(language) or default or '', language)
         result[language] = text or None
+    return result if any(result.values()) else None
+
+
+def message_localized(value):
+    """Chat message per language; runtime placeholders stay in the template."""
+    if not isinstance(value, dict):
+        return None
+    texts = value.get('texts') if isinstance(value.get('texts'), dict) else {}
+    default = value.get('value')
+    result = {}
+    for language in LANGUAGES:
+        text = str(texts.get(language) or default or '')
+        text = text.replace('\\q', '"').replace('\\n', ' ')
+        result[language] = ' '.join(text.split()) or None
     return result if any(result.values()) else None
 
 
@@ -66,6 +81,13 @@ def build(source):
             entry['must_be_granted'] = True
         if properties.get('Emote_AllowedWhileMounted') == 1:
             entry['mounted'] = True
+        for field, key in (('Emote_Message_FirstPerson', 'first_person'),
+                           ('Emote_Message_ThirdPerson', 'third_person'),
+                           ('Emote_Message_FirstPersonWithTarget', 'first_person_target'),
+                           ('Emote_Message_ThirdPersonWithTarget', 'third_person_target')):
+            message = message_localized(properties.get(field))
+            if message:
+                entry[key] = message
         icon = properties.get('Emote_IconImage')
         if isinstance(icon, int) and icon:
             entry['icon'] = icon
@@ -79,7 +101,9 @@ def build(source):
                                       if entry.get('must_be_granted')),
                        'mounted': sum(1 for entry in entries.values() if entry.get('mounted')),
                        'with_source_text': sum(1 for entry in entries.values()
-                                               if entry.get('source_text'))}}
+                                               if entry.get('source_text')),
+                       'with_messages': sum(1 for entry in entries.values()
+                                            if entry.get('first_person'))}}
 
 
 def main():
