@@ -69,6 +69,8 @@ def eingaben(data=None, export=None):
     pfade['barters'] = data / 'barter-raw.json'
     # One raw mission export, like the barter file; rewritten per client patch.
     pfade['missions'] = data / 'missions-raw.json'
+    pfade['hobbies'] = data / 'hobbies-raw.json'
+    pfade['encounters'] = data / 'encounters-raw.json'
     return pfade
 
 
@@ -96,9 +98,10 @@ def catalogue_args(pfade):
 STAGES = (
     'factions', 'mobs', 'catalogue', 'effects', 'skills', 'traits', 'classes', 'titles', 'virtues',
     'items', 'item-stats', 'recipes', 'races', 'professions', 'travel', 'stats', 'item-sets', 'vendors',
-    'containers', 'instances', 'missions', 'landmarks', 'warbands',
+    'containers', 'instances', 'missions', 'encounters', 'landmarks', 'warbands',
     'disenchantments', 'relics',
-    'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'allegiances', 'reputation-modifiers',
+    'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'birds',
+    'allegiances', 'reputation-modifiers',
     'emotes', 'dungeons', 'housing', 'milestones', 'npcs',
 )
 
@@ -173,6 +176,11 @@ def stage_args(name, output, pfade):
                 '--items', str(output / 'items.json'),
                 '--factions', str(output / 'factions.json'),
                 '--output', str(output / 'missions.json')]
+    if name == 'encounters':
+        return ['llb.catalogue.encounters',
+                '--source', str(pfade['encounters']),
+                '--catalogue', str(output / 'catalogue.json'),
+                '--output', str(output / 'encounters.json')]
     if name == 'warbands':
         return ['llb.catalogue.warbands',
                 '--export', str(pfade['export']),
@@ -259,6 +267,14 @@ def stage_args(name, output, pfade):
                 '--items', str(output / 'items.json'),
                 '--catalogue', str(output / 'catalogue.json'),
                 '--output', str(output / 'hobbies.json')]
+    if name == 'birds':
+        return ['llb.catalogue.birds',
+                '--source', str(pfade['hobbies']),
+                '--items', str(output / 'items.json'),
+                '--hobbies', str(output / 'hobbies.json'),
+                '--catalogue', str(output / 'catalogue.json'),
+                '--enums', str(data / 'enums/enum-names.json'),
+                '--output', str(output / 'birds.json')]
     if name == 'milestones':
         return ['llb.catalogue.milestones', '--source', str(data / 'milestones-raw.json'),
                 '--positions', str(pfade['positions'] / 'positions.jsonl'),

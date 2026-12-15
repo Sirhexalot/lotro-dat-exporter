@@ -45,6 +45,8 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **Containers:** `containers.json`, `container-edges.json`
 - **Instances:** `instances.json`, `instance-edges.json`
 - **Missions:** `missions.json` (class-2651 mission templates with level band, area and linked quest)
+- **Encounter templates:** `encounters.json` (all 1,579 class-2651/1368 templates with kind, WorldJoin labels, quest references, duration, delving and hidden flags)
+- **Birds:** `birds.json` (the 470 hobby birds with localized bird fields, Elvish name/gloss, quality, icons, hobby and area links)
 - **Warbands:** `warbands.json` (one row per warband leader, grouped from its quest)
 - **Relics:** `relics.json` (706 class-2219 relics with tier, item level, type, slots, stats, effects, sealed items and source tables)
 - **Landmarks:** `landmarks.json` (name, targets, map pin, all placements)
@@ -113,8 +115,13 @@ Test and developer entries stay in the data:
 | `filtered` | `overrides.json` → `hidden_ids`, or category `Test` / `Level Up` |
 | `placeholder` | title contains `DNT` or `HIDING CONTENT` |
 | `zone` | zone in `HIDDEN_ZONES` or area name in `HIDDEN_AREA_WORDS` |
+| `test` | mission/encounter template name or description carries a test marker (`DNT`, `TBD`, `TEST`, `Test`, `PVMP_TEST`, `Quest Test`) |
+| `prototype` | encounter template name carries `Prototype` |
 
 Writers drop these entries. Counts in the manifest cover visible entries only.
+`missions.json` and `encounters.json` also inherit the hidden reason of their
+linked quest from `catalogue.json`; that reason wins over the template's own
+test marker.
 
 ## Enum labels
 
@@ -196,6 +203,64 @@ faction, quests, classes), `repeatable`/`max_times`, `daily_reset` and the
 resolved monster `loot` rows. Mission records carry no giver, duration or
 completion reward; those keys are absent, not empty placeholders. The class
 split and the field sources are documented in [`sources.md`](sources.md).
+
+## Encounter templates
+
+Build the complete encounter template entity from the raw client export:
+
+```sh
+python3 -m llb.catalogue.encounters \
+  --source ../lotro-data/encounters-raw.json \
+  --catalogue ~/.cache/llb-catalogue/catalogue.json \
+  --output ~/.cache/llb-catalogue/encounters.json
+```
+
+`encounters.json` holds all 1,579 client records of classes 2651 and 1368,
+keyed by client id. It does not replace `instances.json` (the 167 finder
+entries selected by `WorldJoinControl`) or `missions.json` (the 415 class-2651
+mission records); both are contained unchanged. Each record carries `id`,
+`class_index`, `kind` (`mission` 415, `finder_instance` 173, `prototype` 1,
+`private_instance` 990), localized `name` and `description`, and every client
+field present: `encounter_type`; `type`/`type_label` and
+`cluster_id`/`cluster` from the WorldJoin enum tables; `group_sizes`,
+`max_players`, `levels` (`[min, max]`) and `difficulty_tiers`; linked quest ids
+`quest`, `quests`, `featured_instance` (`cap_quest`/`non_cap_quest`),
+`associated_quests`, `random_bestowal_quests` (`count`/`quests`) and
+`epic_quest` (`quest`/`objective`); `duration_minutes` (positive only);
+`delving_eligible`; `content_layer`, `milestone`, `public_instance`; and
+`hidden`/`hidden_reason` for test, prototype and hidden-quest templates. A field
+the client omits is absent. The exact counts, label sources and hidden rules
+are in [`sources.md`](sources.md).
+
+## Birds
+
+Build the bird entity from the raw hobby export:
+
+```sh
+python3 -m llb.catalogue.birds \
+  --source ../lotro-data/hobbies-raw.json \
+  --items ~/.cache/llb-catalogue/items.json \
+  --hobbies ~/.cache/llb-catalogue/hobbies.json \
+  --catalogue ~/.cache/llb-catalogue/catalogue.json \
+  --enums ../lotro-data/enums/enum-names.json \
+  --output ~/.cache/llb-catalogue/birds.json
+```
+
+`birds.json` holds the 470 birds keyed by their class-796 client id (the same
+key as `items.json`): `id`, `item_id`, cleaned localized `name`, the raw
+localized `description` block with real line breaks, parsed localized `class`,
+`subclass`, `type`, `found_in` and `habitats` (the client's Description labels,
+including the German and French spelling variants), `elvish_name` and
+`elvish_gloss` split per language, `quality` (`code`, item key such as
+`COMMON`, and localized `ItemQuality` enum `label`), numeric `bird_type` and
+`bird_call`, `icon`, `icon_large`, `icon_background`, relation fields `hobby`
+(`birding`) and `hobby_id` (`7006B1F4`), and `areas` from the hobby profiles
+(`area_id`, localized `names`, `min_proficiency`, `max_proficiency`, `weight`,
+`catalogue_area` and the matching `area_key` in `area_tree`). All 470 ids
+exist in `items.json`; all 470 have a three-language name, an Elvish name, a
+bird type/call, quality, icons, a hobby and at least one area (576 area links,
+all matched to a catalogue area key). The parsing rules and label sources are
+in [`sources.md`](sources.md).
 
 ## Warbands
 

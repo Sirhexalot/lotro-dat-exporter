@@ -118,6 +118,9 @@ no exporter of its own.
 | `exporters/export_loot.py` | `loot-tables.json` (via `catalogue/loot.py`) | the ten loot record classes |
 | `exporters/export_containers.py` | `containers.json` (via `catalogue/containers.py`) | containers, chests and their effects |
 | `exporters/export_instance_loots.py` | `instance-loots.json` (via `catalogue/instance_loots.py`) | the instance lookup tables |
+| `exporters/export_missions.py` | `missions-raw.json` | class-2651 mission templates |
+| `exporters/export_encounters.py` | `encounters-raw.json` | all class-2651/1368 encounter templates with WorldJoin labels |
+| `exporters/export_hobbies.py` | `hobbies-raw.json` | hobby records, profiles, territories, titles and items (including the 470 bird items) |
 | `exporters/export_travels.py` | `travel.json` (via `catalogue/travel.py`) | travel nodes, routes and travel NPCs |
 | `exporters/export_stats.py` | `stats.json` (via `catalogue/stats.py`) | property metadata behind the stat labels |
 | `exporters/export_progressions.py` | `progressions.json` | the client's curves |

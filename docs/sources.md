@@ -231,11 +231,74 @@ the find areas.
 
 Limits: the weight is the profile's draw weight, never a probability, and the
 window is the proficiency range the game states. `Hobby_Birding_BirdType` is a
-per-bird numeric type (470 distinct codes on the 09.12.2026 client); the
-Client's class/subclass/type names (Water / Waterfowl / Goose) come from an
-enum table this reader does not resolve yet, so the code stays a documented
-number instead of an invented label. Detailed catch chances per proficiency
-step are not part of the export.
+per-bird numeric type (470 distinct codes on the 09.12.2026 client) and
+`Hobby_Birding_BirdCall` a numeric call code (65 distinct codes); the client
+gives no text table for either code in this export, so both stay numbers and
+their text labels (class, subclass, type) come from the bird `Description`
+block in `birds.json` (see below). Detailed catch chances per proficiency step
+are not part of the export.
+
+## Birds (`hobbies-raw.json`, `birds.json`)
+
+`llb.catalogue.birds` selects the birds from the raw hobby export without any
+external list: a bird is a class-796 item record with a positive
+`Hobby_Birding_BirdType`. That selects the 470 records whose English
+`Description` is the five-line bird block; the 110 fishing catches carry 0 or
+no bird type and stay out (the 4 tools/guides have no profile either).
+All 470 have names in DE/EN/FR (`Name`, cleaned of the client's `[e]`/`[fn]`/
+`[mn]` tags with `llb.catalogue.names.clean_name`), all have an
+`Hobby_Birding_ElvishName`, a bird type, a bird call and an `Item_Quality`.
+
+The `Description` block is localized client text and is parsed per language;
+no enum or invented label is used:
+
+| Field | English label | German labels | French labels |
+|---|---|---|---|
+| `class` | `Class:` | `Klasse:` | `Classe :` (NBSP before colon) |
+| `subclass` | `Subclass:` | `Unterklasse:` | `Sous-classe :` |
+| `type` | `Type:` | `Gattung:`, `Familie:`, `Type:` | `Type :` |
+| `found_in` | `Found in:` | `Fundort:`, `Fundorte:` | `Emplacement :` |
+| `habitats` | `Habitats:` | `Lebensraum:`, `Lebensräume:` | `Habitat:`, `Habitats :` |
+
+All five English fields are present on all 470 records. German uses `Familie`
+and `Type` on some records and the plural label variants `Fundorte`/
+`Lebensraum`; French has one empty `Sous-classe` value, which stays absent
+rather than filled. The original localized block is kept as `description` with
+real line breaks beside the parsed fields. `Hobby_Birding_ElvishName` is split
+at its line break into `elvish_name` and `elvish_gloss` (the parenthesized
+translation removed); the Elvish line differs between the language texts on 77
+of 470 records (`Sommor luillaeg` DE/EN vs `Sommor luinnim` FR on `7006B443`),
+so it is kept per language.
+
+Quality resolves through the client's `ItemQuality` enum
+(`enums/enum-names.json`, table 587202663): `quality` carries the code, the
+item-export key (`COMMON`, `UNCOMMON`, `RARE`, `INCOMPARABLE`; no bird has
+`LEGENDARY`) and the localized enum label. The 470 birds split 107 COMMON, 231
+UNCOMMON, 99 RARE and 33 INCOMPARABLE. Icons come from the record itself:
+`icon` is `Hobby_Reward_Icon` (identical to `Icon_Layer_ImageDID` on all 470),
+`icon_large` is `Hobby_Reward_Icon_Large` and `icon_background` is
+`Icon_Layer_BackgroundDID` (all 470 carry the same background 1090531524).
+
+Relations are evidenced, not guessed:
+
+* The bird `id`/`item_id` is the class-796 item id; all 470 ids exist in
+  `items.json`. The item carries the same id, name and description.
+* `hobby`/`hobby_id` come from the hobby find profiles: all 470 birds appear in
+  the `birding` profile (`7006B1F4`), and no other hobby.
+* `areas` come from the bird's rows in `hobbies.json` `item_sources`: 576 area
+  links (1–4 per bird) with the profile's proficiency window (`min_proficiency`,
+  `max_proficiency`) and selection weight (`weight`). Each row keeps the area
+  record id and localized `names`; when the three names equal a catalogue area,
+  `catalogue_area` and the `area_tree` key (`area_key`) are attached. All 576
+  rows resolve to a catalogue area key (for example `zone:Bree-land` and
+  `zone:The Lone-lands` for the Jackdaw `7006B434`).
+
+Nothing comes from Red Book. Deliberately not invented: a bird call sound name
+or playback table (the client record only holds the numeric id), a catch
+probability (the profile carries a draw weight, not a chance), or a species
+mapping for the Description `type` beyond the client's own localized wording.
+
+## Icons (`item-icons/`)
 
 ## Icons (`item-icons/`)
 
@@ -918,6 +981,85 @@ and description, `quest`, the linked quest's `path` keys, the resolved `area`
 resolved `loot` rows. 303 of 415 missions resolve a landscape; the other 112
 carry the client's synthetic `@missions`/`@themeOther` grouping and get no
 `area`. A missing field is absent, never 0 or "unknown".
+
+## Encounter templates (`encounters-raw.json`, `encounters.json`)
+
+`exporters/export_encounters.py` reads every client record of classes 2651 and
+1368 (`PrivateEncounterTemplate`) from the same inventory as the mission
+export: 1,579 records in total (586 class 2651, 993 class 1368). The raw file
+keeps each record whole, keyed by client id, with its `class_index` and all
+properties. It also stores the two WorldJoin enum tables the export resolves
+from the client exactly like `export_instance_finder.py`: 587203408
+(`WJEncounterCategory`, 38 codes) and 587203337 (`WJEncounterType`, 4 codes),
+rendered in DE/EN/FR. No third-party list or Red Book entry is used.
+
+`llb.catalogue.encounters` writes `encounters.json` with all 1,579 templates
+keyed by client id and classifies them by the client's own fields:
+
+| `kind` | Rule | Count |
+|---|---|---|
+| `mission` | class 2651 and `PrivateEncounterTemplate_EncounterType == 1` | 415 |
+| `finder_instance` | `WorldJoin_EncounterCategory` or `WorldJoin_EncounterType` present (170 class 2651 + 3 class 1368) | 173 |
+| `prototype` | class 2651 without either field (`Skirmish: Prototype`, `70019448`) | 1 |
+| `private_instance` | class 1368 without WorldJoin fields | 990 |
+
+The split is deliberately wider than either existing entity:
+`missions.json` is exactly the 415 `mission` records (same ids, 414 linked
+quests); `instances.json` is the 167 entries selected by `WorldJoinControl`
+(166 from class 2651 and `Muckle: Moria` `7002C452` from class 1368), all
+contained in this file, while 6 further finder-field templates are not in the
+finder control (including the category-0 `Helm's Deep Prototype - Render`).
+The remaining class-1368 private instance templates back the quest instances
+("Instance: …", "Private Instance: …", "Public Instance: …") and are not in
+`instances.json`. Neither existing file is changed by this entity.
+
+Fields read from the template records (a missing property writes nothing):
+
+* `name` and `description` in DE/EN/FR (`..._Name`, `..._Description`, cleaned
+  with `clean_name`; markup markers become the language's quotes). All 1,579
+  have a three-language name; 1,575 have a description (four class-1368
+  records carry `null` texts and have no `description` key).
+* `encounter_type` (`..._EncounterType`: 1 on the 415 missions).
+* `type`/`type_label` (`WorldJoin_EncounterType` via `WJEncounterType`: 172
+  records, codes 3 Skirmish, 4 Classic and 6 Team) and
+  `cluster_id`/`cluster` (`WorldJoin_EncounterCategory` via
+  `WJEncounterCategory`: 169 records; code 0 is a real code and keeps the
+  client's `Undef` label, e.g. on `700355EA`).
+* `group_sizes` (`Skirmish_Template_GroupSizeArray`, 589 records),
+  `max_players` (`PrivateEncounterTemplate_MaxPlayers`, 1,539), `levels`
+  (`Skirmish_Template_MinLevelScale`/`_MaxLevelScale`, 587) and
+  `difficulty_tiers` (`Skirmish_Template_DifficultyTierArray`, 589).
+* Linked quests as 8-digit hex ids: `quest` (`..._InstanceQuest`, 1,277),
+  `quests` (`..._QuestToBestow_Array`, 205), `featured_instance`
+  (`..._FeaturedInstance_Cap_Quest` / `..._NonCap_Quest`, 46 pairs),
+  `associated_quests` (`..._AssociatedQuest_List`, 1), `random_bestowal_quests`
+  (`..._RandomBestowalQuests_Array`, 19 records with groups of quest ids and
+  the client's `NumQuestsToBestow` count) and `epic_quest` (`..._EpicQuestInfo`,
+  5 records with quest and objective index).
+* `duration_minutes` (`..._LengthDefault`, positive values only: 148 records;
+  the 21 records with `-1` stay absent), `delving_eligible`
+  (`Quest_IsDelvingEligible`, 414 mission records: 231 true, 183 false),
+  `content_layer` (all 1,579), `milestone` (`..._InstanceMilestone`, 765) and
+  `public_instance` (`..._PublicInstance == 1`, 72).
+* `hidden`/`hidden_reason`: a template is hidden when its linked
+  `..._InstanceQuest` is a hidden row in the build's `catalogue.json` (the
+  catalogue's reason wins, exactly as in `missions.json`), otherwise when its
+  localized name carries a test marker (`DNT`, `TBD`, `TEST`, `Test`,
+  `PVMP_TEST`, `Quest Test`) or `Prototype`, or its description carries
+  `DNT`/`TBD`. Test markers give `reason = test`; names with `Prototype` give
+  `prototype`. On the 09.12.2026 client that marks 11 templates (3 `filtered`,
+  1 `placeholder`, 1 `prototype`, 6 `test`), including the two DNT TEST
+  MISSION records, `Instance: Mission Quest Test`, `PVMP_TEST: Arena`,
+  `Private Instance: Test`, `Instance: DNT`, `Instance: Flight of the TBD`,
+  `Instance: Khâshap's Assembly` (description DNT) and the two prototype
+  templates. `missions.json` keeps its own 3 hidden missions; the encounter
+  flags are a superset per template, not a change to missions.
+
+Internal runtime data (teleportation scene and position, contained landblocks,
+VO ids, permission blobs, award tables, event control DIDs, sky overrides and
+similar client plumbing) stays in the raw file and is not copied into the
+neutral entity. No duration, delving flag, quest link or label is filled with a
+placeholder when the client omits it.
 
 ## Effects (`effects.json`)
 

@@ -20,6 +20,8 @@ def pfade(**ersatz) -> dict:
             'vendor_items': Path('/daten/vendor-items-2026-01-02'),
             'barters': Path('/daten/barter-raw.json'),
             'missions': Path('/daten/missions-raw.json'),
+            'hobbies': Path('/daten/hobbies-raw.json'),
+            'encounters': Path('/daten/encounters-raw.json'),
             'travel_raw': Path('/daten/travel-raw.json'),
             'inventory': Path('/daten/full-dat-2026-01-02/inventory.tsv')}
     base.update(ersatz)
@@ -33,7 +35,9 @@ class StageOrderTest(unittest.TestCase):
         for before, after in (('effects', 'skills'), ('skills', 'traits'),
                               ('skills', 'classes'), ('items', 'vendors'),
                               ('items', 'containers'), ('classes', 'containers'),
-                              ('factions', 'travel'), ('mobs', 'catalogue')):
+                              ('factions', 'travel'), ('mobs', 'catalogue'),
+                              ('items', 'birds'), ('hobbies', 'birds'),
+                              ('catalogue', 'birds'), ('catalogue', 'encounters')):
             self.assertLess(stages.index(before), stages.index(after),
                             '%s must run before %s' % (before, after))
 
@@ -90,7 +94,7 @@ class StageOrderTest(unittest.TestCase):
         output = Path('/tmp/x')
         for name in ('effects', 'skills', 'traits', 'classes', 'titles', 'factions',
                      'stats', 'mobs', 'disenchantments', 'item-sets', 'milestones',
-                     'npcs'):
+                     'npcs', 'birds', 'encounters'):
             args = build.stage_args(name, output, pfade())
             self.assertIn('--output' if name not in ('traits',) else '--traits', args)
             target = args[args.index('--traits' if name == 'traits' else '--output') + 1]
@@ -145,6 +149,17 @@ class InputTest(unittest.TestCase):
         self.assertIn('/daten/missions-raw.json', mission_args)
         self.assertIn('/daten/full-dat-2026-01-02', mission_args)
         self.assertIn('/out/missions.json', mission_args)
+        bird_args = ' '.join(build.stage_args('birds', Path('/out'), p))
+        self.assertIn('/daten/hobbies-raw.json', bird_args)
+        self.assertIn('/out/items.json', bird_args)
+        self.assertIn('/out/hobbies.json', bird_args)
+        self.assertIn('/out/catalogue.json', bird_args)
+        self.assertIn('/daten/enums/enum-names.json', bird_args)
+        self.assertIn('/out/birds.json', bird_args)
+        encounter_args = ' '.join(build.stage_args('encounters', Path('/out'), p))
+        self.assertIn('/daten/encounters-raw.json', encounter_args)
+        self.assertIn('/out/catalogue.json', encounter_args)
+        self.assertIn('/out/encounters.json', encounter_args)
 
 
 class CheckTest(unittest.TestCase):

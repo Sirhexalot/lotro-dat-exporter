@@ -48,6 +48,8 @@ GROUPS = {
     'baubles': ['baubles.json'],
     'collections': ['collections.json'],
     'relics': ['relics.json'],
+    'birds': ['birds.json'],
+    'encounters': ['encounters.json'],
 }
 
 

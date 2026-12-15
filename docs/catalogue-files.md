@@ -23,10 +23,11 @@ input, `--export` names the quest/deed export. `barter-raw.json`,
 `allegiances-raw.json`, `reputation-modifiers-raw.json` and
 `cosmetic-pets-raw.json`, `emotes-raw.json`, `dungeons-raw.json` and
 `housing-raw.json` sit at the top of the data root and are passed the same way;
-`missions-raw.json` from `exporters/export_missions.py` and `relics-raw.json`
-from `exporters/export_relics.py` do too.
+`missions-raw.json` from `exporters/export_missions.py`,
+`encounters-raw.json` from `exporters/export_encounters.py` and
+`relics-raw.json` from `exporters/export_relics.py` do too.
 
-A full run takes about 2.5 minutes and writes 45 files (~800 MB). The raw
+A full run takes about 2.5 minutes and writes 56 files (~915 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
 inputs, not part of the set, as are the DAT-derived tables `enums/enum-names.json`,
 `map-definitions.json` and `geo-areas.json` that `exporters/` build once per
@@ -52,6 +53,8 @@ client update.
 | `instances.json` | instances | `llb.catalogue.instances` | instance browser |
 | `instance-edges.json` | edges | `llb.catalogue.instances` | ERD, data repo |
 | `missions.json` | missions | `llb.catalogue.missions` | mission pages (planned) |
+| `encounters.json` | encounter templates | `llb.catalogue.encounters` | encounter/instance pages (planned) |
+| `birds.json` | birds | `llb.catalogue.birds` | birding and item pages (planned) |
 | `warbands.json` | warbands | `llb.catalogue.warbands` | landscape warbands (planned) |
 | `landmarks.json` | landmarks | `llb.catalogue.landmarks` | map shards, landmark pages |
 | `milestones.json` | milestones | `llb.catalogue.milestones` | map app |
@@ -102,7 +105,8 @@ this run does not write them.
 
 - Stages run in dependency order (`effects` before `skills`, `skills` before
   `traits`, `items` before `vendors` and `containers`, `factions` before
-  `travel`).
+  `travel`, `items`/`hobbies`/`catalogue` before `birds`, `catalogue` before
+  `encounters`).
 - Every stage reads the file of this build, not a default elsewhere: the
   orchestrator passes explicit `--items`, `--classes`, `--factions` paths.
 - `manifest.json` names size, SHA-256, kind and count of every file, so a
