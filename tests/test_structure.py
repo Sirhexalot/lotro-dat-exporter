@@ -9,11 +9,11 @@ from pathlib import Path
 from llb.catalogue import structure
 
 CATALOGUE = (Path(os.environ.get('MQL_STRUCTURE_CATALOGUE',
-                                Path.home() / '.cache/llb-catalogue-2026-12-14-r2'))
+                                Path.home() / '.cache/llb-catalogue-2026-12-15'))
              / 'catalogue.json')
 
 DEED_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'type', 'class',
-                  'deed_filter', 'deed_tab', 'deed_group')
+                  'deed_filter', 'deed_tab', 'deed_group', 'min_level')
 QUEST_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'category_id',
                    'topic', 'class', 'origin', 'event', 'world_event_ids')
 
@@ -169,6 +169,17 @@ class CatalogueAnchorTest(unittest.TestCase):
                               if part['key'].startswith('zone:')), None)
             if path_zone:
                 self.assertEqual(row['zones'], [path_zone], row['id'])
+
+    def test_deed_min_level_comes_from_the_client_field(self):
+        self.assertEqual(len(self.deeds_all), 5536)
+        self.assertTrue(all(isinstance(row.get('min_level'), int)
+                            for row in self.deeds_all))
+        by_id = {row['id']: row for row in self.deeds_all}
+        self.assertEqual(by_id['700001DA']['min_level'], 39)
+        self.assertEqual(by_id['700624DE']['min_level'], 1)
+        self.assertEqual(by_id['70000E38']['min_level'], 10)
+        self.assertEqual(sum(1 for row in self.deeds_all
+                             if row['min_level'] != row['level']), 3217)
 
     def test_language_neutral_fields_are_sorted_and_identical(self):
         for family, fields in (('deeds', DEED_STRUCTURE), ('quests', QUEST_STRUCTURE)):

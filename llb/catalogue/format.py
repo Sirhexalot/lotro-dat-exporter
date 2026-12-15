@@ -37,15 +37,31 @@ ORDER_QUEST = ('id', 'name', 'level', 'path', 'monster_play', 'step_count',
                'daily_reset', 'time_limit', 'fellowship', 'instance',
                'lotro_points', 'reputation', 'previous_quests', 'giver',
                'requires_quests', 'requires_any', 'min_level',
-               'requires_other', 'session_play', 'mutually_exclusive')
+               'requires_other', 'session_play', 'mutually_exclusive',
+               'regions', 'zones', 'areas', 'category_id', 'topic', 'class',
+               'origin', 'event', 'world_event_ids')
 ORDER_DEED = ('id', 'name', 'level', 'path', 'replaced_by', 'monster_play',
               'scaling', 'next_quest', 'repeatable', 'daily_reset',
               'time_limit', 'fellowship', 'instance', 'lotro_points',
-              'reputation')
+              'reputation', 'regions', 'zones', 'areas', 'type', 'class',
+              'deed_filter', 'deed_tab', 'deed_group', 'min_level')
 DEED_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'type', 'class',
-                  'deed_filter', 'deed_tab', 'deed_group')
+                  'deed_filter', 'deed_tab', 'deed_group', 'min_level')
 QUEST_STRUCTURE = ('regions', 'zones', 'areas', 'place_sources', 'category_id',
                    'topic', 'class', 'origin', 'event', 'world_event_ids')
+
+# Compact Lua keys for the explicit structure fields. They are language-neutral
+# and deliberately separate from the existing record keys; an empty list is
+# omitted so the generated files stay small. `place_sources` stays JSON-only.
+STRUCTURE_LUA = {
+    'regions': 'rg', 'zones': 'zn', 'areas': 'ar',
+    'type': 'ty', 'class': 'cl', 'deed_filter': 'df',
+    'deed_tab': 'dt', 'deed_group': 'dg', 'topic': 'tp',
+    'origin': 'or', 'event': 'ev', 'category_id': 'ci',
+    'world_event_ids': 'wi',
+}
+# Deed min_level uses its own key; quests keep the existing `vl` key.
+DEED_MIN_LEVEL_LUA = 'ml'
 
 
 # ---------------------------------------------------------------- builder side
@@ -562,13 +578,23 @@ def entry_to_lua(entry, kind):
         elif key == 'requires_any' and 'requires_any' in entry:
             record['vo'] = list(entry['requires_any'])
         elif key == 'min_level' and 'min_level' in entry:
-            record['vl'] = entry['min_level']
+            if kind == 'deeds':
+                record[DEED_MIN_LEVEL_LUA] = entry['min_level']
+            else:
+                record['vl'] = entry['min_level']
         elif key == 'requires_other' and entry.get('requires_other'):
             record['vb'] = 1
         elif key == 'session_play' and entry.get('session_play'):
             record['x'] = 1
         elif key == 'mutually_exclusive' and 'mutually_exclusive' in entry:
             record['ex'] = list(entry['mutually_exclusive'])
+        elif key in STRUCTURE_LUA and key in entry:
+            value = entry[key]
+            if isinstance(value, list):
+                if value:
+                    record[STRUCTURE_LUA[key]] = list(value)
+            elif value is not None:
+                record[STRUCTURE_LUA[key]] = value
     return record
 
 
@@ -582,7 +608,8 @@ def detail_to_lua(detail):
 
 def deed_detail_to_record(record, detail):
     """Deeds carry their detail in the same file: id, name, l, p, replaced_by,
-    mp, d, s, t, rw, h, hz, ls, rf – the order the Lua file has today."""
+    mp, d, s, t, rw, h, hz, followed by the remaining record keys (lotro
+    points, reputation, structure fields, min_level) in record order."""
     merged = {'id': record['id'], 'name': record['name'],
               'l': record['l'], 'p': record['p']}
     if 'replaced_by' in record:

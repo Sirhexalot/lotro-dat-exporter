@@ -5,7 +5,8 @@ places with type/system tabs and thematic buckets.  This module keeps the
 existing path untouched and adds language-neutral fields, one set per family:
 
 * deeds: ``regions``, ``zones``, ``areas``, ``place_sources``, ``type``,
-  ``class`` (only class deeds), ``deed_filter``, ``deed_tab``, ``deed_group``;
+  ``class`` (only class deeds), ``deed_filter``, ``deed_tab``, ``deed_group``,
+  ``min_level``;
 * quests: ``regions``, ``zones``, ``areas``, ``place_sources``, ``category_id``,
   ``topic``, ``class`` (a sorted list), ``origin``, ``event``,
   ``world_event_ids``.
@@ -597,6 +598,9 @@ def build_structure(*, export_dir, source, enums, region_of, place, map_place,
             fields['deed_tab'] = tab
             if tab in deed_groups:
                 fields['deed_group'] = deed_groups[tab]
+        min_level = props.get('Accomplishment_MinLevelToStart')
+        if isinstance(min_level, int) and not isinstance(min_level, bool):
+            fields['min_level'] = min_level
         deed_fields[ident] = fields
 
     # ------------------------------------------------------------ quests
