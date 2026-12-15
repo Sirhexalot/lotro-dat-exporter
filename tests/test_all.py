@@ -75,6 +75,7 @@ class StageOrderTest(unittest.TestCase):
         args = build.stage_args('mobs', Path('/out'), pfade())
         self.assertIn('--enums', args)
         self.assertEqual(args[args.index('--factions') + 1], '/out/factions.json')
+        self.assertEqual(args[args.index('--geo-areas') + 1], '/daten/geo-areas.json')
         self.assertLess(build.STAGES.index('factions'), build.STAGES.index('mobs'))
         args = build.stage_args('items', Path('/out'), pfade())
         self.assertIn('--enums', args)

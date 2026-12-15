@@ -3,8 +3,10 @@
 A house (class 1181) names its address, description, type, value tier, whether
 it is premium or a kinship hall, its neighbourhood template (class 1956) and
 its characteristic ids. The template carries the homestead's name
-(`NeighborhoodTemplate_Name`) and its boundaries. The inventory holds 227
-houses and 14 templates.
+(`NeighborhoodTemplate_Name`), its boundaries, initial-instance and rollout
+settings, and a house list record (class 1952) whose `HouseList_HouseArray`
+names the plots of one neighbourhood. The inventory holds 227 houses, 14
+templates and the referenced house lists.
 
 All properties are kept; the catalogue stage decides what it publishes.
 
@@ -22,6 +24,7 @@ from pathlib import Path
 from llb.dat.backend import read_records
 
 HOUSE_CLASS = 1181
+HOUSE_LIST_CLASS = 1952
 TEMPLATE_CLASS = 1956
 
 
@@ -63,17 +66,29 @@ def main():
     for ident, row in clerk.items():
         if row.get('class_index') != TEMPLATE_CLASS:
             raise SystemExit('template %s is class %s' % (ident, row.get('class_index')))
+    house_list_ids = set()
+    for row in clerk.values():
+        value = (row.get('properties') or {}).get('NeighborhoodTemplate_HouseList')
+        if isinstance(value, int) and value:
+            house_list_ids.add('%08X' % value)
+    house_lists, errors = read_records(args.client, languages, sorted(house_list_ids))
+    if errors:
+        raise SystemExit('DAT read failed for neighbourhood house lists: %s' % errors[0])
+    for ident, row in house_lists.items():
+        if row.get('class_index') != HOUSE_LIST_CLASS:
+            raise SystemExit('house list %s is class %s' % (ident, row.get('class_index')))
 
     result = {'schema': 1, 'kind': 'housing-raw', 'count': len(houses),
-              'houses': houses, 'templates': clerk,
-              'counts': {'houses': len(houses), 'templates': len(clerk)}}
+              'houses': houses, 'templates': clerk, 'house_lists': house_lists,
+              'counts': {'houses': len(houses), 'templates': len(clerk),
+                         'house_lists': len(house_lists)}}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp = args.output.with_name(args.output.name + '.new')
     temp.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')),
                     encoding='utf-8', newline='\n')
     temp.replace(args.output)
-    print('housing: %d houses, %d templates -> %s'
-          % (len(houses), len(clerk), args.output))
+    print('housing: %d houses, %d templates, %d house lists -> %s'
+          % (len(houses), len(clerk), len(house_lists), args.output))
     return 0
 
 

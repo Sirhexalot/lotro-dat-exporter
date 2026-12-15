@@ -234,6 +234,7 @@ def stage_args(name, output, pfade):
                 '--landblocks', str(data / 'landblock-areas.json'),
                 '--enums', str(data / 'enums/enum-names.json'),
                 '--factions', str(output / 'factions.json'),
+                '--geo-areas', str(data / 'geo-areas.json'),
                 '--output', str(output / 'mobs.json')]
     if name == 'emotes':
         return ['llb.catalogue.emotes', '--source', str(data / 'emotes-raw.json'),

@@ -34,6 +34,18 @@ class ItemCatalogueTest(unittest.TestCase):
         self.assertEqual(variants['kind'], 'item-variants')
         self.assertEqual(variants['language'], 'de')
 
+    def test_missing_class_labels_are_absent_codes_not_mapping_gaps(self):
+        latest = Path.home() / 'Developer/Lotro/lotro-data/items-2026-12-09/items.json'
+        enums_path = Path.home() / 'Developer/Lotro/lotro-data/enums/enum-names.json'
+        if not latest.is_file() or not enums_path.is_file():
+            self.skipTest('newest item export or enums not present')
+        raw = json.loads(latest.read_text(encoding='utf-8'))['items']
+        without = [ident for ident, record in raw.items() if 'iclass' not in record]
+        self.assertEqual(len(without), 27)
+        table = json.loads(enums_path.read_text(encoding='utf-8')).get('ItemClass') or {}
+        codes = {record['iclass'] for record in raw.values() if 'iclass' in record}
+        self.assertTrue(all(str(code) in table for code in codes))
+
     def test_extra_client_fields_round_trip(self):
         record = {'n': {'en': 'Example'}, 'ic': 1, 'val': 200,
                   'icb': 109, 'ics': 3, 'icu': 4, 'iclass': 82}

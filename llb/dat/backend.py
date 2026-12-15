@@ -199,6 +199,56 @@ def read_records(client, languages, ids, default=None):
     return records, errors
 
 
+DATA_ID_MAP_ID = 0x28000000
+
+
+def decode_data_id_map(data: bytes) -> dict[str, int]:
+    """A client DID map's label -> data id entries.
+
+    The map is a sequence of blocks: pairs of key/data id, then the same number
+    of key/ascii-label entries; labels use the client's VLE-prefixed ASCII form.
+    """
+    reader = Reader(data)
+    reader.u32()  # map id
+    result: dict[str, int] = {}
+    while reader.remaining:
+        count = reader.tsize()
+        pairs = {}
+        for _ in range(count):
+            key = reader.u32()
+            pairs[key] = reader.u32()
+        second = reader.tsize()
+        if second != count:
+            raise ValueError('DID map block counts differ: %d != %d' % (count, second))
+        labels = {}
+        for _ in range(count):
+            key = reader.u32()
+            labels[key] = reader.pascal()
+        for key, value in pairs.items():
+            label = labels.get(key)
+            if label is not None:
+                result[label] = value
+    return result
+
+
+def weenie_content_id(client, name: str) -> int:
+    """Resolve a WeenieContent directory entry (e.g. CooldownControl)."""
+    source = source_for(client, ('en',))
+    data = source.archive_for(DATA_ID_MAP_ID).read(DATA_ID_MAP_ID)
+    if data is None:
+        raise ValueError('Missing DID map: %08X' % DATA_ID_MAP_ID)
+    root = decode_data_id_map(data).get('WEENIECONTENT')
+    if not root:
+        raise ValueError('No WEENIECONTENT entry in DID map')
+    data = source.archive_for(root).read(root)
+    if data is None:
+        raise ValueError('Missing WeenieContent map: %08X' % root)
+    result = decode_data_id_map(data).get(name)
+    if not result:
+        raise ValueError('WeenieContent entry not found: %s' % name)
+    return result
+
+
 def virtue_map(client) -> dict[int, int]:
     """The trait control record's virtue map: property id -> trait id."""
     from .strings import hash_name

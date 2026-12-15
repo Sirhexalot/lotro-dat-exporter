@@ -1,13 +1,20 @@
 """Stage 2 for housing: each house with its homestead and its flags.
 
-The raw export holds 227 houses and the 14 neighbourhood templates they name.
-This stage keeps what a page can state: address, description, homestead,
-house type (the client's HouseType enum), value tier, premium and kinship
-flags, characteristic ids resolved to their trait names and the lot's telepad. The `FIXME: Add Description`
-placeholder is dropped instead of published.
+The raw export holds 227 houses and the 13 neighbourhood templates they name,
+plus the class-1952 house list behind each template. This stage keeps what a
+page can state: address, description, homestead, house type (the client's
+HouseType enum), value tier, premium and kinship flags, characteristic ids
+resolved to their trait names and the lot's telepad. Each homestead also
+carries the template's plot count (`house_plots`, from `HouseList_HouseArray`)
+and its instance rules (`initial_instances`, `rollout_step`,
+`occupancy_threshold`). The `FIXME: Add Description` placeholder is dropped
+instead of published.
 
 A price is not derived: the client keeps house prices in the HousingControl
 record, which this reader does not resolve, so only the value tier is stated.
+The total number of live neighbourhood instances is dynamic and not stated by
+the template: initial instances and rollout step are spawn parameters, not a
+count of existing neighbourhoods.
 
     python3 -m llb.catalogue.housing \
         --source ../lotro-data/housing-raw.json \
@@ -52,12 +59,34 @@ def build(source, enums_path=None, traits_path=None):
         trait_names = {int(entry['id']): entry.get('name') for entry in trait_rows
                        if isinstance(entry, dict) and entry.get('name')}
     types = enums.get('HouseType') or {}
+    raw_templates = payload.get('templates') or {}
+    house_lists = payload.get('house_lists') or {}
     templates = {}
-    for ident, row in (payload.get('templates') or {}).items():
+    for ident, row in raw_templates.items():
         properties = row.get('properties') or {}
         name = localized(properties.get('NeighborhoodTemplate_Name'))
         if name:
             templates[ident] = name
+
+    def neighbourhood_fields(ident):
+        """Client-backed plot and instance parameters of one template."""
+        properties = ((raw_templates.get(ident) or {}).get('properties') or {})
+        fields = {}
+        list_id = properties.get('NeighborhoodTemplate_HouseList')
+        if isinstance(list_id, int) and list_id:
+            list_row = house_lists.get('%08X' % list_id) or {}
+            plots = ((list_row.get('properties') or {}).get('HouseList_HouseArray'))
+            if isinstance(plots, list):
+                fields['house_plots'] = len(plots)
+        for field, key in (('NeighborhoodTemplate_InitialInstances', 'initial_instances'),
+                           ('NeighborhoodTemplate_RolloutStep', 'rollout_step')):
+            value = properties.get(field)
+            if isinstance(value, int):
+                fields[key] = value
+        threshold = properties.get('NeighborhoodTemplate_OccupancyThresholdPercentage')
+        if isinstance(threshold, (int, float)):
+            fields['occupancy_threshold'] = threshold
+        return fields
 
     entries, placeholders = {}, 0
     for ident, row in sorted((payload.get('houses') or {}).items()):
@@ -100,12 +129,17 @@ def build(source, enums_path=None, traits_path=None):
             entry['telepad'] = telepad
         entries[ident] = entry
 
+    homesteads = {}
+    for ident, name in templates.items():
+        homestead = {'name': name, 'houses': sum(
+            1 for entry in entries.values()
+            if (entry.get('homestead') or {}).get('id') == int(ident, 16))}
+        homestead.update(neighbourhood_fields(ident))
+        homesteads[ident] = homestead
+
     return {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'housing',
             'count': len(entries), 'houses': entries,
-            'homesteads': {ident: {'name': name, 'houses': sum(
-                1 for entry in entries.values()
-                if (entry.get('homestead') or {}).get('id') == int(ident, 16))}
-                for ident, name in templates.items()},
+            'homesteads': homesteads,
             'counts': {'houses': len(entries),
                        'homesteads': len(templates),
                        'premium': sum(1 for entry in entries.values() if entry.get('premium')),
@@ -114,6 +148,8 @@ def build(source, enums_path=None, traits_path=None):
                                              if (entry.get('type') or {}).get('name')),
                        'with_characteristic_traits': sum(
                            1 for entry in entries.values() if entry.get('characteristic_traits')),
+                       'with_house_plots': sum(
+                           1 for homestead in homesteads.values() if 'house_plots' in homestead),
                        'placeholder_descriptions': placeholders}}
 
 

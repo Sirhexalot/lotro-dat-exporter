@@ -3,8 +3,10 @@
 The raw export holds all 276 class-1049 records. This stage keeps what a page
 can show: the command, the description, the four chat messages (first/third
 person, with and without a target), where it comes from, whether it must be
-granted, whether it works mounted and its icon. No store or hidden flag is
-derived: those properties are not on the emote record.
+granted, whether it works mounted, whether it is hidden from the emote page
+(`Emote_HideInEmotesPage`), whether it is sold in the LOTRO Store
+(`Emote_WebStoreItem`), whether it is store-exclusive (`Emote_MTXExclusive`)
+and its icon.
 
     python3 -m llb.catalogue.emotes \
         --source ../lotro-data/emotes-raw.json \
@@ -81,6 +83,13 @@ def build(source):
             entry['must_be_granted'] = True
         if properties.get('Emote_AllowedWhileMounted') == 1:
             entry['mounted'] = True
+        if properties.get('Emote_HideInEmotesPage') == 1:
+            entry['hidden'] = True
+        store_item = properties.get('Emote_WebStoreItem')
+        if isinstance(store_item, int) and store_item:
+            entry['store'] = True
+        if properties.get('Emote_MTXExclusive') == 1:
+            entry['store_exclusive'] = True
         for field, key in (('Emote_Message_FirstPerson', 'first_person'),
                            ('Emote_Message_ThirdPerson', 'third_person'),
                            ('Emote_Message_FirstPersonWithTarget', 'first_person_target'),
@@ -100,6 +109,10 @@ def build(source):
                        'granted': sum(1 for entry in entries.values()
                                       if entry.get('must_be_granted')),
                        'mounted': sum(1 for entry in entries.values() if entry.get('mounted')),
+                       'hidden': sum(1 for entry in entries.values() if entry.get('hidden')),
+                       'store': sum(1 for entry in entries.values() if entry.get('store')),
+                       'store_exclusive': sum(1 for entry in entries.values()
+                                              if entry.get('store_exclusive')),
                        'with_source_text': sum(1 for entry in entries.values()
                                                if entry.get('source_text')),
                        'with_messages': sum(1 for entry in entries.values()

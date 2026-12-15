@@ -48,6 +48,27 @@ class HousingTest(unittest.TestCase):
         names = [row['name']['en'] for row in entry['characteristic_traits']]
         self.assertEqual(names, ['Bree-land Home', 'Travel to Personal House'])
 
+    def test_homesteads_carry_plot_and_instance_template_fields(self):
+        self.assertEqual(self.payload['counts']['with_house_plots'], 13)
+        bree = self.payload['homesteads']['7000B016']
+        self.assertEqual(bree['houses'], 32)       # two extra house records
+        self.assertEqual(bree['house_plots'], 30)  # HouseList_HouseArray
+        self.assertEqual(bree['initial_instances'], 10)
+        self.assertEqual(bree['rollout_step'], 3)
+        self.assertEqual(bree['occupancy_threshold'], 0.8)
+        rivendell = self.payload['homesteads']['7006E936']
+        self.assertEqual(rivendell['house_plots'], 7)
+        self.assertEqual(rivendell['houses'], 7)
+        self.assertEqual(rivendell['initial_instances'], 15)
+        self.assertEqual(rivendell['rollout_step'], 5)
+        self.assertEqual(rivendell['occupancy_threshold'], 0.7)
+        rohan = self.payload['homesteads']['7002EB24']
+        self.assertEqual(rohan['initial_instances'], 1)
+        self.assertEqual(rohan['rollout_step'], 1)
+        # The total number of live neighbourhoods is not a static template field.
+        for homestead in self.payload['homesteads'].values():
+            self.assertNotIn('neighbourhoods', homestead)
+
 
 if __name__ == '__main__':
     unittest.main()

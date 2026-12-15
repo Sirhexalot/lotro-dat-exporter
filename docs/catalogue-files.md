@@ -71,13 +71,13 @@ client update.
 | `allegiances.json` | allegiances with group, deeds and travel skill | `llb.catalogue.allegiances` | allegiance pages (planned) |
 | `reputation-modifiers.json` | faction standing bonuses per tier | `llb.catalogue.reputation_modifiers` | faction pages (planned) |
 | `cosmetic-pets.json` | cosmetic pets with companion and model | `llb.catalogue.cosmetic_pets` | pet pages (planned) |
-| `emotes.json` | emotes with command, description and source | `llb.catalogue.emotes` | emote pages (planned) |
+| `emotes.json` | emotes with command, description, source, hidden/store flags | `llb.catalogue.emotes` | emote pages (planned) |
 | `dungeons.json` | the client's interior areas | `llb.catalogue.dungeons` | dungeon list (planned) |
-| `housing.json` | houses per homestead with type and flags | `llb.catalogue.housing` | housing pages (planned) |
+| `housing.json` | houses per homestead with type, flags and template plot/instance fields | `llb.catalogue.housing` | housing pages (planned) |
 | `factions.json` | factions | `llb.catalogue.factions` | reputation pages, travel |
 | `travel.json` | travel | `llb.catalogue.travel` | stable-master routes |
 | `stats.json` | stats | `llb.catalogue.stats` | item values |
-| `mobs.json` | mobs with their placements | `llb.catalogue.mobs` | instance enemies, maps |
+| `mobs.json` | mobs with their placements and resolved area names | `llb.catalogue.mobs` | instance enemies, maps |
 | `disenchantments.json` | disenchantments | `llb.catalogue.disenchantments` | item pages |
 | `relics.json` | relics | `llb.catalogue.relics` | relic pages (planned) |
 | `enums/enum-names.json` | enums | `exporters/export_enums.py` | every stage that names a client enum |

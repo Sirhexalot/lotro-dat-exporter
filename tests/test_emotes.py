@@ -44,6 +44,24 @@ class EmoteTest(unittest.TestCase):
                             ('first_person', 'third_person',
                              'first_person_target', 'third_person_target')))
 
+    def test_hidden_and_store_come_from_the_emote_record(self):
+        counts = self.payload['counts']
+        self.assertEqual(counts['hidden'], 25)
+        self.assertEqual(counts['store'], 67)
+        self.assertEqual(counts['store_exclusive'], 43)
+        hidden = self.payload['emotes']['700117FB']  # taunt, Monsterplay only
+        self.assertIs(hidden.get('hidden'), True)
+        self.assertNotIn('store', hidden)
+        store = self.payload['emotes']['70005C77']  # firebreath, hidden deed or Store
+        self.assertIs(store.get('store'), True)
+        self.assertNotIn('hidden', store)
+        exclusive = self.payload['emotes']['7000EE64']  # feather
+        self.assertIs(exclusive.get('store'), True)
+        self.assertIs(exclusive.get('store_exclusive'), True)
+        agree = self.payload['emotes']['7000B309']
+        for key in ('hidden', 'store', 'store_exclusive'):
+            self.assertNotIn(key, agree)
+
 
 if __name__ == '__main__':
     unittest.main()

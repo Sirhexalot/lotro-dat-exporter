@@ -145,5 +145,41 @@ class MobsTest(unittest.TestCase):
         self.assertTrue(all(entry['faction']['name']['en'] for entry in with_faction))
 
 
+class MobAreasTest(unittest.TestCase):
+    def test_areas_are_unique_places_areas_with_localized_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / 'raw.json').write_text(json.dumps({'mobs': {
+                '70000001': {'Name': {'value': 'Placed', 'texts': {'en': 'Placed'}},
+                             'Agent_Genus': 0},
+                '70000002': {'Name': {'value': 'Unplaced', 'texts': {'en': 'Unplaced'}},
+                             'Agent_Genus': 0},
+            }}), encoding='utf-8')
+            (work / 'loot.json').write_text('{"tables": {}}', encoding='utf-8')
+            (work / 'positions.jsonl').write_text(
+                json.dumps({'did': '70000001', 'layer': 0, 'region': 1,
+                            'block_x': 2, 'block_y': 3, 'cell': '00000000',
+                            'instance': 0, 'longitude': 1.0, 'latitude': 2.0}) + '\n'
+                + json.dumps({'did': '70000001', 'layer': 0, 'region': 1,
+                              'block_x': 2, 'block_y': 4, 'cell': '00000000',
+                              'instance': 0, 'longitude': 1.5, 'latitude': 2.5}) + '\n',
+                encoding='utf-8')
+            (work / 'landblocks.json').write_text(json.dumps(
+                {'regions': {'1': {'2,3': 123, '2,4': 123}}}), encoding='utf-8')
+            (work / 'geo-areas.json').write_text(json.dumps({'areas': {
+                '123': {'id': 123, 'name': {'de': 'Weg', 'en': 'Way', 'fr': 'Chemin'}},
+            }}), encoding='utf-8')
+            result = mobs_module.build(
+                work / 'raw.json', work / 'loot.json', work / 'mobs.json',
+                positions_path=work / 'positions.jsonl',
+                landblocks_path=work / 'landblocks.json',
+                geo_areas_path=work / 'geo-areas.json')
+        placed = result['mobs']['70000001']
+        self.assertEqual(placed['areas'], [{'id': 123, 'name': {
+            'de': 'Weg', 'en': 'Way', 'fr': 'Chemin'}}])
+        self.assertNotIn('areas', result['mobs']['70000002'])
+        self.assertEqual(result['counts']['with_areas'], 1)
+
+
 if __name__ == '__main__':
     unittest.main()

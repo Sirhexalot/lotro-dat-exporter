@@ -194,6 +194,26 @@ def build(source, positions_path, factions_path, output, landblocks_path=None):
                                    position.get('block_y'))
         npc.setdefault('positions', []).append(position)
 
+    # Convenience on each route: which nodes sell it and which travel NPCs
+    # stand at those nodes. The full node and NPC records stay the only home
+    # for names, costs and positions; the route carries ids only. The copies
+    # inside node['routes'] were made above and stay without these back-links.
+    sellers = {}
+    for node in nodes.values():
+        for entry in node.get('routes') or []:
+            sellers.setdefault(entry['id'], set()).add(node['id'])
+    masters_by_node = {}
+    for npc in npcs.values():
+        masters_by_node.setdefault(npc.get('node'), []).append(npc['id'])
+    for route in routes.values():
+        nodes_for_route = sorted(sellers.get(route['id'], set()))
+        if nodes_for_route:
+            route['sold_by'] = nodes_for_route
+        masters = sorted({npc_id for node_id in nodes_for_route
+                          for npc_id in masters_by_node.get(node_id, [])})
+        if masters:
+            route['masters'] = masters
+
     result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'travel',
               'destinations': destinations, 'nodes': nodes, 'routes': routes,
               'npcs': npcs}

@@ -98,12 +98,16 @@ keeps only the effects a set, trait or item points at.
 
 `exporters/export_emotes.py` reads all 276 class-1049 records: command
 (`Emote_CommandString`, a text object whose English form is the command),
-description, source text, `Emote_MustBeGranted`, `Emote_AllowedWhileMounted`
-and the icon. The catalogue also keeps the four chat message templates
+description, source text, `Emote_MustBeGranted`, `Emote_AllowedWhileMounted`,
+`Emote_HideInEmotesPage`, `Emote_WebStoreItem`, `Emote_MTXExclusive` and the
+icon. The catalogue also keeps the four chat message templates
 (`first_person`, `third_person`, `first_person_target`, `third_person_target`)
 from `Emote_Message_*`; runtime placeholders such as `${NAME}` stay in the
-template. No store or hidden flag exists on the record. 276 emotes, 276 with
-command, 147 granted, 121 usable mounted.
+template. The record itself carries the store and hidden sources:
+`hidden` is `Emote_HideInEmotesPage == 1` (25 emotes), `store` is a nonzero
+`Emote_WebStoreItem` (67) and `store_exclusive` is `Emote_MTXExclusive == 1`
+(43, all also `store`). 276 emotes, 276 with command, 147 granted, 121 usable
+mounted. Nothing is taken from Red Book.
 
 `exporters/export_dungeons.py` reads all 1,325 class-691 records: the client's
 own set of interiors, not our instance-finder selection. The stage keeps name,
@@ -113,15 +117,34 @@ dungeons, two traits) and resolved against `traits.json` when the trait is in
 the build. One Yule record ("Falinda Gawkes's House") carries a German
 label only; the stage fills the other languages with that text.
 
-`exporters/export_housing.py` reads the 227 class-1181 houses and the 13
-class-1956 neighbourhood templates they name. The stage keeps address,
-description, homestead, house type (the client's HouseType enum), value tier,
-premium and kinship flags, characteristics and telepad. The 35 characteristic
-ids resolve to their trait names in `characteristic_traits` (225 houses);
-the raw ids remain in `characteristics`. Three houses carry the client's
+`exporters/export_housing.py` reads the 227 class-1181 houses, the 13
+class-1956 neighbourhood templates they name and the class-1952 house-list
+records the templates reference. The stage keeps address, description,
+homestead, house type (the client's HouseType enum), value tier, premium and
+kinship flags, characteristics and telepad. The 35 characteristic ids resolve
+to their trait names in `characteristic_traits` (225 houses); the raw ids
+remain in `characteristics`. Three houses carry the client's
 `FIXME: Add Description` placeholder; it is dropped, never published.
 Prices stay out: they live in the HousingControl record, which this reader does
 not resolve.
+
+Each `homesteads` entry now also carries the template's own numbers:
+`house_plots` is the length of `HouseList_HouseArray` in the referenced
+class-1952 record (13 templates: Bree-land 30, Shire 30, Thorin's Hall 30,
+Falathlorn 30, Kinship Keep 1, Rohan 16, Belfalas 24, Eastfold 11, Kingstead
+11, Estate Test 2, Erebor 20, Lyndelby 13, Rivendell 7), `initial_instances`
+(`NeighborhoodTemplate_InitialInstances`, 1–50), `rollout_step`
+(`NeighborhoodTemplate_RolloutStep`, 1–10) and `occupancy_threshold`
+(`NeighborhoodTemplate_OccupancyThresholdPercentage`, 0.7–1.0). The existing
+`houses` count still counts the class-1181 house definitions assigned to the
+template (227); Bree-land has 32 of those but only 30 plots in its house list
+(two extra records, "2 Rubin Road" and "2 Mithril Way", carry only the FIXME
+description and are not in `HouseList_HouseArray`). There is no reliable
+static total of neighbourhoods: `NeighborhoodTemplate_InitialInstances` and
+`rollout_step` are instance-spawn parameters, and the client's
+`NeighborhoodDirectory` (3,248 named entries across all templates) is not a
+count of currently open neighbourhood instances. No `neighbourhoods` field is
+therefore derived.
 
 **Mob placements.** `llb.catalogue.mobs` now joins `positions.jsonl` through the
 landblock areas: 17,805 of 20,838 creatures carry 201,486 recorded placements.
@@ -570,6 +593,15 @@ Ported from the website's `tools/build_landmarken.py`, with the same rules:
 2,809 landmarks, 2,761 with placements (6,000), 2,505 with a map, 1,874 with a
 target, 48 without a place.
 
+**Open: `discoverable`.** The client does have a landmark property
+`MapNote_Discoverable`, present on 2,807 of the 2,809 records and nonzero on
+2,473 of them (334 carry 0; two omit it). Its 2,473 nonzero values are 2,473
+distinct integers from 1 to 2,677, so it is a discovery/map-note index, not a
+boolean (`Companion`'s `MapNotesLoader` reads the same field in map notes as
+`discoverableMapNoteIndex`). The client states no boolean "discoverable" flag
+on landmarks. The Red Book flag is not used as a substitute; `landmarks.json`
+publishes no `discoverable` field pending a proven client meaning.
+
 ## Milestones and hunter camp sites (`milestones.json`)
 
 ```sh
@@ -661,6 +693,13 @@ client's position dump.
   (`tests/test_travel.py`). Each route also carries `swift` and `paper_items`
   from its destination's `TravelDestinationIsSwiftTravel` and
   `TravelDestinationAllowPaperItems` flags.
+- Each route in `routes` carries `sold_by` (sorted node ids that list the route
+  in `TravelDestinationRecordArray`) and, where those nodes have travel NPCs,
+  `masters` (sorted travel-NPC ids whose `TravelWebWC` is one of those nodes).
+  The references stay ids; node costs and NPC names/positions are not copied.
+  The copies inside `nodes[].routes` stay without these back-links. 58 routes
+  are sold by more than one node; 5,301 routes have at least one master and 18
+  are sold only by the 10 nodes without a travel NPC.
 
 ## Factions (`factions.json`)
 
@@ -725,6 +764,18 @@ Companion's mob loader does.
 - The creature enums (Genus, Species, SubSpecies, Alignment,
   ClassificationFilter) are part of `enums/enum-names.json`; the client texts
   keep their marks there, consumers strip them like the labels do.
+- `areas` is a convenience list of the mob's distinct placement `area_id`s
+  resolved to localized names from `geo-areas.json`: 17,800 mobs with places
+  carry it (23,031 distinct mob/area links); the 5 mobs whose placement has no
+  landblock area stay without `areas`, as do unplaced mobs. The `places`
+  records keep their raw `area_id`.
+- `quests` as a convenience field is deliberately not added: the only
+  evidenced quest→mob relation is the catalogue's `targets` edge, written by
+  the catalogue stage after `mobs.json` (which that same stage checks against
+  for unresolved creature targets). Reading edges back into `mobs.json` would
+  invert that dependency and make the two stages cyclic; re-reading the raw
+  quest/deed export in `mobs.py` would duplicate the catalogue's target rule.
+  Consumers get the relation from `edges-<lang>.json` (`kind: targets`).
 
 ## Warbands (`warbands.json`)
 
@@ -1140,11 +1191,16 @@ stage), read by `llb.catalogue.items`.
 | `item_class_label` | `ItemClass` enum | localized label, added by the catalogue stage |
 
 The script renames keys and keeps every value; `tests/test_items.py` proves a
-lossless round trip over all items.
+lossless round trip over all items. Of 152,259 items in `items-2026-12-09`,
+152,232 carry `Item_Class` and all of those resolve in the `ItemClass` enum;
+the remaining 27 have no `Item_Class` property in the client record (e.g.
+experience disablers, tracking talismans, Gorgoroth guild components, relics
+and gift items), so the missing label is a missing client code, not a mapping
+gap in the catalogue.
 
 ### Recipe (`recipes.json`)
 
-Source: `rezepte-2026-12-07/recipes.json`, read by `llb.catalogue.recipes`. The
+Source: `rezepte-2026-12-09/recipes.json`, read by `llb.catalogue.recipes`. The
 export itself (`exporters/export_recipes.py`) takes its profession, tier and
 category labels from `enums/enum-names.json` (`CraftTier`,
 `CraftingUICategory`) and `professions-client.json`; the Companion lore
@@ -1153,6 +1209,19 @@ directory is no longer read.
 (`CraftRecipe_MultiOutputArray`) as `mo`, with the single normal/critical pair
 as the first entry; the catalogue exposes it as `outputs`. 2,480 recipes carry
 more than one outcome.
+
+Cooldown and missing facilities were checked against all 7,930 class-1024
+records. 2,262 recipes carry `CraftRecipe_CooldownDuration` (integers 35, 36
+and 38), which is a duration-type key rather than seconds; the exporter
+resolves the three keys through the client's `CooldownControl` record
+(`CooldownControl_DurationMapList`: type 35 = 64,800 s, 36 = 237,600 s,
+38 = 583,200 s) and stores `cooldown` (`cd`) in seconds on 2,262 recipes
+(861 / 757 / 644). `CraftRecipe_Cooldown_MithrilResetCost` is present on 7,821
+records (nonzero on 155, values 1–5) but is a store reset price, not a
+cooldown duration, and stays out. `CraftRecipe_ExecutionTime` is the existing
+`duration` (`ti`). Facility resolution is not the cause of the 357 recipes
+without `facility`: every one of them omits `CraftRecipe_RequiredFacilityEffect`
+in the client, so the absence is stated by the client.
 
 | Catalogue field | Source | Stored / derived |
 |---|---|---|
@@ -1164,13 +1233,14 @@ more than one outcome.
 | `tier` | `t` | stored |
 | `category` | `c` | stored |
 | `critical_chance` | `ch` | stored |
-| `duration` | `ti` | stored |
+| `duration` | `ti` (`CraftRecipe_ExecutionTime`) | stored |
+| `cooldown` | `cd` (`CraftRecipe_CooldownDuration` key → `CooldownControl_DurationMapList`) | seconds, stored when resolved (2,262 recipes) |
 | `ingredients` | `i` (`[item id, quantity]`) | stored |
 | `optional_ingredients` | `o` (`[item id, quantity, chance]`) | stored |
 | `xp` | `xp` (`CraftRecipe_XPReward`) | stored |
 | `guild` | `gld` (`CraftRecipe_RequiredCraftGuild != 0`) | stored |
 | `one_time` | `ot` (`CraftRecipe_OneTimeRecipe == 1`) | stored |
-| `facility` | `fac` (`Effect_Name` of the class-718 record in `CraftRecipe_RequiredFacilityEffect`) | localized name, stored when resolved |
+| `facility` | `fac` (`Effect_Name` of the class-718 record in `CraftRecipe_RequiredFacilityEffect`) | localized name, stored when resolved; 7,573 recipes have one, 357 state no such property |
 | item `name` | `items[].n` | stored |
 | item `quality` / `item_level` | `items[].q` / `.l` | stored |
 | `professions` / `tiers` / `categories` | same keys | stored (labels per language) |

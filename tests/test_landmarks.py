@@ -56,6 +56,20 @@ class LandmarkBuildTest(unittest.TestCase):
         self.assertEqual(page['placements'][0]['block_x'], 96)
         self.assertEqual(page['placements'][0]['latitude'], -41.71445)
 
+    def test_map_note_discoverable_is_an_index_not_a_flag(self):
+        raw = json.loads((EXPORT / 'landmarks.json').read_text(encoding='utf-8'))
+        present = [entry for entry in raw
+                   if 'MapNote_Discoverable' in (entry.get('properties') or {})]
+        values = [entry['properties']['MapNote_Discoverable'] for entry in present]
+        nonzero = [value for value in values if value]
+        self.assertEqual(len(present), 2807)
+        self.assertEqual(len(nonzero), 2473)
+        self.assertEqual(len(set(nonzero)), 2473)
+        self.assertEqual((min(nonzero), max(nonzero)), (1, 2677))
+        # Not a boolean flag: no `discoverable` field is published from it.
+        for page in self.pages.values():
+            self.assertNotIn('discoverable', page)
+
 
 if __name__ == '__main__':
     unittest.main()

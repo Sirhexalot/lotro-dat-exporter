@@ -93,6 +93,37 @@ class TravelTest(unittest.TestCase):
         placed = [entry for entry in npcs.values() if entry.get('positions')]
         self.assertEqual(len(placed), 431)
 
+    def test_routes_name_sellers_and_masters(self):
+        nodes = self.data['nodes']
+        npcs = self.data['npcs']
+        expected_sellers = {}
+        for node in nodes.values():
+            for entry in node['routes']:
+                expected_sellers.setdefault(entry['id'], set()).add(node['id'])
+        expected_masters = {}
+        for npc in npcs.values():
+            expected_masters.setdefault(npc['node'], set()).add(npc['id'])
+        for route in self.data['routes'].values():
+            sellers = route['sold_by']
+            self.assertEqual(sellers, sorted(expected_sellers[route['id']]))
+            masters = route.get('masters') or []
+            expected = sorted({npc for node_id in sellers
+                               for npc in expected_masters.get(node_id, set())})
+            self.assertEqual(masters, expected)
+        # A route can be sold at several nodes; the ids stay references.
+        multi = next(route for route in self.data['routes'].values()
+                     if len(route['sold_by']) > 1)
+        self.assertGreater(len(multi['sold_by']), 1)
+        # The node copies stay free of back-links to avoid redundancy.
+        for node in nodes.values():
+            for entry in node['routes']:
+                self.assertNotIn('sold_by', entry)
+                self.assertNotIn('masters', entry)
+        # Every node with a travel NPC is connected to a known node id.
+        for npc in npcs.values():
+            self.assertIsInstance(npc['node'], int)
+        self.assertTrue(any('masters' in route for route in self.data['routes'].values()))
+
 
 if __name__ == '__main__':
     unittest.main()

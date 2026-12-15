@@ -26,6 +26,7 @@ from pathlib import Path
 
 from export_rewards import is_placeholder, run_reader, text_of
 from llb.catalogue.names import clean_name
+from llb.dat.backend import read_records, weenie_content_id
 
 RECIPE_CLASS = 1024
 
@@ -79,7 +80,28 @@ def facility_names(records, languages):
     return names
 
 
-def export(recipes, details, professions, tiers, categories, languages, facilities=None):
+def cooldown_durations(client, languages):
+    """CooldownControl_DurationType -> seconds from the client's CooldownControl."""
+    ident = weenie_content_id(client, 'CooldownControl')
+    rows, errors = read_records(client, languages, ['%08X' % ident])
+    if errors:
+        raise ValueError('CooldownControl read failed: %s' % errors[0])
+    properties = ((rows.get('%08X' % ident) or {}).get('properties') or {})
+    result = {}
+    for entry in properties.get('CooldownControl_DurationMapList') or []:
+        if not isinstance(entry, dict):
+            continue
+        kind = entry.get('CooldownControl_DurationType')
+        value = entry.get('CooldownControl_DurationValue')
+        if isinstance(kind, int) and isinstance(value, (int, float)):
+            result[kind] = int(round(float(value)))
+    if not result:
+        raise ValueError('CooldownControl has no duration map entries')
+    return result
+
+
+def export(recipes, details, professions, tiers, categories, languages, facilities=None,
+           cooldowns=None):
     items = {}
     for ident, row in details.items():
         props = row.get('properties') or {}
@@ -136,6 +158,11 @@ def export(recipes, details, professions, tiers, categories, languages, faciliti
             recipe['xp'] = xp
         recipe['gld'] = bool(props.get('CraftRecipe_RequiredCraftGuild'))
         recipe['ot'] = props.get('CraftRecipe_OneTimeRecipe') == 1
+        cooldown_key = props.get('CraftRecipe_CooldownDuration')
+        if isinstance(cooldown_key, int) and cooldown_key and cooldowns:
+            cooldown = cooldowns.get(cooldown_key)
+            if cooldown is not None:
+                recipe['cd'] = cooldown
         facility = ref(props.get('CraftRecipe_RequiredFacilityEffect'))
         if facility and facilities and facility in facilities:
             recipe['fac'] = facilities[facility]
@@ -221,12 +248,13 @@ def main():
         facility_records = (run_reader(args.client, args.libraries, languages, facility_ids, work)
                             if facility_ids else {})
         facilities = facility_names(facility_records, languages)
+        cooldowns = cooldown_durations(args.client, languages)
 
     data = export(recipes, details,
                   profession_names(args.professions, languages),
                   enum_names(args.enums, 'CraftTier', languages),
                   enum_names(args.enums, 'CraftingUICategory', languages),
-                  languages, facilities=facilities)
+                  languages, facilities=facilities, cooldowns=cooldowns)
     data['manifest'] = {
         'schema': 1,
         'created_utc': datetime.now(timezone.utc).isoformat(),
@@ -235,6 +263,7 @@ def main():
         'recipes': len(data['recipes']),
         'items': len(data['items']),
         'label_source': 'client enums (enum-names.json) and professions-client.json',
+        'cooldown_source': 'CooldownControl_DurationMapList of the client',
         'backend': 'neutral catalogue inputs',
     }
     args.output.mkdir(parents=False)

@@ -241,8 +241,9 @@ the evidence is in [`relics.md`](relics.md) and [`sources.md`](sources.md).
 
 `recipes.json` is the neutral recipe file: `id`, `result` and
 `critical_result` (`[item id, quantity]`), `profession`, `tier`, `category`,
-`critical_chance`, `duration`, `xp`, `guild`, `one_time`, `facility`
-(localized), `ingredients`, `optional_ingredients`, plus the
+`critical_chance`, `duration`, `cooldown` (seconds from the client's
+`CooldownControl` duration map, when stated), `xp`, `guild`, `one_time`,
+`facility` (localized), `ingredients`, `optional_ingredients`, plus the
 profession/tier/category label maps and the item labels the recipes use.
 `recipe-edges.json` adds `result` and `ingredient` edges (41,488). Field table:
 [`sources.md`](sources.md).

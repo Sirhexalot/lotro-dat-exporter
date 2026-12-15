@@ -86,7 +86,7 @@ def gender_of(value):
 
 
 def build(source, loot_path, output, positions_path=None, landblocks_path=None,
-          enums_path=None, factions_path=None):
+          enums_path=None, factions_path=None, geo_areas_path=None):
     raw = json.loads(Path(source).read_text(encoding='utf-8'))['mobs']
     blocks = (json.loads(Path(landblocks_path).read_text(encoding='utf-8'))['regions']
               if landblocks_path and Path(landblocks_path).is_file() else None)
@@ -99,6 +99,13 @@ def build(source, loot_path, output, positions_path=None, landblocks_path=None,
     factions = {}
     if factions_path and Path(factions_path).is_file():
         factions = json.loads(Path(factions_path).read_text(encoding='utf-8')).get('factions') or {}
+    area_names = {}
+    if geo_areas_path and Path(geo_areas_path).is_file():
+        geo = json.loads(Path(geo_areas_path).read_text(encoding='utf-8'))
+        for bucket in ('areas', 'dungeons'):
+            for key, row in (geo.get(bucket) or {}).items():
+                if isinstance(row, dict):
+                    area_names[int(key)] = row.get('name')
 
     def enum_label(table, code):
         if code is None:
@@ -177,12 +184,19 @@ def build(source, loot_path, output, positions_path=None, landblocks_path=None,
         recorded = places.get(ident) or places.get(str(int(ident, 16))) or []
         if recorded:
             entry['places'] = recorded
+            area_ids = sorted({place['area_id'] for place in recorded
+                               if isinstance(place.get('area_id'), int)
+                               and place.get('area_id')})
+            if area_ids:
+                entry['areas'] = [{'id': area_id, 'name': area_names.get(area_id)}
+                                  for area_id in area_ids]
         mobs[ident] = entry
 
     result = {'schema': SCHEMA, 'generator_version': __version__, 'kind': 'mobs',
               'count': len(mobs), 'mobs': mobs,
               'counts': {'mobs': len(mobs),
                          'with_places': sum(1 for entry in mobs.values() if entry.get('places')),
+                         'with_areas': sum(1 for entry in mobs.values() if entry.get('areas')),
                          'places': sum(len(entry.get('places') or []) for entry in mobs.values()),
                          'with_labels': sum(1 for entry in mobs.values()
                                             if entry.get('species_label')),
@@ -212,9 +226,12 @@ def main():
                         help='enum-names.json, for the classification labels')
     parser.add_argument('--factions', type=Path, default=None,
                         help='factions.json of the same build, for the faction name')
+    parser.add_argument('--geo-areas', type=Path, default=None,
+                        help='geo-areas.json, for localized area names of mob places')
     args = parser.parse_args()
     result = build(args.source, args.loot, args.output, args.positions, args.landblocks,
-                   enums_path=args.enums, factions_path=args.factions)
+                   enums_path=args.enums, factions_path=args.factions,
+                   geo_areas_path=args.geo_areas)
     counts = result['counts']
     print('mobs: %d, %d with placements, %d placements -> %s'
           % (counts['mobs'], counts['with_places'], counts['places'], args.output))
