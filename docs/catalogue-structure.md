@@ -28,6 +28,7 @@ Build order and input handling are documented in
 | `deed_filter` | string, optional | `properties.Accomplishment_UIFilter` 1–4 -> `explorer`, `reputation`, `lore`, `slayer` (client enum 587202826 labels). Absent for 643 visible deeds without a filter. |
 | `deed_tab` | integer | `properties.Accomplishment_UITab` (client enum 587202588 `AccomplishmentUITab`; 79 tabs used by visible deeds). |
 | `deed_group` | integer, optional | Group of the tab from client record `70008CDB` in the export's `raw.jsonl` (`Accomplishment_DeedUIGroups_Array`), 10 groups. Absent only if the input lacks that record or a tab's group. |
+| `min_level` | integer | Client `properties.Accomplishment_MinLevelToStart`: the deed's minimum level to start (all 5,536 deed records of the 09.12.2026 client carry it; range 1–160). Independent of `level` (`Quest_ChallengeLevel`); 3,217 of 5,536 deeds differ between the two. Not taken from Red Book. |
 
 ### Deed place rule
 
@@ -154,6 +155,14 @@ Southern Mirkwood's `The Siege of Mirkwood`). They remain empty by design.
 - The path zone of all 12,061 website-visible regional quests is preserved
   exactly by the explicit `zones` field; the additional 1,881 zoned theme-path
   quests come from evidenced aliases/clusters/positions.
+
+## Lua output
+
+The Lua writer emits language-neutral structure fields under short keys
+documented in [`lua-format.md`](lua-format.md). `path` (`p`) stays unchanged;
+empty structure lists are omitted and `place_sources` stays JSON-only. The same
+fields are identical in `Deeds_<lang>.lua` / `Quests_<lang>.lua` for EN, DE and
+FR.
 
 ## Reference tables and deterministic output
 

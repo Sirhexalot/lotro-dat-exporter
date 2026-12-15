@@ -1423,8 +1423,9 @@ Collections panel, and the class-3996 records behind it. 29 sets on the
 [`catalogue-structure.md`](catalogue-structure.md) without changing `path`.
 Deeds read `Accomplishment_Category` (type table from Companion
 `DeedsLoader.handleDeedType`), `Accomplishment_UIFilter` (client enum 587202826),
-`Accomplishment_UITab` (client enum 587202588) and record `70008CDB` from
-`raw.jsonl` for `deed_group`. Their places come from objective events
+`Accomplishment_UITab` (client enum 587202588), `Accomplishment_MinLevelToStart`
+for `min_level` and record `70008CDB` from `raw.jsonl` for `deed_group`. Their
+places come from objective events
 (`Quest_MonsterDivision` enum 587202657, `Quest_MonsterRegion` /
 `QuestEvent_TerritoryDID` area records, `QuestEvent_QuestCompleteCategory`
 `QuestCategory` labels, `QuestEvent_QuestComplete` quest/deed references, and

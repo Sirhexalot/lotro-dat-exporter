@@ -84,8 +84,10 @@ edges; an entry without a `counts` edge simply has no evidenced deed.
 
 Deeds: the same core without quest-only fields, plus `replaced_by` and the
 explicit structure fields `regions`, `zones`, `areas`, `place_sources`, `type`,
-`class` (specific class deeds), `deed_filter`, `deed_tab`, `deed_group`. See
-[`catalogue-structure.md`](catalogue-structure.md).
+`class` (specific class deeds), `deed_filter`, `deed_tab`, `deed_group` and
+`min_level` (client `Accomplishment_MinLevelToStart`). See
+[`catalogue-structure.md`](catalogue-structure.md) and
+[`lua-format.md`](lua-format.md) for the compact Lua keys.
 
 Details: `description`, `steps` (`index`, `text`, `goals`: `text`,
 `condition`, `count`), `targets` / `hunting_hints` / `quest_hints`
