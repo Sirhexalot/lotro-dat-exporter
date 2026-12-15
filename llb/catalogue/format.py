@@ -23,7 +23,7 @@ from pathlib import Path
 from .edges import vocabulary
 from .. import __version__
 
-SCHEMA = 2
+SCHEMA = 3
 LOCALES = ('en', 'de', 'fr')
 # Reward kinds: compact letter -> readable name.
 REWARD_KINDS = {'i': 'item', 'c': 'choice', 't': 'title', 'v': 'virtue',
@@ -39,7 +39,7 @@ ORDER_QUEST = ('id', 'name', 'level', 'path', 'monster_play', 'step_count',
                'requires_quests', 'requires_any', 'min_level',
                'requires_other', 'session_play', 'mutually_exclusive',
                'regions', 'zones', 'areas', 'category_id', 'topic', 'class',
-               'origin', 'event', 'world_event_ids')
+               'origin', 'event', 'world_event_ids', 'epic')
 ORDER_DEED = ('id', 'name', 'level', 'path', 'replaced_by', 'monster_play',
               'scaling', 'next_quest', 'repeatable', 'daily_reset',
               'time_limit', 'fellowship', 'instance', 'lotro_points',
@@ -62,6 +62,16 @@ STRUCTURE_LUA = {
 }
 # Deed min_level uses its own key; quests keep the existing `vl` key.
 DEED_MIN_LEVEL_LUA = 'ml'
+# Compact keys inside the nested Lua table `ep` (epic story fields). The JSON
+# keeps the readable names; the Lua table exists only for the game client.
+EPIC_LUA_KEY = 'ep'
+EPIC_LUA = {
+    'chain': 'c', 'chain_order': 'co', 'start': 'st',
+    'book': 'b', 'book_order': 'bo', 'book_kind': 'bk',
+    'role': 'r', 'side_kind': 'sk',
+    'station': 's', 'chapter': 'ch', 'order': 'o',
+    'counts_progress': 'cp', 'variants': 'v', 'implies': 'i',
+}
 
 
 # ---------------------------------------------------------------- builder side
@@ -140,6 +150,8 @@ def entry_to_json(core, kind, hidden_reason=None):
     for key in structure_keys:
         if key in core:
             out[key] = core[key]
+    if kind == 'quests' and 'epic' in core:
+        out['epic'] = core['epic']
     if 'replaced_by' in core:
         out['replaced_by'] = core['replaced_by']
     if 'mp' in core:
@@ -241,8 +253,23 @@ def detail_file_name(locale):
     return 'catalogue-details-%s.json' % locale
 
 
+def epic_to_lua(epic):
+    """Readable epic fields -> compact nested table (``ep``)."""
+    out = {}
+    for key, short in EPIC_LUA.items():
+        if key not in epic:
+            continue
+        value = epic[key]
+        if isinstance(value, list):
+            if value:
+                out[short] = list(value)
+        else:
+            out[short] = value
+    return out
+
+
 def write_catalogue(directory, records, details, manifest, area_names, area_tree,
-                    area_aliases=None):
+                    area_aliases=None, epic_chains=None, epic_stations=None):
     """records: {locale: {'quests': [...], 'deeds': [...]}} of readable entries.
     details: {locale: {id: readable detail}}."""
     directory = Path(directory)
@@ -261,6 +288,8 @@ def write_catalogue(directory, records, details, manifest, area_names, area_tree
         'area_names': area_names,
         'area_tree': area_tree,
         'area_aliases': dict(area_aliases or {}),
+        'epic_chains': list(epic_chains or []),
+        'epic_stations': list(epic_stations or []),
         'detail_files': {locale: detail_file_name(locale) for locale in LOCALES},
         'quests': {locale: records[locale]['quests'] for locale in LOCALES},
         'deeds': {locale: records[locale]['deeds'] for locale in LOCALES},
@@ -599,6 +628,8 @@ def entry_to_lua(entry, kind):
                     record[STRUCTURE_LUA[key]] = list(value)
             elif value is not None:
                 record[STRUCTURE_LUA[key]] = value
+        elif key == 'epic' and isinstance(entry.get('epic'), dict):
+            record[EPIC_LUA_KEY] = epic_to_lua(entry['epic'])
     return record
 
 

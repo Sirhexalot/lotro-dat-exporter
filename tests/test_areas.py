@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 RAW = DATA / 'full-dat-en-de-fr-2026-12-09/areas.json'
 BUILD = Path(os.environ.get('MQL_AREA_CATALOGUE',
-                            Path.home() / '.cache/llb-dist/area-2026-12-15'))
+                            Path.home() / '.cache/llb-dist/epic-2026-12-15'))
 CATALOGUE = BUILD / 'catalogue.json'
 AREAS_JSON = BUILD / 'areas.json'
 

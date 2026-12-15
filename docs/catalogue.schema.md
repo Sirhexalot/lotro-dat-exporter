@@ -1,4 +1,4 @@
-# Catalogue schema (`catalogue.json`, schema 2)
+# Catalogue schema (`catalogue.json`, schema 3)
 
 Stage 2 of this repository: the DAT export (stage 1) becomes a neutral
 catalogue that the plugin and the website both consume. The catalogue decides
@@ -461,6 +461,39 @@ area rows while keeping the visible order of 8 regions and 78 zones:
   `catalogue.json` `area_tree` entries gain optional fields (`client_ids`,
   `icon`, `hidden`, `hidden_reason`); `area_aliases` is new. `areas.json` is
   new with its own schema 1. The raw `geo-areas.json` input is unchanged.
+
+## Epic story model and schema 3 migration
+
+Schema 3 (2026-12-15) adds the derived epic story chain model to
+`catalogue.json` and to every quest record. Raw quest fields, progress and
+existing keys are unchanged; the addition is purely additive:
+
+- every epic quest record gains an `epic` object: `chain`, `chain_order`,
+  optional `start`, `book`, `book_order`, `book_kind`, `role`, optional
+  `side_kind`, optional `station`, `chapter`, `order`, `counts_progress`,
+  optional `variants` (other quest ids of the same chapter station) and
+  optional `implies` (transitively earlier station ids of the same linear
+  chain). Side content has `role: "side"` and no station fields.
+- `catalogue.json` gains top-level `epic_chains` (10 chains with their books
+  and station id lists) and `epic_stations` (908 stations with members,
+  implies and progress flag).
+- `Quests_<lang>.lua` carries the same fields in a nested `ep` table with short
+  keys (`QuestDetails_<lang>.lua` stays unchanged) (`c`, `co`, `st`, `b`, `bo`, `bk`, `r`,
+  `sk`, `s`, `ch`, `o`, `cp`, `v`, `i`).
+- 1,554 epic quests (1,551 visible, 3 hidden placeholders), 908 stations;
+  10 chains (Vol. I–V, Before the Shadow as starting epic, four story arcs).
+- A station is one chapter unit: any completed member (including an instance
+  part or a class/race/solo/group variant) fulfils the station. `implies` is
+  derived from the client quest graph, not only chapter numbers, so parallel
+  branches (Vol. I Book 3 4–6), off-spine chapters (Black Book 3.2/3.3) and
+  the unnumbered Halros choice between Vol. III Book 1 chapters 4 and 5 do not
+  produce false mandatory edges. `pq` is never used as a prerequisite list.
+
+Readers must accept schema 3; `builder_schema` stays 4. Details and edges
+files also carry the schema value 3; their records are unchanged (the new
+fields live only in `catalogue.json` and the generated Lua). The contract,
+field table, Lua mapping and consumer recipe are in
+[`catalogue-epic.md`](catalogue-epic.md).
 
 ## Edges
 

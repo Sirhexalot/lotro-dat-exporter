@@ -12,7 +12,7 @@ from llb.catalogue.edges import (
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = Path(os.environ.get(
-    'MQL_ERD_CATALOGUE', Path.home() / '.cache/llb-dist/area-2026-12-15'))
+    'MQL_ERD_CATALOGUE', Path.home() / '.cache/llb-dist/epic-2026-12-15'))
 ERD = ROOT / 'docs' / 'erd.md'
 
 

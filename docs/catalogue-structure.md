@@ -201,3 +201,14 @@ edges use only canonical keys. Thematic paths are unchanged. The raw client
 geography entity `areas.json` keeps all 679 rows with localized names,
 territory/region, icon and status; rules and counts are in
 [`sources.md`](sources.md).
+
+
+## Epic story model (2026-12-15, catalogue schema 3)
+
+`llb.catalogue.epic` derives chains, books, chapter stations, variants,
+instance parts, alternative choices and side content from the client's
+`QuestCategory`, quest links and titles. It adds a per-quest `epic` object and
+top-level `epic_chains`/`epic_stations` to `catalogue.json` without changing
+structure fields, raw progress, `pq` or `next_quest`. See
+[`catalogue-epic.md`](catalogue-epic.md) for the complete field contract and
+consumer recipe.

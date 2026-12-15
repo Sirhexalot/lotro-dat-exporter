@@ -28,6 +28,7 @@ import tempfile
 from .game_maps import GameMaps, DEFAULT_LORE, ROOT, moormap_index
 from .format import entry_to_json, detail_to_json, write_catalogue, write_edges, write_npcs
 from . import areas as area_model
+from .epic import build_epic
 from .structure import build_structure
 from .requirements import extract as extract_requirements
 from ..writers.lua_writer import write_lua
@@ -909,6 +910,7 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         quest_path_labels=quest_path_labels,
         deed_path_places=deed_path_places, classes_path=classes_path,
         instance_finder_path=instance_finder_path)
+    epic = build_epic(source.quests, enums)
 
     # Where a quest is: filled while quests are built, so deeds that only say
     # "complete quest X" can borrow that spot (field hz).
@@ -1315,6 +1317,8 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         if structure_fields:
             for key, value in structure_fields.items():
                 core[key] = list(value) if isinstance(value, list) else value
+        if kind == 'quests' and ident in epic['quests']:
+            core['epic'] = epic['quests'][ident]
         return core, detail, hidden_reason
 
     manifest = {'schema': SCRIPT_VERSION, 'sources': {}, 'locales': {}, 'source_manifest': {}}
@@ -1493,8 +1497,11 @@ def build(export_dir, enums_path, output, moormap_path=None, overrides=None, lan
         write_npcs(catalogue_dir, giver_names_path)
         manifest['sources']['quest-giver-names.json'] = hashlib.sha256(
             giver_names_path.read_bytes()).hexdigest()
+    epic_stations = sorted(epic['stations'].values(),
+                           key=lambda station: (station['chain_order'], station['order']))
     write_catalogue(catalogue_dir, entries_by_locale, details_by_locale, manifest,
-                    area_names, area_tree, area_aliases=geo['aliases'])
+                    area_names, area_tree, area_aliases=geo['aliases'],
+                    epic_chains=epic['chains'], epic_stations=epic_stations)
     write_edges(catalogue_dir, entries_by_locale, details_by_locale, giver_of)
     # The Lua files are built from the JSON, never from the builder's records
     # directly. That is what makes the JSON a proven, lossless interface.

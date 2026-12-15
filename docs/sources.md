@@ -1824,3 +1824,16 @@ explicit tables are `llb/catalogue/structure_tables.json`. `raw.jsonl`,
 `source_manifest`/`sources` block when present. On the 09.12.2026 client the
 resolved rule leaves 49 Delvings and the documented regional/instance gaps
 without a deed zone, and 598 of 761 `theme:other` quests without a zone.
+
+## Epic story model (`catalogue.json`, schema 3)
+
+`llb.catalogue.epic` reads only the client quest records: the English
+`QuestCategory` label for chain/book/arc, the English title for chapter key and
+side-content patterns, `Quest_NextQuest` and the `DefaultPermissionBlobStruct`
+quest requirements for the link graph, `Quest_IsInstanceQuest` /
+`Quest_ContainsInstanceQuest` and the instance title for instance parts, and
+`Quest_MaxTimesCompletable` for repeatable side content. It emits per-quest
+`epic`, top-level `epic_chains` and `epic_stations`; raw quest fields,
+`previous_quests`/`pq` and progress are untouched. Consumer semantics, honest
+branch rules and the Lua `ep` mapping are in
+[`catalogue-epic.md`](catalogue-epic.md).

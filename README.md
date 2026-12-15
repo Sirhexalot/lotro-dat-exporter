@@ -158,7 +158,9 @@ command: [docs/linux-macos.md](docs/linux-macos.md).
 ## For developers
 
 How the decoder works, which files it writes, how to run it from the command
-line and how to check it: [docs/development.md](docs/development.md).
+line and how to check it: [docs/development.md](docs/development.md). The
+derived epic chains, chapter stations, variants and implication relations are
+documented in [docs/catalogue-epic.md](docs/catalogue-epic.md).
 
 The neutral catalogue schema is documented in
 [docs/catalogue.schema.md](docs/catalogue.schema.md), the file set and build

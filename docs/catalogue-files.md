@@ -27,7 +27,7 @@ input, `--export` names the quest/deed export. `barter-raw.json`,
 `encounters-raw.json` from `exporters/export_encounters.py` and
 `relics-raw.json` from `exporters/export_relics.py` do too.
 
-A full run takes about 2.5 minutes and writes 57 files (~915 MB). The raw
+A full run takes about 2.5 minutes and writes 57 files (~916 MB). The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
 inputs, not part of the set, as are the DAT-derived tables `enums/enum-names.json`,
 `map-definitions.json` and `geo-areas.json` that `exporters/` build once per
@@ -37,7 +37,7 @@ client update.
 
 | File | Kind | Producer | Read by |
 |---|---|---|---|
-| `catalogue.json` | catalogue | `llb.catalogue` | website `build_daten.py`, plugin Lua writer |
+| `catalogue.json` | catalogue (schema 3, includes `epic_chains`/`epic_stations` and per-quest `epic`) | `llb.catalogue` (`llb.catalogue.epic`) | website `build_daten.py`, plugin Lua writer |
 | `catalogue-details-<lang>.json` | catalogue details | `llb.catalogue` | website quest/deed pages, map shards |
 | `edges-<lang>.json` | edges | `llb.catalogue` | ERD, data repo |
 | `areas.json` | client geography / area tree mapping | `llb.catalogue.areas` | area pages/filters (planned), completeness checks |
@@ -88,6 +88,10 @@ client update.
 | `map-definitions.json` | maps | `exporters/export_map_definitions.py` | map app, landmarks, vendors |
 | `geo-areas.json` | areas | `exporters/export_geo_areas.py` | place resolution |
 | `manifest.json` | manifest | `llb.catalogue.all` | the data repo, the checker |
+
+The epic chain model (`llb/catalogue/epic.py`) is part of the `catalogue`
+stage and writes the per-quest `epic` object plus `epic_chains` and
+`epic_stations` into `catalogue.json`; see [`catalogue-epic.md`](catalogue-epic.md).
 
 `npcs.json` is first written by the catalogue stage as a name-only projection of
 `quest-giver-names.json` and then replaced by the NPC directory stage, which

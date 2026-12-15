@@ -288,6 +288,7 @@ writer. Consumers run the CLI (no import, no `sys.path`), so the plugin and the
 website only exchange files.
 
 Format, edge vocabulary and acceptance: [`docs/catalogue.schema.md`](catalogue.schema.md).
+Epic chains, chapter stations and variants: [`docs/catalogue-epic.md`](catalogue-epic.md).
 The generated relation model sits next to it: [`docs/erd.md`](erd.md), the file set and its producer table: [`docs/catalogue-files.md`](catalogue-files.md); the gap against LOTRO Companion's model is [`docs/relation-gap.md`](relation-gap.md).
 
 ## Tests

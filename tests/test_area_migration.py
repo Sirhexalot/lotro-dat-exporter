@@ -9,7 +9,7 @@ from llb.catalogue import all as catalogue_all
 from llb.catalogue import areas as area_model
 
 BUILD = Path(os.environ.get('MQL_AREA_CATALOGUE',
-                            Path.home() / '.cache/llb-dist/area-2026-12-15'))
+                            Path.home() / '.cache/llb-dist/epic-2026-12-15'))
 CATALOGUE = BUILD / 'catalogue.json'
 AREAS_JSON = BUILD / 'areas.json'
 
@@ -62,7 +62,7 @@ class AreaMigrationTest(unittest.TestCase):
                        for kind in ('quests', 'deeds')}
 
     def test_schema_and_aliases(self):
-        self.assertEqual(self.catalogue['schema'], 2)
+        self.assertEqual(self.catalogue['schema'], 3)
         self.assertEqual(self.catalogue['builder_schema'], 4)
         self.assertEqual(self.areas['schema'], 1)
         self.assertEqual(self.areas['kind'], 'areas')
