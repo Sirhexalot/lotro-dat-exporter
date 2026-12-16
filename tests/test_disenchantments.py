@@ -57,9 +57,8 @@ class DisenchantmentTest(unittest.TestCase):
 
     def test_extra_items_are_the_known_set(self):
         self.assertEqual(len(self.xml), 27333)
-        extra = {ident for ident in self.entries
-                 if ident not in {'%08X' % int(row.get('sourceItemId')) for row in self.xml}}
-        self.assertEqual(extra, EXTRA)
+        lore_ids = {'%08X' % int(row.get('sourceItemId')) for row in self.xml}
+        self.assertEqual(self.entries.keys() - lore_ids, EXTRA)
 
 
 if __name__ == '__main__':

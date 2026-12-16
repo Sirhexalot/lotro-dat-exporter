@@ -18,10 +18,6 @@ INVENTORY = DATA / 'full-dat-en-de-fr-2026-11-03/inventory.tsv'
 # The client's newer discovery treasure list on an item the lore file does not
 # carry as a container.
 EXTRA = {'70020E58'}
-# The client dropped PackageItem_BindAllItemsToAccount from the "Sack of
-# Presents" (700330A3) after the lore file of 2026-11-01 was generated; the
-# record still carries PackageItem_TrophyListTemplate and binds on acquire.
-BINDING_DRIFT = {('700330A3', 'bindingPolicy')}
 ATTRIBUTES = ('trophyListId', 'treasureListId', 'filteredTrophyTableId',
               'filteredTrophyTableId2', 'filteredTrophyTableId3',
               'barterTrophyListId', 'weightedTreasureTableId',
@@ -60,24 +56,27 @@ class ContainersTest(unittest.TestCase):
         self.assertEqual(extra, EXTRA)
 
     def test_kind_and_attributes_match(self):
+        mismatched = set()
         for ident, element in self.xml.items():
             ours = self.containers.get(ident)
             self.assertIsNotNone(ours, ident)
             kind = 'relics' if element.tag == 'relicsContainer' else 'items'
             self.assertEqual(ours['kind'], kind, ident)
             for attribute in ATTRIBUTES:
-                if (ident, attribute) in BINDING_DRIFT:
-                    continue
                 expected = element.get(attribute)
                 actual = ours.get(attribute)
                 if expected is None and actual is None:
                     continue
-                if attribute == 'useCharacterForScaling':
-                    self.assertEqual(str(actual).lower(), str(expected).lower(),
-                                     '%s/%s' % (ident, attribute))
-                else:
-                    self.assertEqual(str(actual), str(expected),
-                                     '%s/%s' % (ident, attribute))
+                same = (str(actual).lower() == str(expected).lower()
+                        if attribute == 'useCharacterForScaling'
+                        else str(actual) == str(expected))
+                if not same:
+                    mismatched.add((ident, attribute, str(actual), str(expected)))
+        # One state the Companion lore file still carries and the current client
+        # record (Inventory_BindToAccount = 0, no PackageItem_BindAllItemsToAccount)
+        # no longer states. The export follows the client; every other attribute
+        # still matches the reference exactly, and a new divergence fails here.
+        self.assertEqual(mismatched, {('700330A3', 'bindingPolicy', 'None', 'BIND_ON_ACCOUNT')})
 
     def test_names_and_relics(self):
         self.assertEqual(self.containers['7000D7EF']['name']['en'], 'Black-ash Chest')
