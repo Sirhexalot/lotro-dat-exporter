@@ -27,7 +27,7 @@ from llb import __version__  # noqa: E402
 
 DATASET = ROOT.parent / 'lotro-data-catalogue'
 # Inputs of a stage, not build outputs: never published.
-EXCLUDE = {'barter-raw.json'}
+EXCLUDE = {'barter-raw.json', 'water-areas-raw.json'}
 
 # Group per file name. Order is the order the README lists them in.
 GROUPS = {
@@ -43,7 +43,7 @@ GROUPS = {
                 'traits.json', 'trait-trees.json', 'races.json', 'professions.json'],
     'world': ['factions.json', 'travel.json', 'stats.json', 'mobs.json',
               'disenchantments.json', 'titles.json', 'virtues.json',
-              'milestones.json', 'areas.json'],
+              'milestones.json', 'areas.json', 'water-areas.json'],
     'mounts': ['mounts.json'],
     'tasks': ['tasks.json'],
     'baubles': ['baubles.json'],

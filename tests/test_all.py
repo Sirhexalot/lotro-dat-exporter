@@ -41,6 +41,7 @@ class StageOrderTest(unittest.TestCase):
                               ('catalogue', 'birds'), ('catalogue', 'encounters')):
             self.assertLess(stages.index(before), stages.index(after),
                             '%s must run before %s' % (before, after))
+        self.assertIn('water-areas', stages)
 
     def test_the_mob_table_exists_before_the_edge_projection(self):
         """A cold run must not write `targets` it cannot resolve.
@@ -114,6 +115,13 @@ class StageOrderTest(unittest.TestCase):
             args = build.stage_args(name, output, pfade())
             self.assertIn('/tmp/x', ' '.join(args), name)
             self.assertNotIn('/tmp/x.json', ' '.join(args), name)
+
+    def test_water_areas_stage_uses_reviewed_source_and_shard_path(self):
+        args = build.stage_args('water-areas', Path('/out'),
+                                pfade(water_areas=Path('/daten/water-areas-raw.json')))
+        self.assertEqual(args, ['llb.catalogue.water_areas',
+                                '--source', '/daten/water-areas-raw.json',
+                                '--output', '/out/water-areas.json'])
 
 
 class InputTest(unittest.TestCase):

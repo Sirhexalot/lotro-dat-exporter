@@ -25,9 +25,12 @@ input, `--export` names the quest/deed export. `barter-raw.json`,
 `housing-raw.json` sit at the top of the data root and are passed the same way;
 `missions-raw.json` from `exporters/export_missions.py`,
 `encounters-raw.json` from `exporters/export_encounters.py` and
-`relics-raw.json` from `exporters/export_relics.py` do too.
+`relics-raw.json` from `exporters/export_relics.py` do too. The optional
+`water-areas-raw.json` is produced by `exporters/export_water_areas.py` from
+reviewed region 1 DAT and radar evidence; see [water areas](water-areas.md).
 
-A full run takes about 2.5 minutes and writes 57 files (~916 MB). The raw
+A full run takes about 2.5 minutes and writes 57 files (~916 MB), plus the
+optional `water-areas.json` shard when its reviewed input is present. The raw
 exports in `lotro-data` (`*-raw.json`, `inventory.tsv`, `positions.jsonl`) are
 inputs, not part of the set, as are the DAT-derived tables `enums/enum-names.json`,
 `map-definitions.json` and `geo-areas.json` that `exporters/` build once per
@@ -87,6 +90,7 @@ client update.
 | `enums/enum-names.json` | enums | `exporters/export_enums.py` | every stage that names a client enum |
 | `map-definitions.json` | maps | `exporters/export_map_definitions.py` | map app, landmarks, vendors |
 | `geo-areas.json` | areas | `exporters/export_geo_areas.py` | place resolution |
+| `water-areas.json` | water areas | `llb.catalogue.water_areas` | terrain atlas (planned) |
 | `manifest.json` | manifest | `llb.catalogue.all` | the data repo, the checker |
 
 The epic chain model (`llb/catalogue/epic.py`) is part of the `catalogue`
