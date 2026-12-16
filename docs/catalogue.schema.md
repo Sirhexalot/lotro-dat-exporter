@@ -37,9 +37,7 @@ file, built by an exporter in `exporters/` and, where needed, a
 - **World:** `positions.jsonl`, `map-definitions.json`, `geo-areas.json`,
   `landblock-areas.json`, `landblock-rooms.json`, `map-markers.json`,
   `resource-markers.json`, `areas.json` (published catalogue geography: all
-  679 client area rows with ids, names, icons and status),
-  [`water-areas.json`](water-areas.md) (reviewed region 1 water extents and
-  unresolved candidates)
+  679 client area rows with ids, names, icons and status)
 - **Entities:** `classes.json`, `class-enums.json`, `skills.json`,
   `skill-effects.json`, `traits.json`, `trait-trees.json`, `effects.json`,
   `factions.json`, `races.json`, `professions.json`, `titles.json`, `mobs.json`, `loot-tables.json`,

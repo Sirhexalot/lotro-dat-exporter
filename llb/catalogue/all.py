@@ -102,7 +102,7 @@ STAGES = (
     'disenchantments', 'relics',
     'mounts', 'baubles', 'tasks', 'collections', 'cosmetic-pets', 'hobbies', 'birds',
     'allegiances', 'reputation-modifiers',
-    'emotes', 'dungeons', 'housing', 'milestones', 'npcs', 'water-areas',
+    'emotes', 'dungeons', 'housing', 'milestones', 'npcs',
 )
 
 
@@ -266,9 +266,6 @@ def stage_args(name, output, pfade):
                 '--enums', str(data / 'enums/enum-names.json'),
                 '--traits', str(output / 'traits.json'),
                 '--output', str(output / 'housing.json')]
-    if name == 'water-areas':
-        return ['llb.catalogue.water_areas', '--source', str(pfade['water_areas']),
-                '--output', str(output / 'water-areas.json')]
     if name == 'cosmetic-pets':
         return ['llb.catalogue.cosmetic_pets',
                 '--source', str(data / 'cosmetic-pets-raw.json'),
@@ -416,8 +413,6 @@ def main():
                         help='root of the dated inputs (default %s or MQL_DATA)' % DATA)
     parser.add_argument('--export', type=Path, default=None,
                         help='quest/deed export explicitly (default: newest full-dat-*)')
-    parser.add_argument('--water-areas-source', type=Path,
-                        help='reviewed water export (default: water-areas-raw.json in the data root, if present)')
     parser.add_argument('--zeigen', action='store_true',
                         help='print the resolved inputs and stop')
     args = parser.parse_args()
@@ -425,12 +420,6 @@ def main():
     if args.check:
         return check(output)
     pfade = eingaben(args.data, args.export)
-    water_source = args.water_areas_source or pfade['data'] / 'water-areas-raw.json'
-    if water_source.is_file():
-        pfade['water_areas'] = water_source
-    elif (args.water_areas_source or 'water-areas' in args.only.split(',')
-          or (not args.only and (output / 'water-areas.json').exists())):
-        raise SystemExit(f'missing reviewed water export: {water_source}')
     if args.zeigen:
         for schluessel, wert in sorted(pfade.items()):
             print('%-12s %s' % (schluessel, wert))
@@ -442,7 +431,6 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     stages = [stage for stage in STAGES
               if (not args.only or stage in args.only.split(','))
-              and (stage != 'water-areas' or 'water_areas' in pfade)
               and not (args.skip_catalogue and stage == 'catalogue')]
     for name in stages:
         print('== %s' % name, flush=True)
